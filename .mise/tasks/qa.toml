@@ -61,6 +61,7 @@ run = [
 
 [test-all]
 description = "Run all tests"
+depends = ["venv"]
 run = [
     { task = "lint" },
     '''
