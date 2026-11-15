@@ -5,6 +5,7 @@ import os
 import pathlib
 import signal
 import sys
+import types
 import typing
 import unittest.mock
 
@@ -108,7 +109,7 @@ def test_kill_group_waits_for_darwin_to_reap_an_exited_group(
     pause = unittest.mock.Mock()
     monkeypatch.setattr(process.sys, "platform", "darwin")
     monkeypatch.setattr(process.os, "killpg", kill)
-    monkeypatch.setattr(process.time, "sleep", pause)
+    monkeypatch.setattr(process, "time", types.SimpleNamespace(sleep=pause))
 
     process.kill_group(123)
 
@@ -127,7 +128,7 @@ def test_kill_group_preserves_a_persistent_permission_error(
     pause = unittest.mock.Mock()
     monkeypatch.setattr(process.sys, "platform", platform)
     monkeypatch.setattr(process.os, "killpg", kill)
-    monkeypatch.setattr(process.time, "sleep", pause)
+    monkeypatch.setattr(process, "time", types.SimpleNamespace(sleep=pause))
 
     with pytest.raises(PermissionError) as raised:
         process.kill_group(123)

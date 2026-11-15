@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import io
 import json
 import pathlib
@@ -628,7 +628,7 @@ def test_fire_kml_holds_fires_directly_under_status_folders() -> None:
             identifier="id-alta",
         ),
     ])
-    observation_time = datetime.datetime(2026, 8, 15, 20, 0, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 15, 20, 0, tzinfo=dt.UTC)
     perimeters = tests.helpers.factories.peri_scribe.kml.parsing.geometry_frame(
         [
             ("id-bug", "Bug", tests.helpers.factories.geometry.square(1.0)),
@@ -704,9 +704,9 @@ def test_fire_kml_builds_active_and_inactive_folders() -> None:
             ("id-bug", "Bug", tests.helpers.factories.geometry.square(3.0)),
         ],
         observation_times=[
-            datetime.datetime(2026, 8, 3, 23, 0, tzinfo=datetime.UTC),
-            datetime.datetime(2026, 8, 4, 16, 15, tzinfo=datetime.UTC),
-            datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC),
+            dt.datetime(2026, 8, 3, 23, 0, tzinfo=dt.UTC),
+            dt.datetime(2026, 8, 4, 16, 15, tzinfo=dt.UTC),
+            dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC),
         ],
     )
     points = tests.helpers.factories.peri_scribe.kml.parsing.geometry_frame([
@@ -781,7 +781,7 @@ def test_fire_kml_hides_inactive_fires_tree() -> None:
             identifier="id-alta",
         ),
     ])
-    observation_time = datetime.datetime(2026, 8, 15, 20, 0, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 15, 20, 0, tzinfo=dt.UTC)
     perimeters = tests.helpers.factories.peri_scribe.kml.parsing.geometry_frame(
         [
             ("id-bug", "Bug", tests.helpers.factories.geometry.square(1.0)),

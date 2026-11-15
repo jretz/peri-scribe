@@ -1,6 +1,6 @@
 """Seeking variable-length log records agrees with an independent timestamp filter."""
 
-import datetime
+import datetime as dt
 import io
 import json
 
@@ -27,7 +27,7 @@ def test_seek_since_matches_timestamp_filter(
     ordered = sorted(observations)
     records = [
         {
-            "timestamp": (cutoff + datetime.timedelta(minutes=minute)).isoformat(),
+            "timestamp": (cutoff + dt.timedelta(minutes=minute)).isoformat(),
             "event": message,
         }
         for minute, message in ordered

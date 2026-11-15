@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 
-SAMPLE_TIMESTAMP = datetime.datetime(2026, 9, 6, 18, 42, tzinfo=datetime.UTC)
+SAMPLE_TIMESTAMP = dt.datetime(2026, 9, 6, 18, 42, tzinfo=dt.UTC)

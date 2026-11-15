@@ -6,7 +6,7 @@ describes the recovery protocol and its verification.
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import peri_scribe.paths
@@ -43,7 +43,7 @@ class SourceCollector(typing.Protocol):
         year_directory: pathlib.Path,
         /,
         *,
-        full_fetch_interval: datetime.timedelta | None,
+        full_fetch_interval: dt.timedelta | None,
     ) -> tuple[peri_scribe.sources.snapshots.FetchResult, bool]:
         """Return the saved snapshots and whether a scheduled full fetch ran."""
 
@@ -51,7 +51,7 @@ class SourceCollector(typing.Protocol):
 def collect_fire_sources(
     year_directory: pathlib.Path,
     *,
-    full_fetch_interval: datetime.timedelta | None,
+    full_fetch_interval: dt.timedelta | None,
     fetch: FeedCollector,
     prepare: collections.abc.Callable[[pathlib.Path], None],
     defer_index: bool = False,
@@ -79,7 +79,7 @@ def collect_fire_sources(
     full = False
     if full_fetch_interval is not None:
         stored_state = peri_scribe.sources.full_fetch_state.read_state(state_file)
-        current_time = datetime.datetime.now(datetime.UTC)
+        current_time = dt.datetime.now(dt.UTC)
         last_full_fetch = (
             stored_state.last_full_fetch if stored_state is not None else None
         )
@@ -110,7 +110,7 @@ def collect_fire_sources(
     if full and not defer_index:
         peri_scribe.sources.full_fetch_state.write_state(
             state_file,
-            last_full_fetch=datetime.datetime.now(datetime.UTC),
+            last_full_fetch=dt.datetime.now(dt.UTC),
         )
     return result, full
 
@@ -118,7 +118,7 @@ def collect_fire_sources(
 def run_ungated_fetch(
     year_directory: pathlib.Path,
     *,
-    full_fetch_interval: datetime.timedelta | None,
+    full_fetch_interval: dt.timedelta | None,
     unconditional: bool,
     collect: SourceCollector,
     refresh: collections.abc.Callable[[pathlib.Path], bool],

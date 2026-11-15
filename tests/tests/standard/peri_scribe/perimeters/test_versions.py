@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -20,7 +20,7 @@ import tests.helpers.factories.time
 
 def test_last_edit_time_from_returns_snapshot_time() -> None:
     path = pathlib.Path("000000,lastEdit=1786955463975.gpkg")
-    expected = datetime.datetime.fromtimestamp(1786955463975 / 1_000.0, tz=datetime.UTC)
+    expected = dt.datetime.fromtimestamp(1786955463975 / 1_000.0, tz=dt.UTC)
     assert peri_scribe.perimeters.versions.last_edit_time_from(path) == expected
 
 
@@ -577,7 +577,7 @@ def test_collapse_mapping_revisions_retains_provenance_through_republication(
         serial_number=25,
         observation_time=(
             tests.helpers.factories.time.utc(2026, 9, 7, 20, 24)
-            + datetime.timedelta(seconds=30)
+            + dt.timedelta(seconds=30)
         ),
     )
     correction = dataclasses.replace(correction, serial_number=26)
@@ -820,7 +820,7 @@ def test_mapping_is_superseded_respects_new_surveys_and_changed_footprints(
         peri_scribe.perimeters.versions.SourceObservation,
         peri_scribe.perimeters.versions.SourceObservation,
     ],
-    capture: datetime.datetime,
+    capture: dt.datetime,
     geometry: shapely.geometry.Polygon,
     *,
     superseded: bool,

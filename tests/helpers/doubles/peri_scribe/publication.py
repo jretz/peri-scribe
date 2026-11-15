@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -29,7 +29,7 @@ def make_snapshot_measurement_recorder(
     def measure(
         path: pathlib.Path,
         _sources: pathlib.Path,
-        captured: datetime.datetime,
+        captured: dt.datetime,
     ) -> tuple[peri_scribe.publication.Mapping, ...]:
         """Record expensive reads while exercising real inventory and cache I/O.
 

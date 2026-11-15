@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import geopandas
@@ -43,7 +43,7 @@ def write_snapshot(
             str(parent is not None) for parent, _, _ in declarations
         ],
         prefix + "ModifiedOnDateTime_dt": [
-            datetime.datetime(2026, 1, day, tzinfo=datetime.UTC).isoformat()
+            dt.datetime(2026, 1, day, tzinfo=dt.UTC).isoformat()
             for _, day, _ in declarations
         ],
     }
@@ -103,7 +103,7 @@ def snapshots(
         declarations.append((None, 3))
     paths = []
     for serial, (parent, day) in enumerate(declarations):
-        collection = datetime.datetime(2026, 2, serial + 1, tzinfo=datetime.UTC)
+        collection = dt.datetime(2026, 2, serial + 1, tzinfo=dt.UTC)
         path = (
             directory
             / feed.name
@@ -137,7 +137,7 @@ def correction_snapshot(
     """
     parent = None if release else "first-parent"
     declarations = ((parent, 1, True), ("other-parent", 2, True), (parent, 3, False))
-    collection = datetime.datetime(2026, 2, 1, tzinfo=datetime.UTC)
+    collection = dt.datetime(2026, 2, 1, tzinfo=dt.UTC)
     path = (
         directory
         / feed.name
@@ -182,7 +182,7 @@ def alias_snapshots(
     for serial, (declaration, aliases) in enumerate(
         zip(declarations, identifiers, strict=True),
     ):
-        collection = datetime.datetime(2026, 2, serial + 1, tzinfo=datetime.UTC)
+        collection = dt.datetime(2026, 2, serial + 1, tzinfo=dt.UTC)
         path = (
             directory
             / feed.name

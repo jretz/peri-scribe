@@ -3,7 +3,7 @@
 import compression.zstd
 import concurrent.futures
 import contextlib
-import datetime
+import datetime as dt
 import json
 import pathlib
 import threading
@@ -79,7 +79,7 @@ def test_append_discards_verbose_events_but_keeps_latest_progress() -> None:
 
 def test_append_discards_old_failure_and_successful_stage_landmarks() -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    old = now - datetime.timedelta(days=30)
+    old = now - dt.timedelta(days=30)
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         *tests.helpers.factories.peri_scribe.monitor.status.failed_run(when=old),
         tests.helpers.factories.peri_scribe.monitor.status.finished(
@@ -90,7 +90,7 @@ def test_append_discards_old_failure_and_successful_stage_landmarks() -> None:
         *(
             tests.helpers.factories.peri_scribe.monitor.status.record(
                 "Finished command",
-                when=old + datetime.timedelta(hours=number),
+                when=old + dt.timedelta(hours=number),
                 run_id=str(number),
                 command="run",
                 status="completed",
@@ -107,7 +107,7 @@ def test_append_retains_runs_at_the_inclusive_cutoff() -> None:
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.finished(
             "kmz",
-            when=cutoff - datetime.timedelta(microseconds=1),
+            when=cutoff - dt.timedelta(microseconds=1),
             run_id="expired",
         ),
         tests.helpers.factories.peri_scribe.monitor.status.finished(
@@ -133,7 +133,7 @@ def test_append_expires_history_without_new_records() -> None:
     expired = peri_scribe.monitor.history.append(
         at_cutoff,
         (),
-        now + peri_scribe.monitor.history.WINDOW + datetime.timedelta(seconds=1),
+        now + peri_scribe.monitor.history.WINDOW + dt.timedelta(seconds=1),
     )
     assert not expired.state.runs
     assert history.state.runs
@@ -146,8 +146,7 @@ def test_append_exposes_undated_records() -> None:
     assert history.undated == 1
     assert not history.coverage
     assert (
-        peri_scribe.monitor.history.last_time(history.state.runs[0]).year
-        == datetime.MINYEAR
+        peri_scribe.monitor.history.last_time(history.state.runs[0]).year == dt.MINYEAR
     )
 
 
@@ -172,7 +171,7 @@ def test_append_recovers_coverage_after_future_progress() -> None:
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Future progress",
-            when=now + datetime.timedelta(days=3),
+            when=now + dt.timedelta(days=3),
         ),
     )
     history = peri_scribe.monitor.history.append(
@@ -192,14 +191,14 @@ def test_append_merges_coverage_for_frequent_progress() -> None:
         *(
             tests.helpers.factories.peri_scribe.monitor.status.record(
                 "Progress",
-                when=now - datetime.timedelta(minutes=number),
+                when=now - dt.timedelta(minutes=number),
             )
             for number in range(120)
         ),
     )
     assert history.coverage == (
         peri_scribe.monitor.history.Coverage(
-            start=now - datetime.timedelta(minutes=119),
+            start=now - dt.timedelta(minutes=119),
             end=now + peri_scribe.monitor.history.WINDOW,
         ),
     )
@@ -207,7 +206,7 @@ def test_append_merges_coverage_for_frequent_progress() -> None:
 
 def test_append_expires_coverage_before_future_records() -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    future = now + datetime.timedelta(days=10)
+    future = now + dt.timedelta(days=10)
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.record("Current"),
         tests.helpers.factories.peri_scribe.monitor.status.record(
@@ -218,7 +217,7 @@ def test_append_expires_coverage_before_future_records() -> None:
     expired = peri_scribe.monitor.history.append(
         history,
         (),
-        now + peri_scribe.monitor.history.WINDOW + datetime.timedelta(microseconds=1),
+        now + peri_scribe.monitor.history.WINDOW + dt.timedelta(microseconds=1),
     )
     assert expired.coverage == (
         peri_scribe.monitor.history.Coverage(
@@ -377,7 +376,7 @@ def test_reader_skips_old_records_before_processing_the_recent_window(
         *(
             tests.helpers.factories.peri_scribe.monitor.status.record(
                 "Old progress",
-                when=now - datetime.timedelta(days=3),
+                when=now - dt.timedelta(days=3),
                 run_id="old",
             )
             for _ in range(1000)
@@ -408,7 +407,7 @@ def test_reader_preserves_recent_evidence_after_ordered_prefix(
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Progress",
             run_id=str(index),
-            when=now - datetime.timedelta(hours=age),
+            when=now - dt.timedelta(hours=age),
         )
         for index, age in enumerate((50, 49, 1))
     )
@@ -425,7 +424,7 @@ def test_reader_preserves_recent_evidence_after_ordered_prefix(
         history = reader.catch_up(now)
         assert reader.catch_up(now) == history
     assert [run.identifier for run in history.state.runs] == ["2"]
-    expected_time = now - datetime.timedelta(hours=1)
+    expected_time = now - dt.timedelta(hours=1)
     assert history.state.runs[0].events[0].timestamp == expected_time
 
 
@@ -433,19 +432,19 @@ def test_reader_preserves_recent_evidence_after_ordered_prefix(
 @pytest.mark.parametrize(
     ("now", "elapsed_hours"),
     [
-        (datetime.datetime(2026, 9, 16, 12, tzinfo=datetime.UTC), 49),
-        (datetime.datetime(2026, 9, 1, 12, tzinfo=datetime.UTC), 49),
-        (datetime.datetime(2026, 9, 3, 12, tzinfo=datetime.UTC), 72),
+        (dt.datetime(2026, 9, 16, 12, tzinfo=dt.UTC), 49),
+        (dt.datetime(2026, 9, 1, 12, tzinfo=dt.UTC), 49),
+        (dt.datetime(2026, 9, 3, 12, tzinfo=dt.UTC), 72),
     ],
 )
 def test_reader_restores_active_run_context_before_the_recent_window(
     tmp_path: pathlib.Path,
-    now: datetime.datetime,
+    now: dt.datetime,
     elapsed_hours: int,
     *,
     compressed: bool,
 ) -> None:
-    started = now - datetime.timedelta(hours=elapsed_hours)
+    started = now - dt.timedelta(hours=elapsed_hours)
     path = (peri_scribe.phases.Segment(phase="fetch"),)
     records = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
         started,
@@ -475,7 +474,7 @@ def test_reader_restores_active_run_context_before_the_recent_window(
 def test_context_records_stops_after_shutdown() -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     records = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
-        now - datetime.timedelta(hours=49),
+        now - dt.timedelta(hours=49),
         now,
     )
     stopped = threading.Event()
@@ -494,8 +493,8 @@ def test_reader_context_recovery_does_not_duplicate_previously_loaded_boundary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    started = now - datetime.timedelta(hours=49)
-    boundary = now - peri_scribe.monitor.history.WINDOW + datetime.timedelta(seconds=1)
+    started = now - dt.timedelta(hours=49)
+    boundary = now - peri_scribe.monitor.history.WINDOW + dt.timedelta(seconds=1)
     records = (
         *tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
             started,
@@ -531,7 +530,7 @@ def test_reader_context_recovery_does_not_duplicate_previously_loaded_boundary(
         assert [dict(event.fields) for event in first.state.runs[0].events] == [
             records[2],
         ]
-        history = reader.catch_up(now + datetime.timedelta(seconds=2))
+        history = reader.catch_up(now + dt.timedelta(seconds=2))
     assert [dict(event.fields) for event in history.state.runs[0].events] == list(
         records,
     )
@@ -542,7 +541,7 @@ def test_reader_does_not_duplicate_restored_context_after_polling_or_rotation(
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     records = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
-        now - datetime.timedelta(hours=49),
+        now - dt.timedelta(hours=49),
         now,
     )
     path = tests.helpers.factories.peri_scribe.monitor.events.write_log(
@@ -566,7 +565,7 @@ def test_reader_context_recovery_ignores_archives_before_the_command_started(
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     records = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
-        now - datetime.timedelta(hours=49),
+        now - dt.timedelta(hours=49),
         now,
     )
     path = tests.helpers.factories.peri_scribe.monitor.events.write_log(
@@ -585,7 +584,7 @@ def test_reader_reports_unreadable_context_without_repeating_the_error(
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     records = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
-        now - datetime.timedelta(hours=49),
+        now - dt.timedelta(hours=49),
         now,
     )
     path = tests.helpers.factories.peri_scribe.monitor.events.write_log(
@@ -607,7 +606,7 @@ def test_reader_restores_expired_run_context_when_recent_progress_resumes(
     clock_only: bool,
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    started = now - datetime.timedelta(hours=49)
+    started = now - dt.timedelta(hours=49)
     records = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
         started,
         now,
@@ -616,7 +615,7 @@ def test_reader_restores_expired_run_context_when_recent_progress_resumes(
         tmp_path,
         *records,
     )
-    later = now + peri_scribe.monitor.history.WINDOW + datetime.timedelta(seconds=1)
+    later = now + peri_scribe.monitor.history.WINDOW + dt.timedelta(seconds=1)
     with contextlib.closing(peri_scribe.monitor.history.Reader(path.parent)) as reader:
         assert reader.catch_up(now).state.runs[0].command == "run"
         if clock_only:
@@ -647,7 +646,7 @@ def test_reader_restores_expired_run_context_when_recent_progress_resumes(
 def test_reader_restarts_with_compressed_history_and_follows_new_errors(
     tmp_path: pathlib.Path,
 ) -> None:
-    now = datetime.datetime(2026, 9, 1, 12, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 1, 12, tzinfo=dt.UTC)
     directory = tmp_path / "logs"
     directory.mkdir()
     path = directory / "2026-08.jsonl.zst"
@@ -655,11 +654,11 @@ def test_reader_restarts_with_compressed_history_and_follows_new_errors(
         for record in (
             *tests.helpers.factories.peri_scribe.monitor.status.failed_run(
                 run_id="old",
-                when=now - datetime.timedelta(days=3),
+                when=now - dt.timedelta(days=3),
             ),
             *tests.helpers.factories.peri_scribe.monitor.status.failed_run(
                 run_id="archive",
-                when=now - datetime.timedelta(days=1),
+                when=now - dt.timedelta(days=1),
             ),
         ):
             stream.write(json.dumps(record) + "\n")
@@ -805,7 +804,7 @@ def test_append_late_read_of_previous_month_cannot_replace_current_phase() -> No
             tests.helpers.factories.peri_scribe.monitor.status.record(
                 "Starting command",
                 command="run",
-                when=now - datetime.timedelta(hours=1),
+                when=now - dt.timedelta(hours=1),
             ),
         ),
         now,
@@ -827,7 +826,7 @@ def test_append_reuses_retention_until_the_first_run_expires(
         peri_scribe.monitor.history.append(
             history,
             (),
-            now + datetime.timedelta(hours=47),
+            now + dt.timedelta(hours=47),
         )
         is history
     )
@@ -839,7 +838,7 @@ def test_append_rechecks_retention_when_clock_moves_backward() -> None:
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.finished("kmz"),
     )
-    earlier = now - datetime.timedelta(minutes=1)
+    earlier = now - dt.timedelta(minutes=1)
     updated = peri_scribe.monitor.history.append(history, (), earlier)
     assert updated.state is history.state
     assert updated.retained_at == earlier

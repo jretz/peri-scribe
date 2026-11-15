@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import collections.abc
 import contextlib
-import datetime
+import datetime as dt
 import pathlib
 import tempfile
 import typing
@@ -373,7 +373,7 @@ def stored_status_literals(
     return tuple(literals)
 
 
-def where_clause_for(change_columns: tuple[str, ...], cutoff: datetime.datetime) -> str:
+def where_clause_for(change_columns: tuple[str, ...], cutoff: dt.datetime) -> str:
     """Return a where clause selecting features changed since *cutoff*.
 
     The clause selects features whose change timestamp is at or after *cutoff*, plus
@@ -389,7 +389,7 @@ def where_clause_for(change_columns: tuple[str, ...], cutoff: datetime.datetime)
     Returns:
         The SQL where clause for an ArcGIS query.
     """
-    iso = cutoff.astimezone(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S")
+    iso = cutoff.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%S")
     return " OR ".join(
         f"{column} >= timestamp '{iso}Z' OR {column} IS NULL"
         for column in change_columns

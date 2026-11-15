@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import struct
 import typing
@@ -19,7 +19,7 @@ import tests.helpers.factories.peri_scribe.perimeters.versions
 if typing.TYPE_CHECKING:
     import collections.abc
 
-EPOCH = datetime.datetime(1970, 1, 1)
+EPOCH = dt.datetime(1970, 1, 1)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -43,7 +43,7 @@ def bits(value: float) -> int:
     return int.from_bytes(struct.pack(">d", value))
 
 
-def ticks(value: datetime.datetime) -> int:
+def ticks(value: dt.datetime) -> int:
     """Encode a wall-clock reading exactly without another timezone conversion.
 
     Args:
@@ -159,10 +159,10 @@ def time_candidates(*, epoch_milliseconds: bool) -> tuple[Candidate, ...]:
         for value in [np.nan, False, [], {}, "10000-01-01", "2026-01-01T00:00:00+24:00"]
     )
     for wall in [
-        datetime.datetime.min,
-        datetime.datetime.max,
-        datetime.datetime(2000, 2, 29, 12, 30, 1, 123456),
-        datetime.datetime(2026, 9, 26, 13, 45, 2, 999999),
+        dt.datetime.min,
+        dt.datetime.max,
+        dt.datetime(2000, 2, 29, 12, 30, 1, 123456),
+        dt.datetime(2026, 9, 26, 13, 45, 2, 999999),
     ]:
         cases.extend(
             Candidate(raw=raw, encoded=f"wall:{ticks(wall)}:0")
@@ -170,8 +170,8 @@ def time_candidates(*, epoch_milliseconds: bool) -> tuple[Candidate, ...]:
         )
         for seconds in [-50400, -25200, 0, 19800, 50400]:
             aware = wall.replace(
-                tzinfo=datetime.timezone(
-                    datetime.timedelta(seconds=seconds),
+                tzinfo=dt.timezone(
+                    dt.timedelta(seconds=seconds),
                 ),
             )
             cases.extend(
@@ -181,7 +181,7 @@ def time_candidates(*, epoch_milliseconds: bool) -> tuple[Candidate, ...]:
     cases.append(
         Candidate(
             raw=pd.Timestamp("2026-09-26T00:00:00Z"),
-            encoded=f"wall:{ticks(datetime.datetime(2026, 9, 26))}:0",
+            encoded=f"wall:{ticks(dt.datetime(2026, 9, 26))}:0",
         ),
     )
     for value in [
@@ -258,8 +258,8 @@ def result(value: object) -> tuple[int, ...]:
     """
     if value is None:
         return (0,)
-    if isinstance(value, datetime.datetime):
-        assert value.utcoffset() == datetime.timedelta()
+    if isinstance(value, dt.datetime):
+        assert value.utcoffset() == dt.timedelta()
         return 1, ticks(value)
     if isinstance(value, float):
         return 1, bits(value)
@@ -326,7 +326,7 @@ def check_effective_times() -> int:
         The number of row and snapshot priority combinations checked.
     """
     candidates = time_candidates(epoch_milliseconds=True)[:12]
-    current = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    current = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     cases = list(itertools.product(candidates, candidates, [None, current]))
     commands = [
         "times|"

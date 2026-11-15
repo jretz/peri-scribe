@@ -1,13 +1,13 @@
 """Concrete durable input encodings for corruption and whole-batch validation."""
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 
 import peri_scribe.fire_updates
 
 
-NOW = datetime.datetime(2026, 9, 26, 12, tzinfo=datetime.UTC)
+NOW = dt.datetime(2026, 9, 26, 12, tzinfo=dt.UTC)
 IDENTITY = json.dumps(("id", "fire"))
 
 

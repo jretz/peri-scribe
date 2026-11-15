@@ -1,5 +1,5 @@
 import contextlib
-import datetime
+import datetime as dt
 import itertools
 import pathlib
 import sqlite3
@@ -69,7 +69,7 @@ def test_where_clause_for_matches_lean_null_and_overlap_policy() -> None:
 
 def test_incremental_cutoff_matches_lean_across_columns_and_rows() -> None:
     cases = list(itertools.product((None, -10, 0, 7), repeat=4))
-    epoch = datetime.datetime.fromtimestamp(0, tz=datetime.UTC)
+    epoch = dt.datetime.fromtimestamp(0, tz=dt.UTC)
     reference = (
         tests.helpers.factories.peri_scribe.sources.fetching.FETCH_REFERENCE_TIME
     )
@@ -95,7 +95,7 @@ def test_incremental_cutoff_matches_lean_across_columns_and_rows() -> None:
             ],
         })
         assert peri_scribe.sources.changes.incremental_cutoff(frame, feed) == (
-            reference + datetime.timedelta(minutes=result[0])
+            reference + dt.timedelta(minutes=result[0])
         )
 
 

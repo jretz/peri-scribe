@@ -1,7 +1,7 @@
 """Reusing immutable runs preserves arbitrary input histories and bounded memory."""
 
 import collections
-import datetime
+import datetime as dt
 import typing
 import weakref
 
@@ -53,7 +53,7 @@ def test_append_reuses_unchanged_compacted_runs() -> None:
             tests.helpers.factories.peri_scribe.monitor.status.record(
                 "Other run",
                 run_id="other",
-                when=now + datetime.timedelta(seconds=1),
+                when=now + dt.timedelta(seconds=1),
             ),
         ),
         now,

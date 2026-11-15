@@ -9,7 +9,7 @@ Design notes:
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import math
 import numbers
 import re
@@ -289,7 +289,7 @@ def mission_name_from(value: object) -> peri_scribe.models.MissionName | None:
     return peri_scribe.models.MissionName(name=name, base_name=base_name)
 
 
-def observation_time_from(value: object) -> datetime.datetime | None:
+def observation_time_from(value: object) -> dt.datetime | None:
     """Parse an observation timestamp into an aware UTC datetime.
 
     Blank values are treated as missing. Naive datetimes are assumed to be UTC.
@@ -302,12 +302,12 @@ def observation_time_from(value: object) -> datetime.datetime | None:
     """
     if is_missing(value):
         return None
-    parsed: datetime.datetime | None
-    if isinstance(value, datetime.datetime):
+    parsed: dt.datetime | None
+    if isinstance(value, dt.datetime):
         parsed = value
     elif isinstance(value, str):
         try:
-            parsed = datetime.datetime.fromisoformat(value.strip())
+            parsed = dt.datetime.fromisoformat(value.strip())
         except ValueError:
             parsed = None
     else:
@@ -315,9 +315,9 @@ def observation_time_from(value: object) -> datetime.datetime | None:
     if parsed is None:
         return None
     if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=datetime.UTC)
+        return parsed.replace(tzinfo=dt.UTC)
     try:
-        return parsed.astimezone(datetime.UTC)
+        return parsed.astimezone(dt.UTC)
     except OverflowError, ValueError:
         return None
 

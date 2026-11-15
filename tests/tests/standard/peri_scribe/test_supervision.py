@@ -2,7 +2,7 @@
 
 import asyncio
 import concurrent.futures
-import datetime
+import datetime as dt
 import json
 import os
 import pathlib
@@ -39,7 +39,7 @@ def test_supervised_children_preserve_order_flags_frozen_inputs_and_one_lease(
     ).model_copy(
         update={
             "area_square_meters": 1.0,
-            "publication_interval": datetime.timedelta(minutes=1),
+            "publication_interval": dt.timedelta(minutes=1),
         },
     )
     with peri_scribe.pipeline_state.run_lease(tmp_path) as descriptor:
@@ -194,8 +194,8 @@ def test_inherited_lease_rejects_another_year_and_preserves_parent_reference(
     [
         {"start": 4, "end": 1},
         {"area_square_meters": 1.0},
-        {"publication_interval": datetime.timedelta(minutes=1)},
-        {"area_square_meters": 1.0, "publication_interval": datetime.timedelta(0)},
+        {"publication_interval": dt.timedelta(minutes=1)},
+        {"area_square_meters": 1.0, "publication_interval": dt.timedelta(0)},
     ],
 )
 def test_serialized_request_rejects_inconsistent_selection(

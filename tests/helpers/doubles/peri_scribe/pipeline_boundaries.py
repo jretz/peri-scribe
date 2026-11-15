@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -140,7 +140,7 @@ def run_fetch(year_directory: pathlib.Path, *, gated: bool) -> bool:
     threshold = (
         peri_scribe.publication.Threshold(
             area=25 * units.acres,
-            interval=datetime.timedelta(minutes=5),
+            interval=dt.timedelta(minutes=5),
         )
         if gated
         else None

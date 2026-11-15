@@ -2,7 +2,7 @@
 
 import compression.zstd
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import json
 import pathlib
@@ -14,7 +14,7 @@ import tests.formal.helpers.oracle
 import tests.formal.helpers.process
 
 
-NOW = datetime.datetime(2026, 9, 23, 12, tzinfo=datetime.UTC)
+NOW = dt.datetime(2026, 9, 23, 12, tzinfo=dt.UTC)
 WINDOW = 172_800_000
 NAMES = ("Alpha", "Beta", "Gamma", "Fire 2", "Fire 10")
 NAME_ORDER = (0, 1, 4, 2, 3)
@@ -60,7 +60,7 @@ class Observation:
             kind, key = self.logged
             logged = (KINDS[kind], NAMES[key] if kind == 1 else str(key))
         record = peri_scribe.updates.LogEntry.model_validate({
-            "timestamp": NOW + datetime.timedelta(milliseconds=self.time),
+            "timestamp": NOW + dt.timedelta(milliseconds=self.time),
             "identifier": str(self.identifier) if self.identifier is not None else None,
             "name": NAMES[self.name],
             "location": "County, CA" if self.serial % 2 else None,

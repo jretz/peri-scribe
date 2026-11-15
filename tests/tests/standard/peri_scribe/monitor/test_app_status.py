@@ -3,7 +3,7 @@
 import asyncio
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import typing
 import unittest.mock
 
@@ -57,7 +57,7 @@ async def test_monitor_app_status_ages_update_without_new_logs(
         tests.helpers.factories.peri_scribe.monitor.status.finished("kmz"),
         tests.helpers.factories.peri_scribe.monitor.status.finished("reports"),
     )
-    with time_machine.travel(now + datetime.timedelta(hours=4), tick=False):
+    with time_machine.travel(now + dt.timedelta(hours=4), tick=False):
         await session.app.refresh_files()
         presentation = session.presentation
         assert presentation.health_views
@@ -65,7 +65,7 @@ async def test_monitor_app_status_ages_update_without_new_logs(
             presentation.health_views[-1].metrics[0].health
             == peri_scribe.monitor.status.Health.GOOD
         )
-    with time_machine.travel(now + datetime.timedelta(hours=7), tick=False):
+    with time_machine.travel(now + dt.timedelta(hours=7), tick=False):
         await session.app.refresh_files()
         assert presentation.health_views
         assert (
@@ -93,7 +93,7 @@ async def test_monitor_app_status_reuses_sorted_evidence_when_only_time_changes(
     assert presentation.health_views
     previous = presentation.health_views[-1].metrics
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    with time_machine.travel(now + datetime.timedelta(hours=7), tick=False):
+    with time_machine.travel(now + dt.timedelta(hours=7), tick=False):
         await session.app.refresh_files()
     evidence.assert_called_once()
     assert presentation.health_views[-1].metrics != previous
@@ -341,7 +341,7 @@ async def test_refresh_clock_updates_freshness_without_reading_files(
     monkeypatch.setattr(peri_scribe.monitor.session, "refresh_health", read)
     session.app.controller.session.files_changed = False
     session.app.controller.session.reconcile_at = float("inf")
-    with time_machine.travel(now + datetime.timedelta(hours=7), tick=False):
+    with time_machine.travel(now + dt.timedelta(hours=7), tick=False):
         await session.app.controller.session.tick()
     read.assert_not_awaited()
     pane = session.app.query_one(peri_scribe.monitor.status_widgets.StatusPane)

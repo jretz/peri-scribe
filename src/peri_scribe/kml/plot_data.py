@@ -11,7 +11,7 @@ time.
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import types
 import typing
 
@@ -69,7 +69,7 @@ PERSONNEL_AXIS_LABEL = "Personnel"
 class ExteriorMeasurement:
     """One perimeter row's observation time and exterior length."""
 
-    observation_time: datetime.datetime | None
+    observation_time: dt.datetime | None
     length: pint.Quantity[float] | None
 
 

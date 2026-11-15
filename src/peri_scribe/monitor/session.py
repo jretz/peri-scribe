@@ -11,7 +11,7 @@ import asyncio
 import collections.abc
 import compression.zstd
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import functools
 import heapq
@@ -431,7 +431,7 @@ async def refresh_health(session: MonitorSession) -> Snapshot:
     Returns:
         A candidate snapshot with available health evidence and coverage diagnostics.
     """
-    now = datetime.datetime.now(datetime.UTC)
+    now = dt.datetime.now(dt.UTC)
     history = await asyncio.to_thread(session.history_reader.catch_up, now)
     files = await asyncio.to_thread(
         peri_scribe.monitor.status.read_files,
@@ -559,7 +559,7 @@ def advance_clock(session: MonitorSession) -> Snapshot:
     previous = session.snapshot
     if previous.health is None or previous.files is None:
         return previous
-    now = datetime.datetime.now(datetime.UTC)
+    now = dt.datetime.now(dt.UTC)
     history = peri_scribe.monitor.history.append(
         session.history_reader.history,
         (),

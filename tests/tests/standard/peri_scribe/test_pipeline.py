@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -82,17 +82,17 @@ def test_refresh_external_sources_detects_cleared_evacuations(
 
 def test_duration_convert_whole_hours_and_days() -> None:
     duration = peri_scribe.pipeline.Duration()
-    assert duration.convert("0h", None, None) == datetime.timedelta(0)
-    assert duration.convert("12h", None, None) == datetime.timedelta(hours=12)
-    assert duration.convert("24h", None, None) == datetime.timedelta(hours=24)
-    assert duration.convert("1d", None, None) == datetime.timedelta(days=1)
-    assert duration.convert("3d", None, None) == datetime.timedelta(days=3)
-    assert duration.convert("0d", None, None) == datetime.timedelta(0)
+    assert duration.convert("0h", None, None) == dt.timedelta(0)
+    assert duration.convert("12h", None, None) == dt.timedelta(hours=12)
+    assert duration.convert("24h", None, None) == dt.timedelta(hours=24)
+    assert duration.convert("1d", None, None) == dt.timedelta(days=1)
+    assert duration.convert("3d", None, None) == dt.timedelta(days=3)
+    assert duration.convert("0d", None, None) == dt.timedelta(0)
 
 
 def test_duration_convert_accepts_an_already_converted_timedelta() -> None:
     duration = peri_scribe.pipeline.Duration()
-    value = datetime.timedelta(hours=12)
+    value = dt.timedelta(hours=12)
     assert duration.convert(value, None, None) is value
 
 

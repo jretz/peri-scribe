@@ -9,7 +9,7 @@ reveal each ring in turn.
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import kml_io.geometry
@@ -36,7 +36,7 @@ UNKNOWN_MAPPING_NAME = "Unknown Mapping"
 PROGRESSION_TOUR_NAME = "Progression"
 
 
-def time_label(observation_time: datetime.datetime | None) -> str | None:
+def time_label(observation_time: dt.datetime | None) -> str | None:
     """Return the California-time label for *observation_time*, or None.
 
     The label reads like ``08/05 13:30``: month/day, then a 24-hour clock time with
@@ -49,7 +49,7 @@ def time_label(observation_time: datetime.datetime | None) -> str | None:
         The label, or None when *observation_time* is None.
 
     Examples:
-        >>> time_label(datetime.datetime(2025, 8, 5, 20, 30, tzinfo=datetime.UTC))
+        >>> time_label(dt.datetime(2025, 8, 5, 20, 30, tzinfo=dt.UTC))
         '08/05 13:30'
     """
     if observation_time is None:
@@ -60,7 +60,7 @@ def time_label(observation_time: datetime.datetime | None) -> str | None:
     return f"{pacific_time:%m/%d %H:%M}"
 
 
-def interior_placemark_name(observation_time: datetime.datetime | None) -> str:
+def interior_placemark_name(observation_time: dt.datetime | None) -> str:
     """Return the filled-interior placemark name for *observation_time*.
 
     Args:
@@ -80,7 +80,7 @@ def interior_placemark_name(observation_time: datetime.datetime | None) -> str:
     return f"{label} {peri_scribe.kml.styles.FILLED_PERIMETER_NAME}"
 
 
-def mapping_placemark_name(observation_time: datetime.datetime | None) -> str:
+def mapping_placemark_name(observation_time: dt.datetime | None) -> str:
     """Return the outline placemark name for *observation_time*.
 
     Args:
@@ -116,7 +116,7 @@ def interior_ring_id(folder_id: str, index: int) -> str:
     return f"progression-ring-{folder_id}-{index}"
 
 
-def tour_playback_rate(ring_times: typing.Sequence[datetime.datetime | None]) -> float:
+def tour_playback_rate(ring_times: typing.Sequence[dt.datetime | None]) -> float:
     """Return the playback rate in seconds per day of fire time.
 
     Short fires play at TOUR_PLAYBACK_RATE so each day remains visible. Beyond the
@@ -138,7 +138,7 @@ def tour_playback_rate(ring_times: typing.Sequence[datetime.datetime | None]) ->
     if not observed_times:
         return TOUR_PLAYBACK_RATE
     span = observed_times[-1] - observed_times[0]
-    span_in_days = span / datetime.timedelta(days=1)
+    span_in_days = span / dt.timedelta(days=1)
     base_rate_span_in_days = MAXIMUM_TOUR_PLAYBACK.m_as("seconds") / TOUR_PLAYBACK_RATE
     if span_in_days <= base_rate_span_in_days:
         return TOUR_PLAYBACK_RATE
@@ -146,8 +146,8 @@ def tour_playback_rate(ring_times: typing.Sequence[datetime.datetime | None]) ->
 
 
 def tour_wait(
-    earlier: datetime.datetime | None,
-    later: datetime.datetime | None,
+    earlier: dt.datetime | None,
+    later: dt.datetime | None,
     playback_rate: float,
 ) -> pint.Quantity[float]:
     """Return the tour wait between two ring observations.
@@ -167,14 +167,14 @@ def tour_wait(
     if earlier is None or later is None:
         return 0 * units.seconds
     gap = later - earlier
-    gap_in_days = gap / datetime.timedelta(days=1)
+    gap_in_days = gap / dt.timedelta(days=1)
     return gap_in_days * playback_rate * units.seconds
 
 
 def progression_tour(
     writer: kml_io.geometry.KmlWriter,
     folder_id: str,
-    ring_times: typing.Sequence[datetime.datetime | None],
+    ring_times: typing.Sequence[dt.datetime | None],
     *,
     visible: bool = True,
 ) -> None:

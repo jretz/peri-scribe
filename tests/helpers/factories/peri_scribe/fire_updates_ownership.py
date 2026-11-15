@@ -1,7 +1,7 @@
 """Publication scenarios preserve the identities selected by source grouping."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 
 import shapely
@@ -55,7 +55,7 @@ def grouped_fires(
 def publish_updates(
     year_directory: pathlib.Path,
     fires: list[peri_scribe.presentation.fire_data.FireSummary],
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> peri_scribe.fire_updates.PreparedUpdates:
     """Acknowledge a successful publication without depending on the wall clock.
 
@@ -80,7 +80,7 @@ def publish_updates(
 
 def publish_renamed(
     year_directory: pathlib.Path,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> peri_scribe.presentation.fire_data.FireSummary:
     """Reserve the original name history for its enriched and renamed owner.
 
@@ -98,13 +98,13 @@ def publish_renamed(
         publish_updates(
             year_directory,
             [current],
-            now + datetime.timedelta(minutes=offset),
+            now + dt.timedelta(minutes=offset),
         )
     return renamed
 
 
 def distant_namesake(
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> peri_scribe.presentation.fire_data.FireSummary:
     """Keep a new name-only fire geographically distinct from its earlier namesake.
 

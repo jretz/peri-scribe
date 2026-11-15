@@ -1,7 +1,7 @@
 """Cached health agrees with fresh calculations at time and evidence boundaries."""
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -22,7 +22,7 @@ def test_refresh_reuses_health_across_cosmetic_age_changes() -> None:
         peri_scribe.monitor.projection.refresh(
             history,
             files,
-            now + datetime.timedelta(seconds=30),
+            now + dt.timedelta(seconds=30),
             first,
         )
         is first
@@ -30,7 +30,7 @@ def test_refresh_reuses_health_across_cosmetic_age_changes() -> None:
     later = peri_scribe.monitor.projection.refresh(
         history,
         files,
-        now + datetime.timedelta(minutes=1),
+        now + dt.timedelta(minutes=1),
         first,
     )
     assert later is first
@@ -50,13 +50,13 @@ def test_refresh_matches_fresh_status_across_age_and_expiry_boundaries(
         tests.helpers.factories.peri_scribe.monitor.status.finished(
             "reports",
             run_id="recovered",
-            when=now + datetime.timedelta(seconds=20),
+            when=now + dt.timedelta(seconds=20),
         ),
         tests.helpers.factories.peri_scribe.monitor.status.finished("kmz"),
     )
     files = tests.helpers.factories.peri_scribe.monitor.status.files()
     snapshot = peri_scribe.monitor.projection.refresh(history, files, now)
-    later = now + datetime.timedelta(seconds=offset)
+    later = now + dt.timedelta(seconds=offset)
     actual = peri_scribe.monitor.projection.refresh(history, files, later, snapshot)
     assert actual.assessment == peri_scribe.monitor.status.project(
         history,
@@ -72,12 +72,12 @@ def test_refresh_tracks_failure_completion_age_separately_from_origin() -> None:
         *records[:-1],
         {
             **records[-1],
-            "timestamp": (now + datetime.timedelta(seconds=27)).isoformat(),
+            "timestamp": (now + dt.timedelta(seconds=27)).isoformat(),
         },
     )
     files = tests.helpers.factories.peri_scribe.monitor.status.files()
-    before = now + datetime.timedelta(seconds=80)
-    after = now + datetime.timedelta(seconds=88)
+    before = now + dt.timedelta(seconds=80)
+    after = now + dt.timedelta(seconds=88)
     snapshot = peri_scribe.monitor.projection.refresh(history, files, before)
     actual = peri_scribe.monitor.projection.refresh(history, files, after, snapshot)
     assert actual.assessment == peri_scribe.monitor.status.project(
@@ -93,13 +93,13 @@ def test_refresh_tracks_active_elapsed_time_independently_of_last_progress() -> 
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting command",
             command="run",
-            when=now - datetime.timedelta(seconds=50),
+            when=now - dt.timedelta(seconds=50),
         ),
         tests.helpers.factories.peri_scribe.monitor.status.record("Working", when=now),
     )
     files = tests.helpers.factories.peri_scribe.monitor.status.files()
     first = peri_scribe.monitor.projection.refresh(history, files, now)
-    later = now + datetime.timedelta(seconds=11)
+    later = now + dt.timedelta(seconds=11)
     assert peri_scribe.monitor.projection.refresh(
         history,
         files,
@@ -150,7 +150,7 @@ def test_refresh_invalidates_time_moving_backward() -> None:
     future = peri_scribe.monitor.projection.refresh(
         history,
         files,
-        now + datetime.timedelta(days=1),
+        now + dt.timedelta(days=1),
     )
     assert peri_scribe.monitor.projection.refresh(
         history,
@@ -174,7 +174,7 @@ def test_refresh_empty_history_without_timestamps_has_no_clock_deadline() -> Non
 
 def test_refresh_handles_far_future_diagnostic_timestamps() -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    future = datetime.datetime.max.replace(tzinfo=datetime.UTC)
+    future = dt.datetime.max.replace(tzinfo=dt.UTC)
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         *tests.helpers.factories.peri_scribe.monitor.status.failed_run(when=future),
     )
@@ -190,7 +190,7 @@ def test_refresh_handles_far_future_diagnostic_timestamps() -> None:
 
 def test_refresh_rechecks_future_artifact_when_its_timestamp_arrives() -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    future = now + datetime.timedelta(seconds=30)
+    future = now + dt.timedelta(seconds=30)
     history = peri_scribe.monitor.history.History()
     output = peri_scribe.monitor.status.Output(modified=future)
     files = peri_scribe.monitor.status.Files(kmz=output, report=output)
@@ -209,22 +209,22 @@ def test_refresh_rechecks_future_artifact_when_its_timestamp_arrives() -> None:
 @pytest.mark.parametrize(
     ("offset", "expected"),
     [
-        (datetime.timedelta(), peri_scribe.monitor.status.Health.GOOD),
-        (datetime.timedelta(days=2), peri_scribe.monitor.status.Health.GOOD),
+        (dt.timedelta(), peri_scribe.monitor.status.Health.GOOD),
+        (dt.timedelta(days=2), peri_scribe.monitor.status.Health.GOOD),
         (
-            datetime.timedelta(days=2, microseconds=1),
+            dt.timedelta(days=2, microseconds=1),
             peri_scribe.monitor.status.Health.BAD,
         ),
-        (datetime.timedelta(days=3), peri_scribe.monitor.status.Health.GOOD),
-        (datetime.timedelta(days=5), peri_scribe.monitor.status.Health.GOOD),
+        (dt.timedelta(days=3), peri_scribe.monitor.status.Health.GOOD),
+        (dt.timedelta(days=5), peri_scribe.monitor.status.Health.GOOD),
         (
-            datetime.timedelta(days=5, microseconds=1),
+            dt.timedelta(days=5, microseconds=1),
             peri_scribe.monitor.status.Health.BAD,
         ),
     ],
 )
 def test_refresh_tracks_coverage_across_compacted_progress_and_future_entries(
-    offset: datetime.timedelta,
+    offset: dt.timedelta,
     expected: peri_scribe.monitor.status.Health,
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
@@ -232,11 +232,11 @@ def test_refresh_tracks_coverage_across_compacted_progress_and_future_entries(
         tests.helpers.factories.peri_scribe.monitor.status.record("Current progress"),
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Future progress",
-            when=now + datetime.timedelta(days=3),
+            when=now + dt.timedelta(days=3),
         ),
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Later progress",
-            when=now + datetime.timedelta(days=10),
+            when=now + dt.timedelta(days=10),
         ),
     )
     output = peri_scribe.monitor.status.Output(error="Missing", missing=True)
@@ -244,7 +244,7 @@ def test_refresh_tracks_coverage_across_compacted_progress_and_future_entries(
     snapshot = peri_scribe.monitor.projection.refresh(
         history,
         files,
-        now + offset - datetime.timedelta(microseconds=1),
+        now + offset - dt.timedelta(microseconds=1),
     )
     result = peri_scribe.monitor.projection.refresh(
         history,

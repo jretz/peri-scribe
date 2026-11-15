@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import typing
 
@@ -80,7 +80,7 @@ def geography(
         "fire_identifier": ["id-a", "id-b", "id-a"],
         "fire_name": ["Alpha", "Bravo", "Alpha"],
         "observation_time": [
-            datetime.datetime(2026, 9, day, tzinfo=datetime.UTC) for day in (1, 1, 2)
+            dt.datetime(2026, 9, day, tzinfo=dt.UTC) for day in (1, 1, 2)
         ],
         "area_acres": [25.0, 1.0, 30.0],
     }

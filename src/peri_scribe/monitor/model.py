@@ -9,11 +9,10 @@ Algorithm reasoning and contracts:
 
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import functools
 import json
-import typing
 
 import pint
 
@@ -58,11 +57,11 @@ class Run:
     status: Status = Status.ACTIVE
 
     @functools.cached_property
-    def last_timestamp(self) -> datetime.datetime:
+    def last_timestamp(self) -> dt.datetime:
         """Reuse the latest observation while this immutable event tuple survives."""
         return max(
             (event.timestamp for event in self.events if event.timestamp),
-            default=datetime.datetime.min.replace(tzinfo=datetime.UTC),
+            default=dt.datetime.min.replace(tzinfo=dt.UTC),
         )
 
 
@@ -84,7 +83,7 @@ class PhaseState:
     duration: pint.Quantity = dataclasses.field(
         default_factory=lambda: 0 * units.seconds,
     )
-    started_at: datetime.datetime | None = None
+    started_at: dt.datetime | None = None
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -267,7 +266,7 @@ def plan_for_run(
 
 
 def recorded_duration(event: peri_scribe.monitor.events.Event) -> pint.Quantity:
-    """Reject damaged duration metadata while retaining the event itself.
+    """Read numeric duration magnitudes while retaining events with damaged metadata.
 
     Args:
         event: A phase completion record with optional duration metadata.
@@ -276,14 +275,11 @@ def recorded_duration(event: peri_scribe.monitor.events.Event) -> pint.Quantity:
         A nonnegative duration in seconds, or zero if the metadata is unusable.
     """
     value = event.fields.get("duration")
-    if isinstance(value, dict):
+    if isinstance(value, dict) and isinstance(value.get("value"), (int, float)):
         try:
-            return typing.cast(
-                "pint.Quantity",
-                max(
-                    0 * units.seconds,
-                    units.Quantity(value["value"], value["units"]).to("seconds"),
-                ),
+            return max(
+                0 * units.seconds,
+                units.Quantity(value["value"], value["units"]).to("seconds"),
             )
         except KeyError, TypeError, ValueError, pint.errors.PintError:
             pass

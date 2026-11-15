@@ -7,7 +7,7 @@ Design notes:
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import re
 import typing
@@ -24,8 +24,7 @@ from measurement_units import units
 # The fast-growth window, expressed in whole hours for the report's prose.
 FAST_GROWTH_WINDOW = (
     int(
-        peri_scribe.presentation.views.FAST_GROWTH_LOOKBACK
-        / datetime.timedelta(hours=1),
+        peri_scribe.presentation.views.FAST_GROWTH_LOOKBACK / dt.timedelta(hours=1),
     )
     * units.hours
 )

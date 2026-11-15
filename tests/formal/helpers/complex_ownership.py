@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import pathlib
 import sqlite3
@@ -21,7 +21,7 @@ import peri_scribe.sources.snapshots
 import spatial_data.geometry_pool
 
 
-EPOCH = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 ALIASES = (0, 1, 2, 0, 1, 2, None, None)
 FIRE_COUNT = 3
 UNOBSERVED = -2
@@ -45,7 +45,7 @@ class Evidence:
 type History = tuple[Evidence, ...]
 
 
-def moment(value: int) -> datetime.datetime:
+def moment(value: int) -> dt.datetime:
     """Encode discrete oracle clock ticks as exact UTC seconds.
 
     Args:
@@ -54,7 +54,7 @@ def moment(value: int) -> datetime.datetime:
     Returns:
         The timestamp for raw incident attributes and snapshot filenames.
     """
-    return EPOCH + datetime.timedelta(seconds=value)
+    return EPOCH + dt.timedelta(seconds=value)
 
 
 def command(history: History) -> str:

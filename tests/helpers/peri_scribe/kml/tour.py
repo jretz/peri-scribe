@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import peri_scribe.kml.tour
@@ -14,7 +14,7 @@ if typing.TYPE_CHECKING:
     import xml.etree.ElementTree as ET
 
 
-def rendered_tour(times: list[datetime.datetime | None]) -> ET.Element:
+def rendered_tour(times: list[dt.datetime | None]) -> ET.Element:
     """Expose the emitted playlist so tests check the KML a viewer actually receives.
 
     Args:

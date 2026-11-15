@@ -13,7 +13,7 @@ import spatial_data.measurements
 
 
 if typing.TYPE_CHECKING:
-    import datetime
+    import datetime as dt
 
     import pint
     import shapely
@@ -24,7 +24,7 @@ class Perimeter:
     """One perimeter geometry and the time it was observed."""
 
     geometry: shapely.Geometry
-    observation_time: datetime.datetime | None
+    observation_time: dt.datetime | None
     area: pint.Quantity[float] | None = None
     added_area: pint.Quantity[float] | None = None
     sequence_digest: str | None = None

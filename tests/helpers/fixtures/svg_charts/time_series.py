@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -21,12 +21,12 @@ def intraday_series() -> tuple[svg_charts.models.PlotSeries, ...]:
             label="Area",
             points=tuple(
                 svg_charts.models.SeriesPoint(
-                    observation_time=datetime.datetime(
+                    observation_time=dt.datetime(
                         2026,
                         9,
                         3,
                         hour,
-                        tzinfo=datetime.UTC,
+                        tzinfo=dt.UTC,
                     ),
                     value=value,
                 )

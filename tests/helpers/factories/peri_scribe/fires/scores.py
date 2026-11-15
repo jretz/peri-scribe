@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -47,14 +47,14 @@ def reported_frame(
     Returns:
         Point observations with distinct times and their reported acreages.
     """
-    beginning = datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)
+    beginning = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
     return tests.helpers.factories.geography.geo_frame(
         {
             "fire_identifier": [identifier for identifier, _name, _area in rows],
             "fire_name": [name for _identifier, name, _area in rows],
             "incident_size": [area for _identifier, _name, area in rows],
             "observation_time": [
-                beginning + datetime.timedelta(hours=position)
+                beginning + dt.timedelta(hours=position)
                 for position in range(len(rows))
             ],
         },
@@ -143,15 +143,13 @@ def metric_frame(
     Returns:
         A perimeter history frame whose row labels cannot be treated as row positions.
     """
-    base = datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 8, 1, tzinfo=dt.UTC)
     frame = tests.helpers.factories.geography.geo_frame(
         {
             "fire_name": [item.key for item in observations],
             "fire_identifier": [item.key for item in observations],
             "observation_time": [
-                None
-                if item.hour is None
-                else base + datetime.timedelta(hours=item.hour)
+                None if item.hour is None else base + dt.timedelta(hours=item.hour)
                 for item in observations
             ],
             "area_acres": [item.reported_area for item in observations],

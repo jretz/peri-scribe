@@ -1,7 +1,7 @@
 """Fire update histories remain distinct through changes in names and identifiers."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -26,7 +26,7 @@ def test_prepare_updates_keeps_new_namesakes_separate_from_enriched_history(
     *,
     reverse_order: bool,
 ) -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     renamed = (
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_renamed(
             tmp_path,
@@ -46,7 +46,7 @@ def test_prepare_updates_keeps_new_namesakes_separate_from_enriched_history(
     assert [bool(current.identifiers) for current in fires] == [False, True]
     if reverse_order:
         fires.reverse()
-    later = now + datetime.timedelta(minutes=3)
+    later = now + dt.timedelta(minutes=3)
     scores = peri_scribe.models.FireScores(version="test", fires=[])
     pending = peri_scribe.fire_updates.prepare_updates(tmp_path, fires, scores)
     retry = peri_scribe.fire_updates.prepare_updates(
@@ -76,12 +76,12 @@ def test_prepare_updates_keeps_new_namesakes_separate_from_enriched_history(
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
             tmp_path,
             fires,
-            later + datetime.timedelta(minutes=1),
+            later + dt.timedelta(minutes=1),
         )
     )
     assert repeated.records == ()
 
-    growth_time = later + datetime.timedelta(minutes=2)
+    growth_time = later + dt.timedelta(minutes=2)
     growing = [
         dataclasses.replace(
             current,
@@ -117,7 +117,7 @@ def test_prepare_updates_keeps_new_namesakes_separate_from_enriched_history(
 def test_prepare_updates_enriches_a_local_namesake_without_taking_the_original_history(
     tmp_path: pathlib.Path,
 ) -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     renamed = (
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_renamed(
             tmp_path,
@@ -129,7 +129,7 @@ def test_prepare_updates_enriches_a_local_namesake_without_taking_the_original_h
             now,
         )
     )
-    later = now + datetime.timedelta(minutes=3)
+    later = now + dt.timedelta(minutes=3)
     tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
         tmp_path,
         [namesake, renamed],
@@ -140,11 +140,11 @@ def test_prepare_updates_enriches_a_local_namesake_without_taking_the_original_h
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
             tmp_path,
             [enriched, renamed],
-            later + datetime.timedelta(minutes=1),
+            later + dt.timedelta(minutes=1),
         )
     )
     assert prepared.records == ()
-    growth_time = later + datetime.timedelta(minutes=2)
+    growth_time = later + dt.timedelta(minutes=2)
     growing = dataclasses.replace(
         enriched,
         name="Timber Ridge",
@@ -190,7 +190,7 @@ def test_prepare_updates_keeps_empty_name_only_history_stable(
             else (dataclasses.replace(fire.perimeters[-1], geometry=shapely.Polygon()),)
         ),
     )
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     first = tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
         tmp_path,
         [unmapped],
@@ -200,7 +200,7 @@ def test_prepare_updates_keeps_empty_name_only_history_stable(
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
             tmp_path,
             [unmapped],
-            now + datetime.timedelta(minutes=1),
+            now + dt.timedelta(minutes=1),
         )
     )
     assert first.records == ()
@@ -227,7 +227,7 @@ def test_prepare_updates_does_not_choose_between_matching_historical_names(
         peri_scribe.fire_updates.state_path(tmp_path),
         previous,
     )
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
 
     prepared = (
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
@@ -251,7 +251,7 @@ def test_prepare_updates_does_not_choose_between_matching_historical_names(
             tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
                 tmp_path,
                 [replayed],
-                now + datetime.timedelta(minutes=offset),
+                now + dt.timedelta(minutes=offset),
             )
         )
         assert repeated.records == ()
@@ -272,7 +272,7 @@ def test_prepare_updates_preserves_history_when_first_identifier_changes_name_ca
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     original = dataclasses.replace(fire, name=original_name, identifiers=frozenset())
     fire = dataclasses.replace(fire, name=enriched_name)
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
         tmp_path,
         [original],
@@ -297,7 +297,7 @@ def test_prepare_updates_preserves_history_when_first_identifier_changes_name_ca
     assert len(fires) == 1
     assert fires[0].name == enriched_name
     assert fires[0].identifiers == fire.identifiers
-    later = now + datetime.timedelta(minutes=1)
+    later = now + dt.timedelta(minutes=1)
 
     prepared = (
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
@@ -325,7 +325,7 @@ def test_prepare_updates_preserves_history_when_first_identifier_changes_name_ca
         tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
             tmp_path,
             fires,
-            later + datetime.timedelta(minutes=1),
+            later + dt.timedelta(minutes=1),
         )
     )
     assert repeated.records == ()

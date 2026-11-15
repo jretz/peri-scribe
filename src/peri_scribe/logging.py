@@ -12,7 +12,7 @@ import collections.abc
 import compression.zstd
 import contextlib
 import contextvars
-import datetime
+import datetime as dt
 import fcntl
 import functools
 import hashlib
@@ -388,7 +388,7 @@ def seal_log(path: pathlib.Path, *, force: bool = False) -> None:
 def rotation_paths(
     directory: pathlib.Path,
     suffix: str,
-    timestamp: datetime.datetime,
+    timestamp: dt.datetime,
 ) -> tuple[pathlib.Path, ...]:
     """Recover pending work before a writer can append to a recreated monthly source.
 
@@ -435,7 +435,7 @@ def append_monthly_log(
     append_monthly_records(directory, (event_dict,))
 
 
-def compression_month(timestamp: datetime.datetime) -> str:
+def compression_month(timestamp: dt.datetime) -> str:
     """Keep each closed month readable for seven complete calendar days.
 
     Args:
@@ -444,7 +444,7 @@ def compression_month(timestamp: datetime.datetime) -> str:
     Returns:
         The earliest month that must remain uncompressed.
     """
-    return (timestamp.date() - datetime.timedelta(days=7)).strftime("%Y-%m")
+    return (timestamp.date() - dt.timedelta(days=7)).strftime("%Y-%m")
 
 
 def contains_batch(path: pathlib.Path, batch_id: str) -> bool:
@@ -555,7 +555,7 @@ def append_monthly_records(
     records: collections.abc.Iterable[collections.abc.Mapping[str, object]],
     *,
     suffix: str = "",
-    timestamp: datetime.datetime | None = None,
+    timestamp: dt.datetime | None = None,
     batch_id: str | None = None,
 ) -> None:
     """Give one batch a shared timestamp and rotate only its monthly log series.
@@ -570,7 +570,7 @@ def append_monthly_records(
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / ".rotation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        now = datetime.datetime.now().astimezone()
+        now = dt.datetime.now().astimezone()
         timestamp = timestamp or now
         filename = timestamp.strftime("%Y-%m") + suffix + ".jsonl"
         for path in rotation_paths(directory, suffix, now):

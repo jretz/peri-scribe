@@ -3,7 +3,7 @@
 import compression.zstd
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import io
 import itertools
 import json
@@ -14,7 +14,7 @@ import peri_scribe.monitor.history
 import tests.formal.helpers.oracle
 
 
-EPOCH = datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -71,10 +71,10 @@ def line(number: int, time: int | None, layout: int, *, included: bool) -> bytes
         "event": f"Observation {number}",
     }
     if time is not None:
-        timestamp = EPOCH + datetime.timedelta(seconds=time)
+        timestamp = EPOCH + dt.timedelta(seconds=time)
         if layout % 2:
             timestamp = timestamp.astimezone(
-                datetime.timezone(datetime.timedelta(hours=-7)),
+                dt.timezone(dt.timedelta(hours=-7)),
             )
         value["timestamp"] = timestamp.isoformat()
     elif layout % 2:
@@ -159,10 +159,8 @@ def verify(
     plain_indices = remaining[:count]
     compressed_count, *compressed_indices = remaining[count:]
     assert len(compressed_indices) == compressed_count
-    since = EPOCH + datetime.timedelta(seconds=case.cutoff)
-    upper = (
-        None if case.upper is None else EPOCH + datetime.timedelta(seconds=case.upper)
-    )
+    since = EPOCH + dt.timedelta(seconds=case.cutoff)
+    upper = None if case.upper is None else EPOCH + dt.timedelta(seconds=case.upper)
     with io.BytesIO(contents) as stream:
         peri_scribe.log_reading.seek_since(stream, since)
         assert stream.tell() == offset, (case, offset, stream.tell())
@@ -282,11 +280,7 @@ def replay_monitor(directory: pathlib.Path) -> int:
                 compression.zstd.compress(content) if compressed else content,
             )
             original = path.read_bytes()
-            now = (
-                EPOCH
-                + peri_scribe.monitor.history.WINDOW
-                + datetime.timedelta(seconds=1)
-            )
+            now = EPOCH + peri_scribe.monitor.history.WINDOW + dt.timedelta(seconds=1)
             with contextlib.closing(
                 peri_scribe.monitor.history.Reader(location),
             ) as reader:

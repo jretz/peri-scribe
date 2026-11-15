@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -16,7 +16,7 @@ from measurement_units import units
 if typing.TYPE_CHECKING:
     import shapely
 
-NOW = datetime.datetime(2026, 9, 13, tzinfo=datetime.UTC)
+NOW = dt.datetime(2026, 9, 13, tzinfo=dt.UTC)
 
 
 STAMP = peri_scribe.publication.FileStamp(size=1, modified_nanoseconds=1)
@@ -24,7 +24,7 @@ STAMP = peri_scribe.publication.FileStamp(size=1, modified_nanoseconds=1)
 
 THRESHOLD = peri_scribe.publication.Threshold(
     area=25.0 * units.acres,
-    interval=datetime.timedelta(minutes=5),
+    interval=dt.timedelta(minutes=5),
 )
 
 
@@ -73,7 +73,7 @@ def mapping_candidates(
         ).model_copy(
             update={
                 "name": name,
-                "observed_at": NOW + datetime.timedelta(minutes=item.current_minutes),
+                "observed_at": NOW + dt.timedelta(minutes=item.current_minutes),
             },
         )
         baseline = (
@@ -98,7 +98,7 @@ def mapping(
     *,
     serial: int = 1,
     identifiers: tuple[str, ...] = ("a",),
-    captured_at: datetime.datetime = NOW,
+    captured_at: dt.datetime = NOW,
 ) -> peri_scribe.publication.Mapping:
     """Construct source observations with deliberately distinct capture and map dates.
 
@@ -116,7 +116,7 @@ def mapping(
         object_id=serial,
         identifiers=identifiers,
         name="Example",
-        observed_at=NOW + datetime.timedelta(minutes=serial),
+        observed_at=NOW + dt.timedelta(minutes=serial),
         captured_at=captured_at,
         serial=serial,
         shape=str(acres),
@@ -194,7 +194,7 @@ def write_perimeter_snapshot(
         "attr_UniqueFireIdentifier": None,
         "attr_POOState": None,
         "attr_POOFips": None,
-        "poly_DateCurrent": NOW + datetime.timedelta(minutes=serial),
+        "poly_DateCurrent": NOW + dt.timedelta(minutes=serial),
         "OBJECTID": 123,
         **attributes,
     }

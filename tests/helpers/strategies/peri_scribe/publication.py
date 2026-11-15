@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import hypothesis.strategies
@@ -91,7 +91,7 @@ def mapping_snapshots(
             serial=index,
             identifiers=tuple(sorted(identifiers)),
             captured_at=tests.helpers.factories.peri_scribe.publication.NOW
-            + datetime.timedelta(days=day),
+            + dt.timedelta(days=day),
         ).model_copy(update={"shape": f"shape-{shape}"})
         for index, (identifiers, shape, day) in enumerate(rows)
     ]

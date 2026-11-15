@@ -1,7 +1,7 @@
 """Publish a recent snapshot without losing the history needed for acreage changes."""
 
 import compression.zstd
-import datetime
+import datetime as dt
 import importlib.resources
 import json
 import os
@@ -21,12 +21,12 @@ def test_read_entries_includes_archived_history_only_from_fire_update_logs(
     tmp_path: pathlib.Path,
 ) -> None:
     old = tests.helpers.factories.peri_scribe.updates.entry(
-        datetime.datetime(2026, 8, 31, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 31, tzinfo=dt.UTC),
         100 * units.acres,
     )
     new = old.model_copy(
         update={
-            "timestamp": datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC),
+            "timestamp": dt.datetime(2026, 9, 1, tzinfo=dt.UTC),
         },
     )
     logs = tmp_path / "logs"
@@ -55,11 +55,11 @@ def test_read_entries_skips_history_removed_during_the_lookup(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     previous = tests.helpers.factories.peri_scribe.updates.entry(
-        datetime.datetime(2026, 8, 31, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 31, tzinfo=dt.UTC),
         100 * units.acres,
     )
     current = previous.model_copy(
-        update={"timestamp": datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)},
+        update={"timestamp": dt.datetime(2026, 9, 1, tzinfo=dt.UTC)},
     )
     for filename, entry in [
         ("2026-08-fire-updates.jsonl.zst", previous),
@@ -79,18 +79,18 @@ def test_read_entries_skips_history_removed_during_the_lookup(
 
 
 def test_snapshot_from_entries_compares_every_update_with_its_predecessor() -> None:
-    now = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     entries = [
         tests.helpers.factories.peri_scribe.updates.entry(
             now - offset,
             area * units.acres,
         )
         for offset, area in [
-            (datetime.timedelta(days=10), 100),
-            (datetime.timedelta(hours=3), 120),
-            (datetime.timedelta(hours=2), 120),
-            (datetime.timedelta(hours=1), 110),
-            (datetime.timedelta(), 130),
+            (dt.timedelta(days=10), 100),
+            (dt.timedelta(hours=3), 120),
+            (dt.timedelta(hours=2), 120),
+            (dt.timedelta(hours=1), 110),
+            (dt.timedelta(), 130),
         ]
     ]
 
@@ -107,21 +107,21 @@ def test_snapshot_from_entries_compares_every_update_with_its_predecessor() -> N
 @pytest.mark.parametrize(
     ("age", "included"),
     [
-        (datetime.timedelta(microseconds=-1), False),
-        (datetime.timedelta(), True),
-        (datetime.timedelta(hours=48, microseconds=-1), True),
-        (datetime.timedelta(hours=48), False),
-        (datetime.timedelta(hours=49), False),
+        (dt.timedelta(microseconds=-1), False),
+        (dt.timedelta(), True),
+        (dt.timedelta(hours=48, microseconds=-1), True),
+        (dt.timedelta(hours=48), False),
+        (dt.timedelta(hours=49), False),
     ],
 )
 def test_snapshot_from_entries_uses_an_elapsed_48_hour_window(
-    age: datetime.timedelta,
+    age: dt.timedelta,
     *,
     included: bool,
 ) -> None:
-    now = datetime.datetime.fromisoformat("2026-11-01T02:00:00-08:00")
+    now = dt.datetime.fromisoformat("2026-11-01T02:00:00-08:00")
     entry = tests.helpers.factories.peri_scribe.updates.entry(
-        now.astimezone(datetime.UTC) - age,
+        now.astimezone(dt.UTC) - age,
         123 * units.acres,
     )
 
@@ -132,7 +132,7 @@ def test_snapshot_from_entries_uses_an_elapsed_48_hour_window(
 
 
 def test_snapshot_from_entries_keeps_distinct_fires_and_name_only_identities() -> None:
-    now = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     entries = [
         tests.helpers.factories.peri_scribe.updates.entry(
             now,
@@ -149,7 +149,7 @@ def test_snapshot_from_entries_keeps_distinct_fires_and_name_only_identities() -
 
 
 def test_snapshot_from_entries_keeps_distinct_local_namesake_histories() -> None:
-    now = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     entries = []
     for age, acreage, identity in [
         (3, 100, ("name", "Timber")),
@@ -157,7 +157,7 @@ def test_snapshot_from_entries_keeps_distinct_local_namesake_histories() -> None
         (1, 75, ("local", "new-timber")),
     ]:
         entry = tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(hours=age),
+            now - dt.timedelta(hours=age),
             acreage * units.acres,
             identifier=None,
         )
@@ -180,7 +180,7 @@ def test_snapshot_from_entries_keeps_distinct_local_namesake_histories() -> None
 
 
 def test_snapshot_from_entries_omits_an_initial_zero_acreage() -> None:
-    now = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     entry = tests.helpers.factories.peri_scribe.updates.entry(now, 0 * units.acres)
 
     assert peri_scribe.updates.snapshot_from_entries([entry], now).updates == ()
@@ -195,7 +195,7 @@ def test_acreage_rejects_invalid_measurements(value: float) -> None:
 def test_log_entry_requires_an_aware_timestamp() -> None:
     with pytest.raises(pydantic.ValidationError):
         tests.helpers.factories.peri_scribe.updates.entry(
-            datetime.datetime(2026, 9, 22),
+            dt.datetime(2026, 9, 22),
             123 * units.acres,
         )
 
@@ -247,9 +247,9 @@ def test_write_updates_page_uses_available_history_across_month_boundaries(
     *,
     missing_history: bool,
 ) -> None:
-    now = datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
     previous = tests.helpers.factories.peri_scribe.updates.entry(
-        now - datetime.timedelta(days=10),
+        now - dt.timedelta(days=10),
         100 * units.acres,
     )
     current = tests.helpers.factories.peri_scribe.updates.entry(now, 123 * units.acres)
@@ -286,14 +286,14 @@ def test_write_updates_page_uses_available_history_across_month_boundaries(
 def test_write_updates_page_expires_data_even_without_new_log_entries(
     tmp_path: pathlib.Path,
 ) -> None:
-    now = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     tests.helpers.factories.peri_scribe.updates.write_log(
         tmp_path / "logs" / "2026-09-fire-updates.jsonl",
         [tests.helpers.factories.peri_scribe.updates.entry(now, 123 * units.acres)],
     )
     with time_machine.travel(now, tick=False):
         peri_scribe.updates.write_updates_page(tmp_path)
-    with time_machine.travel(now + datetime.timedelta(hours=48), tick=False):
+    with time_machine.travel(now + dt.timedelta(hours=48), tick=False):
         peri_scribe.updates.write_updates_page(tmp_path)
 
     result = json.loads((tmp_path / "maps" / "updates.json").read_text())

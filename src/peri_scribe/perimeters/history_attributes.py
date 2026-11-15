@@ -6,7 +6,7 @@ version reconciliation and row construction, which both interpret source attribu
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import peri_scribe.geo.parsing
@@ -98,7 +98,7 @@ def float_attribute(attributes: dict[str, object], *args: str) -> float | None:
 def datetime_attribute(
     attributes: dict[str, object],
     *args: str,
-) -> datetime.datetime | None:
+) -> dt.datetime | None:
     """Return the first usable datetime value among *args*, or None.
 
     Args:

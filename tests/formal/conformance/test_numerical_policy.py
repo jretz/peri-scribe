@@ -49,7 +49,7 @@ def test_mapping_decision_matches_rounded_conversion_and_tolerance_boundaries() 
             for case in cases
         }.values(),
     )
-    expected_distinct_count = 1301
+    expected_distinct_count = 1303
     assert len(cases) == expected_distinct_count
     expected = tests.formal.helpers.oracle.evaluate_distinct(
         [case.command() for case in cases],

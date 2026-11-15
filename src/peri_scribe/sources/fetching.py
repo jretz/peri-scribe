@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import importlib
 import pathlib
@@ -470,7 +470,7 @@ def fetch_all_feeds(
     if base_dir is None:
         base_dir = pathlib.Path.cwd()
     if year is None:
-        year = datetime.date.today().year
+        year = dt.date.today().year
     with peri_scribe.logging.log_phase(peri_scribe.phases.Phase.FIRE_COLLECTION):
         outcomes = collect_feed_outcomes(
             functools.partial(
@@ -522,7 +522,7 @@ def fetch_all_feeds_complete(
     if base_dir is None:
         base_dir = pathlib.Path.cwd()
     if year is None:
-        year = datetime.date.today().year
+        year = dt.date.today().year
     year_directory = peri_scribe.paths.year_directory_path(base_dir, year)
     outcomes = asyncio.run(
         collect_feeds(

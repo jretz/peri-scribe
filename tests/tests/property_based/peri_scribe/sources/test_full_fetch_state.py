@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import tempfile
 
@@ -18,11 +18,11 @@ import tests.helpers.strategies.peri_scribe.models
     interval_hours=hypothesis.strategies.integers(0, 4),
 )
 def test_full_fetch_is_due_uses_elapsed_time_across_clock_changes(
-    instants: tuple[datetime.datetime, datetime.datetime],
+    instants: tuple[dt.datetime, dt.datetime],
     interval_hours: int,
 ) -> None:
     previous, current = instants
-    interval = datetime.timedelta(hours=interval_hours)
+    interval = dt.timedelta(hours=interval_hours)
     elapsed_seconds = current.timestamp() - previous.timestamp()
     assert peri_scribe.sources.full_fetch_state.full_fetch_is_due(
         interval=interval,
@@ -34,8 +34,8 @@ def test_full_fetch_is_due_uses_elapsed_time_across_clock_changes(
 @hypothesis.given(
     timestamps=hypothesis.strategies.lists(
         hypothesis.strategies.datetimes(
-            min_value=datetime.datetime(2000, 1, 1),
-            max_value=datetime.datetime(2100, 1, 1),
+            min_value=dt.datetime(2000, 1, 1),
+            max_value=dt.datetime(2100, 1, 1),
             timezones=hypothesis.strategies.timezones(),
         ),
         min_size=1,
@@ -43,7 +43,7 @@ def test_full_fetch_is_due_uses_elapsed_time_across_clock_changes(
     ),
 )
 def test_write_state_round_trips_timestamps_across_repeated_writes(
-    timestamps: list[datetime.datetime],
+    timestamps: list[dt.datetime],
 ) -> None:
     with tempfile.TemporaryDirectory() as temporary_directory:
         path = pathlib.Path(temporary_directory) / "sources" / "fetch_state.json"
@@ -54,6 +54,6 @@ def test_write_state_round_trips_timestamps_across_repeated_writes(
             )
             assert peri_scribe.sources.full_fetch_state.read_state(path) == (
                 peri_scribe.sources.full_fetch_state.FullFetchState(
-                    last_full_fetch=timestamp.astimezone(datetime.UTC),
+                    last_full_fetch=timestamp.astimezone(dt.UTC),
                 )
             )

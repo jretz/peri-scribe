@@ -1,7 +1,7 @@
 """Publication retries preserve the original event without duplicating mapping."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -24,18 +24,18 @@ pytestmark = pytest.mark.usefixtures("reuse_update_previews")
 @pytest.mark.parametrize("prepare_again", [False, True])
 @pytest.mark.parametrize(
     "retry_delay",
-    [datetime.timedelta(minutes=5), datetime.timedelta(days=10)],
+    [dt.timedelta(minutes=5), dt.timedelta(days=10)],
 )
 def test_write_updates_recovers_checkpoint_failure_without_repeating_original_event(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
-    retry_delay: datetime.timedelta,
+    retry_delay: dt.timedelta,
     *,
     prepare_again: bool,
 ) -> None:
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    original_time = datetime.datetime(2026, 9, 30, 20, tzinfo=datetime.UTC)
+    original_time = dt.datetime(2026, 9, 30, 20, tzinfo=dt.UTC)
     with time_machine.travel(original_time, tick=False):
         prepared = peri_scribe.fire_updates.prepare_updates(tmp_path, [fire], scores)
         with monkeypatch.context() as interrupted:
@@ -76,8 +76,8 @@ def test_prepare_updates_recovers_old_publication_before_comparing_new_mapping(
 ) -> None:
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    original_time = datetime.datetime(2026, 9, 22, 18, tzinfo=datetime.UTC)
-    next_time = original_time + datetime.timedelta(minutes=5)
+    original_time = dt.datetime(2026, 9, 22, 18, tzinfo=dt.UTC)
+    next_time = original_time + dt.timedelta(minutes=5)
     with time_machine.travel(original_time, tick=False):
         prepared = peri_scribe.fire_updates.prepare_updates(tmp_path, [fire], scores)
         with monkeypatch.context() as interrupted:
@@ -126,7 +126,7 @@ def test_write_updates_recovers_failure_to_remove_completed_journal(
 ) -> None:
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    original_time = datetime.datetime(2026, 9, 22, 18, tzinfo=datetime.UTC)
+    original_time = dt.datetime(2026, 9, 22, 18, tzinfo=dt.UTC)
     journal = tmp_path / "derived" / "fire_updates_pending.json"
     with time_machine.travel(original_time, tick=False):
         prepared = peri_scribe.fire_updates.prepare_updates(tmp_path, [fire], scores)
@@ -147,7 +147,7 @@ def test_write_updates_recovers_failure_to_remove_completed_journal(
             == prepared.state
         )
 
-    with time_machine.travel(original_time + datetime.timedelta(minutes=5), tick=False):
+    with time_machine.travel(original_time + dt.timedelta(minutes=5), tick=False):
         peri_scribe.fire_updates.write_updates(tmp_path, prepared)
 
     entries = peri_scribe.updates.read_entries(tmp_path)
@@ -165,8 +165,8 @@ def test_write_updates_retains_unwritten_mapping_after_early_failure(
 ) -> None:
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    original_time = datetime.datetime(2026, 9, 22, 18, tzinfo=datetime.UTC)
-    retry_time = original_time + datetime.timedelta(minutes=5)
+    original_time = dt.datetime(2026, 9, 22, 18, tzinfo=dt.UTC)
+    retry_time = original_time + dt.timedelta(minutes=5)
     with time_machine.travel(original_time, tick=False):
         prepared = peri_scribe.fire_updates.prepare_updates(tmp_path, [fire], scores)
         with monkeypatch.context() as interrupted:
@@ -204,7 +204,7 @@ def test_write_updates_recovers_failed_compression_without_duplicating_batch(
 ) -> None:
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    original_time = datetime.datetime(2026, 9, 30, 20, tzinfo=datetime.UTC)
+    original_time = dt.datetime(2026, 9, 30, 20, tzinfo=dt.UTC)
     with time_machine.travel(original_time, tick=False):
         prepared = peri_scribe.fire_updates.prepare_updates(tmp_path, [fire], scores)
         with monkeypatch.context() as interrupted:
@@ -218,7 +218,7 @@ def test_write_updates_recovers_failed_compression_without_duplicating_batch(
             with pytest.raises(OSError, match="Interrupted state write"):
                 peri_scribe.fire_updates.write_updates(tmp_path, prepared)
 
-    with time_machine.travel(original_time + datetime.timedelta(days=10), tick=False):
+    with time_machine.travel(original_time + dt.timedelta(days=10), tick=False):
         with monkeypatch.context() as interrupted:
             interrupted.setattr(
                 pathlib.Path,

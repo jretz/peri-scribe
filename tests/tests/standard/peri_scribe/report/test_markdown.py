@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import document_text.encoding
@@ -17,7 +17,7 @@ from measurement_units import units
 def test_discovery_cell_formats_discovery_time() -> None:
     entry = tests.helpers.factories.peri_scribe.report.markdown.make_entry(
         "Bug",
-        discovery_time=datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC),
+        discovery_time=dt.datetime(2026, 8, 1, tzinfo=dt.UTC),
     )
     assert peri_scribe.report.markdown.discovery_cell(entry) == "07/31 17:00 PDT"
 
@@ -262,8 +262,8 @@ def test_fire_detail_rows_show_the_balloon_facts() -> None:
         estimated_cost_to_date=32168278.0 * units.dollars,
         total_personnel=147.0,
         protecting_unit="IDIPF",
-        discovery_time=datetime.datetime(2026, 7, 8, 15, 29, tzinfo=datetime.UTC),
-        observation_time=datetime.datetime(2026, 9, 2, 20, 36, tzinfo=datetime.UTC),
+        discovery_time=dt.datetime(2026, 7, 8, 15, 29, tzinfo=dt.UTC),
+        observation_time=dt.datetime(2026, 9, 2, 20, 36, tzinfo=dt.UTC),
         incident_type="WF",
         incident_complexity="Type 3 Incident; Type 3 Team",
         fuel_model="Timber (Litter and Understory)",
@@ -332,7 +332,7 @@ def test_fire_detail_lines_render_mini_section() -> None:
         identifier="id-bug",
         area=100.0,
         percent_contained=50.0,
-        discovery_time=datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC),
+        discovery_time=dt.datetime(2026, 8, 1, tzinfo=dt.UTC),
         growth=5_000.0,
         growth_percent=10.0,
     )
@@ -397,7 +397,7 @@ def test_markdown_text_renders_title_sections_and_details() -> None:
         "Bug",
         identifier="id-bug",
         area=100.0,
-        discovery_time=datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC),
+        discovery_time=dt.datetime(2026, 8, 1, tzinfo=dt.UTC),
     )
     fire = tests.helpers.factories.peri_scribe.report.markdown.make_entry(
         "Fire",
@@ -644,7 +644,7 @@ def test_markdown_text_shows_location_in_sections_and_details() -> None:
         "Bug",
         identifier="id-bug",
         area=100.0,
-        discovery_time=datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC),
+        discovery_time=dt.datetime(2026, 8, 1, tzinfo=dt.UTC),
         location="15 mi ESE of Portland, OR",
     )
     report = peri_scribe.report.gathering.FireReport(

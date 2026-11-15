@@ -6,7 +6,7 @@ Design notes:
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -40,7 +40,7 @@ def latencies(
     )
     if not writes:
         return ()
-    publications: dict[tuple[int, str], datetime.datetime] = {}
+    publications: dict[tuple[int, str], dt.datetime] = {}
     for publication in peri_scribe.show_latencies.sources.read_versions(
         year_directory,
         window,
@@ -49,7 +49,7 @@ def latencies(
         if collected is None:
             continue
         for index, write in enumerate(writes):
-            if collected <= typing.cast("datetime.datetime", write.geography) and (
+            if collected <= typing.cast("dt.datetime", write.geography) and (
                 write.finished is None or publication.published <= write.finished
             ):
                 key = (index, publication.identifier)

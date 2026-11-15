@@ -2,7 +2,7 @@
 
 import compression.zstd
 import contextlib
-import datetime
+import datetime as dt
 import io
 import json
 import os
@@ -39,8 +39,8 @@ def test_seek_since_keeps_every_record_at_or_after_the_cutoff(
     records = [
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "café" * (index + 1),
-            when=(cutoff + datetime.timedelta(minutes=minute)).astimezone(
-                datetime.timezone(datetime.timedelta(hours=index)),
+            when=(cutoff + dt.timedelta(minutes=minute)).astimezone(
+                dt.timezone(dt.timedelta(hours=index)),
             ),
         )
         for index, minute in enumerate(minutes)
@@ -62,7 +62,7 @@ def test_seek_since_preserves_undated_records_at_the_cutoff() -> None:
     cutoff = tests.helpers.factories.peri_scribe.monitor.status.NOW
     old = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Old",
-        when=cutoff - datetime.timedelta(seconds=1),
+        when=cutoff - dt.timedelta(seconds=1),
     )
     recent = tests.helpers.factories.peri_scribe.monitor.status.record("Recent")
     suffix = b'\nnot json\n{"event":"undated"}\n' + json.dumps(recent).encode() + b"\n"
@@ -87,7 +87,7 @@ def test_seek_since_does_not_parse_the_entire_old_prefix(
     cutoff = tests.helpers.factories.peri_scribe.monitor.status.NOW
     old = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Old",
-        when=cutoff - datetime.timedelta(seconds=1),
+        when=cutoff - dt.timedelta(seconds=1),
     )
     recent = tests.helpers.factories.peri_scribe.monitor.status.record("Recent")
     old_count = 10000
@@ -109,7 +109,7 @@ def test_follower_since_preserves_an_unfinished_utf8_record(
         tmp_path,
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Old",
-            when=now - datetime.timedelta(days=3),
+            when=now - dt.timedelta(days=3),
         ),
     )
     record = {"timestamp": now.isoformat(), "event": "café"}
@@ -119,7 +119,7 @@ def test_follower_since_preserves_an_unfinished_utf8_record(
     with contextlib.closing(
         peri_scribe.monitor.storage.Follower(path.parent),
     ) as follower:
-        assert not follower.poll(since=now - datetime.timedelta(hours=48)).records
+        assert not follower.poll(since=now - dt.timedelta(hours=48)).records
         monkeypatch.setattr(
             peri_scribe.monitor.storage,
             "seek_since",
@@ -127,9 +127,7 @@ def test_follower_since_preserves_an_unfinished_utf8_record(
         )
         with path.open("ab") as stream:
             stream.write(data[-3:] + b"\n")
-        assert follower.poll(since=now - datetime.timedelta(hours=48)).records == (
-            record,
-        )
+        assert follower.poll(since=now - dt.timedelta(hours=48)).records == (record,)
 
 
 def test_open_cursor_closes_the_log_when_seeking_fails(
@@ -221,15 +219,15 @@ def test_follower_seeks_the_cutoff_after_truncation(tmp_path: pathlib.Path) -> N
     )
     old = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Old",
-        when=now - datetime.timedelta(days=3),
+        when=now - dt.timedelta(days=3),
     )
     new = tests.helpers.factories.peri_scribe.monitor.status.record("New")
     with contextlib.closing(
         peri_scribe.monitor.storage.Follower(path.parent),
     ) as follower:
-        follower.poll(since=now - datetime.timedelta(hours=48))
+        follower.poll(since=now - dt.timedelta(hours=48))
         path.write_text(json.dumps(old) + "\n" + json.dumps(new) + "\n")
-        assert follower.poll(since=now - datetime.timedelta(hours=48)).records == (new,)
+        assert follower.poll(since=now - dt.timedelta(hours=48)).records == (new,)
 
 
 def test_follower_bounds_startup_reads(
@@ -304,7 +302,7 @@ def test_read_report_uses_file_mtime(tmp_path: pathlib.Path) -> None:
         path,
         peri_scribe.monitor.storage.Report(),
     )
-    assert report.modified == datetime.datetime.fromtimestamp(1000000000).astimezone()
+    assert report.modified == dt.datetime.fromtimestamp(1000000000).astimezone()
     assert peri_scribe.monitor.storage.read_report(path, report) is report
 
 
@@ -323,19 +321,18 @@ def test_read_report_detects_atomic_replacement(tmp_path: pathlib.Path) -> None:
 
 def test_read_report_retains_previous_snapshot_during_write(
     tmp_path: pathlib.Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     path = tmp_path / "report.md"
     path.write_text("# First")
     other = tmp_path / "other"
     other.write_text("# Partially written report")
     previous = peri_scribe.monitor.storage.Report(content="# Stable")
-    monkeypatch.setattr(
+    with unittest.mock.patch.object(
         peri_scribe.monitor.storage.os,
         "fstat",
         unittest.mock.Mock(side_effect=[path.stat(), other.stat()]),
-    )
-    assert peri_scribe.monitor.storage.read_report(path, previous) is previous
+    ):
+        assert peri_scribe.monitor.storage.read_report(path, previous) is previous
 
 
 def test_read_report_reports_missing_file(tmp_path: pathlib.Path) -> None:

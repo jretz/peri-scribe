@@ -1,6 +1,6 @@
 """Performance charts preserve completion evidence and readable terminal boundaries."""
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -46,21 +46,21 @@ def test_duration_converts_valid_metadata_to_seconds(value: float) -> None:
 
 
 def test_prepare_selects_successful_completions_within_inclusive_window() -> None:
-    now = datetime.datetime(2026, 10, 22, 12, tzinfo=datetime.UTC)
-    since = now - datetime.timedelta(hours=48)
+    now = dt.datetime(2026, 10, 22, 12, tzinfo=dt.UTC)
+    since = now - dt.timedelta(hours=48)
     cases = (
         ("at-start", "completed", since, {"value": 1, "units": "minutes"}),
         ("at-end", "completed", now, {"value": 3, "units": "seconds"}),
         (
             "too-old",
             "completed",
-            since - datetime.timedelta(microseconds=1),
+            since - dt.timedelta(microseconds=1),
             {"value": 1, "units": "seconds"},
         ),
         (
             "future",
             "completed",
-            now + datetime.timedelta(microseconds=1),
+            now + dt.timedelta(microseconds=1),
             {"value": 1, "units": "seconds"},
         ),
         ("failed", "failed", now, {"value": 1, "units": "seconds"}),
@@ -100,7 +100,7 @@ def test_prepare_selects_successful_completions_within_inclusive_window() -> Non
 
 
 def test_prepare_groups_all_recent_runs_after_diagnostic_retention_limit() -> None:
-    now = datetime.datetime(2026, 10, 22, 12, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, 12, tzinfo=dt.UTC)
     history = peri_scribe.monitor.history.append(
         peri_scribe.monitor.history.History(),
         tuple(
@@ -109,7 +109,7 @@ def test_prepare_groups_all_recent_runs_after_diagnostic_retention_limit() -> No
                 run_id=str(index),
                 command="run" if index % 2 else "build",
                 status="completed",
-                timestamp=(now - datetime.timedelta(minutes=index)).isoformat(),
+                timestamp=(now - dt.timedelta(minutes=index)).isoformat(),
                 duration={"value": index, "units": "seconds"},
             )
             for index in range(120)
@@ -123,7 +123,7 @@ def test_prepare_groups_all_recent_runs_after_diagnostic_retention_limit() -> No
 
 
 def test_histogram_assigns_internal_boundaries_right_and_maximum_to_last_bin() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     bins = peri_scribe.monitor.performance.histogram(
         tuple(
             peri_scribe.monitor.performance.Sample(
@@ -140,7 +140,7 @@ def test_histogram_assigns_internal_boundaries_right_and_maximum_to_last_bin() -
 
 
 def test_histogram_keeps_zero_duration_samples_in_first_bin() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     bins = peri_scribe.monitor.performance.histogram(
         (
             peri_scribe.monitor.performance.Sample(
@@ -159,7 +159,7 @@ def test_render_explains_empty_window() -> None:
     assert (
         peri_scribe.monitor.performance.render(
             (),
-            datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC),
+            dt.datetime(2026, 10, 22, tzinfo=dt.UTC),
             80,
         )
         == "No timing data in the last 48 hours."
@@ -167,13 +167,13 @@ def test_render_explains_empty_window() -> None:
 
 
 def test_render_draws_time_series_and_equal_width_histogram_for_each_type() -> None:
-    now = datetime.datetime(2026, 10, 22, 12, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, 12, tzinfo=dt.UTC)
     series = tuple(
         peri_scribe.monitor.performance.Series(
             command=command,
             samples=tuple(
                 peri_scribe.monitor.performance.Sample(
-                    finished=now - datetime.timedelta(hours=hours),
+                    finished=now - dt.timedelta(hours=hours),
                     duration=elapsed * units.seconds,
                 )
                 for hours, elapsed in ((48, 0), (24, 8), (24, 4), (0, 0))
@@ -197,7 +197,7 @@ def test_render_draws_time_series_and_equal_width_histogram_for_each_type() -> N
 
 
 def test_render_keeps_single_zero_sample_visible_at_narrow_width() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     series = peri_scribe.monitor.performance.Series(
         command="run",
         samples=(
@@ -225,7 +225,7 @@ def test_connect_draws_continuous_slopes_in_both_directions() -> None:
 
 
 def test_histogram_assigns_rounded_internal_edge_to_following_bin() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     bins = peri_scribe.monitor.performance.histogram(
         tuple(
             peri_scribe.monitor.performance.Sample(
@@ -245,7 +245,7 @@ def test_histogram_assigns_rounded_internal_edge_to_following_bin() -> None:
 def test_render_wraps_empty_message_for_narrow_terminal() -> None:
     output = peri_scribe.monitor.performance.render(
         (),
-        datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC),
+        dt.datetime(2026, 10, 22, tzinfo=dt.UTC),
         24,
     )
     assert (
@@ -256,7 +256,7 @@ def test_render_wraps_empty_message_for_narrow_terminal() -> None:
 
 
 def test_render_uses_independent_duration_and_histogram_scales_for_each_type() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     series = tuple(
         peri_scribe.monitor.performance.Series(
             command=command,
@@ -289,24 +289,24 @@ def test_render_uses_independent_duration_and_histogram_scales_for_each_type() -
     ("now", "left", "right"),
     [
         (
-            datetime.datetime(2026, 1, 22, 12, tzinfo=datetime.UTC),
+            dt.datetime(2026, 1, 22, 12, tzinfo=dt.UTC),
             "01-20 04:00 PST",
             "01-22 04:00 PST",
         ),
         (
-            datetime.datetime(2026, 3, 9, 12, tzinfo=datetime.UTC),
+            dt.datetime(2026, 3, 9, 12, tzinfo=dt.UTC),
             "03-07 04:00 PST",
             "03-09 05:00 PDT",
         ),
         (
-            datetime.datetime(2026, 11, 2, 12, tzinfo=datetime.UTC),
+            dt.datetime(2026, 11, 2, 12, tzinfo=dt.UTC),
             "10-31 05:00 PDT",
             "11-02 04:00 PST",
         ),
     ],
 )
 def test_time_series_labels_pacific_time_across_daylight_saving_changes(
-    now: datetime.datetime,
+    now: dt.datetime,
     left: str,
     right: str,
 ) -> None:

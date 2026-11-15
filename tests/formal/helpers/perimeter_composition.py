@@ -1,7 +1,7 @@
 """Compare full reconciliation with exact evidence and independently measured shapes."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 
@@ -355,7 +355,7 @@ def policy_result(attributes: dict[str, object]) -> tuple[int, ...]:
     if captured is None:
         result.extend((-2 if POLICY_KEYS[-1] in attributes else -1, 1))
     else:
-        assert isinstance(captured, datetime.datetime)
+        assert isinstance(captured, dt.datetime)
         base = tests.formal.helpers.perimeter_evidence.BASE
         result.extend((
             int((captured.replace(year=base.year) - base).total_seconds()),

@@ -1,6 +1,6 @@
 """Column views preserve evidence while avoiding per-fire pandas row allocation."""
 
-import datetime
+import datetime as dt
 import typing
 
 import pandas as pd
@@ -48,7 +48,7 @@ def test_history_columns_from_frame_retains_missing_values_and_borrows_geometry(
 ):
     geometry = shapely.Point(-120, 40)
     attributes = {"ModifiedBySystem": "ics209"}
-    time = datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)
+    time = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
     frame = pd.DataFrame({
         "geometry": [geometry, None],
         "source_attributes": [attributes, None],

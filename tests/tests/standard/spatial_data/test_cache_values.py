@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import struct
 import typing
@@ -36,8 +36,8 @@ from measurement_units import units
         [1, "two"],
         {"second": 2, "first": 1},
         frozenset({"a", "b"}),
-        datetime.datetime(2026, 9, 1, 2, 3, 4, 5, tzinfo=datetime.UTC),
-        datetime.timedelta(days=-1, seconds=13, microseconds=7),
+        dt.datetime(2026, 9, 1, 2, 3, 4, 5, tzinfo=dt.UTC),
+        dt.timedelta(days=-1, seconds=13, microseconds=7),
         pd.Timedelta(1, unit="ns"),
         pd.Timedelta(1, unit="s").as_unit("s"),
         pd.Timestamp("2026-09-01T02:03:04.123456789Z"),

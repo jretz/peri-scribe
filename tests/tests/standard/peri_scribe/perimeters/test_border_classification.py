@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import unittest.mock
 
@@ -562,7 +562,7 @@ def test_classify_fire_classifies_cross_border_fire(
     records = [
         tests.helpers.factories.peri_scribe.perimeters.classification.classifiable_record(
             geometry=shapely.geometry.box(-120.5, 39.0, -118.5, 39.5),
-            observed_at=datetime.datetime(2026, 8, 16, tzinfo=datetime.UTC),
+            observed_at=dt.datetime(2026, 8, 16, tzinfo=dt.UTC),
         ),
     ]
     record_paths = [
@@ -588,7 +588,7 @@ def test_classify_fire_classifies_inside_california_fire(
     records = [
         tests.helpers.factories.peri_scribe.perimeters.classification.classifiable_record(
             geometry=shapely.geometry.box(-120.5, 39.0, -120.0, 39.5),
-            observed_at=datetime.datetime(2026, 8, 16, tzinfo=datetime.UTC),
+            observed_at=dt.datetime(2026, 8, 16, tzinfo=dt.UTC),
         ),
     ]
     record_paths = [

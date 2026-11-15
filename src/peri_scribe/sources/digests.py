@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import hashlib
 import math
 import pathlib
@@ -181,7 +181,7 @@ def digest_value(value: object) -> bytes:
         fragment = b"t" if value else b"f"
     elif isinstance(value, (int, float)):
         fragment = b"n" + repr(value).encode("ascii")
-    elif isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
+    elif isinstance(value, (dt.datetime, dt.date, dt.time)):
         fragment = b"d" + value.isoformat().encode("ascii")
     elif isinstance(value, bytes):
         fragment = b"x" + value

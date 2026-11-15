@@ -1,7 +1,7 @@
 """Domain projections represent progress, explicit skips, and incomplete evidence."""
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -123,7 +123,7 @@ def test_run_last_timestamp_follows_replacement_without_changing_original() -> N
     assert earlier.last_timestamp < original_latest
     assert original.last_timestamp == original_latest
     assert dataclasses.replace(original, events=()).last_timestamp == (
-        datetime.datetime.min.replace(tzinfo=datetime.UTC)
+        dt.datetime.min.replace(tzinfo=dt.UTC)
     )
 
 
@@ -346,11 +346,34 @@ def test_phase_tree_omits_phases_for_overlapping_invocation() -> None:
 
 @pytest.mark.parametrize(
     "value",
-    [{}, {"value": "bad", "units": "second"}, {"value": 1, "units": "acres"}, None],
+    [
+        {},
+        {"value": 1},
+        {"value": "bad", "units": "second"},
+        {"value": "2", "units": "second"},
+        {"value": True, "units": "second"},
+        {"value": [1], "units": "second"},
+        {"value": 1, "units": "acres"},
+        None,
+    ],
 )
 def test_recorded_duration_rejects_unusable_metadata(value: object) -> None:
     event = peri_scribe.monitor.events.make_event({"duration": value}, 1, ())
     assert peri_scribe.monitor.model.recorded_duration(event) == 0 * units.seconds
+
+
+@pytest.mark.parametrize("magnitude", [2, 0.5])
+def test_recorded_duration_converts_numeric_minutes_to_seconds(
+    magnitude: float,
+) -> None:
+    event = peri_scribe.monitor.events.make_event(
+        {"duration": {"value": magnitude, "units": "minute"}},
+        1,
+        (),
+    )
+    assert peri_scribe.monitor.model.recorded_duration(event) == (
+        magnitude * 60 * units.seconds
+    )
 
 
 def test_filter_events_preserves_original_records() -> None:

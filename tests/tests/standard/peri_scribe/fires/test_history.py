@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -39,7 +39,7 @@ def test_attributes_json_serializes_missing_and_dates() -> None:
     count = 3
     result = peri_scribe.fires.history.attributes_json({
         "missing": float("nan"),
-        "when": datetime.datetime(2026, 8, 16, 0, 10, 45, tzinfo=datetime.UTC),
+        "when": dt.datetime(2026, 8, 16, 0, 10, 45, tzinfo=dt.UTC),
         "count": count,
     })
     parsed = json.loads(result)

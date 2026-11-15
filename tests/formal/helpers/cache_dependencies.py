@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import pathlib
 import typing
@@ -253,7 +253,7 @@ def chart(change: str) -> bytes:
             point = dataclasses.replace(
                 series.points[0],
                 observation_time=series.points[0].observation_time
-                - datetime.timedelta(days=1),
+                - dt.timedelta(days=1),
             )
             series = dataclasses.replace(series, points=(point, series.points[1]))
             request = dataclasses.replace(request, series=(series, other))
@@ -347,7 +347,7 @@ def history(change: str) -> bytes:
             monkeypatch.setattr(
                 peri_scribe.areas,
                 "DEFAULT_POLICY",
-                dataclasses.replace(policy, stale_after=datetime.timedelta(days=1)),
+                dataclasses.replace(policy, stale_after=dt.timedelta(days=1)),
             )
         histories = peri_scribe.presentation.selection.prepare_histories(
             perimeters,
@@ -546,10 +546,10 @@ def rings(change: str) -> bytes:
     Returns:
         Exact ordered added-area quantities without rounding their magnitudes.
     """
-    time = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC)
+    time = dt.datetime(2026, 7, 1, tzinfo=dt.UTC)
     first = peri_scribe.perimeters.progression.Ring(
         geometry=shapely.box(0, 0, 2 if change == "geometry" else 1, 1),
-        observation_time=time + datetime.timedelta(days=change == "time"),
+        observation_time=time + dt.timedelta(days=change == "time"),
     )
     second = peri_scribe.perimeters.progression.Ring(
         geometry=shapely.box(0, 0, 3, 3),

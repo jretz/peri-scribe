@@ -1,6 +1,6 @@
 """Reproject current history ownership without modifying immutable logged evidence."""
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -16,10 +16,10 @@ from measurement_units import units
 
 
 def test_snapshot_from_entries_combines_projected_predecessors_before_window() -> None:
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     entries = [
         tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(hours=age),
+            now - dt.timedelta(hours=age),
             area * units.acres,
             log_identity=("local", bucket),
         )
@@ -71,10 +71,10 @@ def test_snapshot_from_entries_projects_ownership_exactly_once(
     groups: list[str],
     previous: list[int | None],
 ) -> None:
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     entries = [
         tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(hours=age),
+            now - dt.timedelta(hours=age),
             area * units.acres,
             log_identity=("local", bucket),
         )
@@ -103,10 +103,10 @@ def test_snapshot_from_entries_projects_ownership_exactly_once(
 
 
 def test_snapshot_from_entries_reverses_corrections_without_merging_namesakes() -> None:
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     entries = [
         tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(hours=age),
+            now - dt.timedelta(hours=age),
             area * units.acres,
             identifier=None,
             log_identity=("local", bucket),
@@ -146,7 +146,7 @@ def test_snapshot_from_entries_reverses_corrections_without_merging_namesakes() 
 
 @pytest.mark.parametrize("owner", ['["invalid", "a"]', '["local", 1]', '"owner"', "[]"])
 def test_snapshot_from_entries_rejects_malformed_owner_identity(owner: str) -> None:
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     with pytest.raises(pydantic.ValidationError):
         peri_scribe.updates.snapshot_from_entries(
             [],
@@ -156,7 +156,7 @@ def test_snapshot_from_entries_rejects_malformed_owner_identity(owner: str) -> N
 
 
 def test_snapshot_accepts_legacy_update_without_current_owner() -> None:
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     entry = tests.helpers.factories.peri_scribe.updates.entry(now, 100 * units.acres)
     legacy = {**entry.model_dump(), "previous_mapped_area": None}
 
@@ -171,10 +171,10 @@ def test_snapshot_accepts_legacy_update_without_current_owner() -> None:
 def test_write_updates_page_applies_and_reverses_saved_owners_without_log_edits(
     tmp_path: pathlib.Path,
 ) -> None:
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     entries = [
         tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(hours=age),
+            now - dt.timedelta(hours=age),
             area * units.acres,
             log_identity=("local", bucket),
         )

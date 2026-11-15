@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import hashlib
 import struct
 
@@ -82,9 +82,9 @@ def test_frame_rows_accepts_zero_columns_without_an_active_geometry(
         b"\x00\xff",
         pd.Timestamp("2026-01-01T00:00:00.123456789Z"),
         pd.Timestamp("2026-01-01").as_unit("s"),
-        datetime.datetime(2026, 1, 1, fold=1),
+        dt.datetime(2026, 1, 1, fold=1),
         pd.Timedelta(1, unit="ns"),
-        datetime.timedelta(microseconds=1),
+        dt.timedelta(microseconds=1),
         12.5 * units.acres,
         {"second": np.int32(2), "first": (None, -0.0)},
         frozenset({"a", "b"}),

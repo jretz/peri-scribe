@@ -2,7 +2,7 @@
 
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import re
 
@@ -104,7 +104,7 @@ def entries(generations: tuple[int, ...]) -> tuple[peri_scribe.updates.LogEntry,
         peri_scribe.updates.LogEntry.model_validate(
             record
             | {
-                "timestamp": NOW - datetime.timedelta(seconds=2 - generation),
+                "timestamp": NOW - dt.timedelta(seconds=2 - generation),
                 "batch_id": f"batch-{generation}",
             },
         )
@@ -136,7 +136,7 @@ def seed(case: Case, directory: pathlib.Path) -> None:
                 "state": tests.helpers.factories.peri_scribe.durable_updates.state(
                     1,
                 ).model_dump(mode="json"),
-                "timestamp": (NOW - datetime.timedelta(seconds=1)).isoformat(),
+                "timestamp": (NOW - dt.timedelta(seconds=1)).isoformat(),
                 "batch_id": "batch-1",
             },
         ),
@@ -189,7 +189,7 @@ def observe(
         payloads: collections.abc.Iterable[collections.abc.Mapping[str, object]],
         *,
         suffix: str = "",
-        timestamp: datetime.datetime | None = None,
+        timestamp: dt.datetime | None = None,
         batch_id: str | None = None,
     ) -> None:
         append(path, payloads, suffix=suffix, timestamp=timestamp, batch_id=batch_id)

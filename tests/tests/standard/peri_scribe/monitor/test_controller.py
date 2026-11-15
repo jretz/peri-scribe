@@ -1,7 +1,7 @@
 """Content preparation respects first paint, shared work, and inspection lifetimes."""
 
 import asyncio
-import datetime
+import datetime as dt
 import functools
 import gc
 import typing
@@ -451,7 +451,7 @@ async def test_controller_show_health_updates_ages_without_domain_work(
     previous = component_initial_monitor.presentation.health_views[-1]
     snapshot = controller.session.snapshot
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    controller.show_health(now + datetime.timedelta(minutes=1))
+    controller.show_health(now + dt.timedelta(minutes=1))
     await component_initial_monitor.refresh()
     assert (
         component_initial_monitor.presentation.health_views[-1].metrics[2].text

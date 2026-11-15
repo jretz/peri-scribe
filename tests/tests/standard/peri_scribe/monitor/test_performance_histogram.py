@@ -1,6 +1,6 @@
 """Histograms adapt their detail to each duration distribution without adding axes."""
 
-import datetime
+import datetime as dt
 import math
 
 import pytest
@@ -10,7 +10,7 @@ from measurement_units import units
 
 
 def test_histogram_adds_detail_for_rich_duration_distributions() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     samples = tuple(
         peri_scribe.monitor.performance.Sample(
             finished=now,
@@ -24,7 +24,7 @@ def test_histogram_adds_detail_for_rich_duration_distributions() -> None:
 
 
 def test_histogram_limits_detail_to_distinct_observed_durations() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     bins = peri_scribe.monitor.performance.histogram(
         tuple(
             peri_scribe.monitor.performance.Sample(
@@ -43,7 +43,7 @@ def test_histogram_limits_detail_to_distinct_observed_durations() -> None:
 
 
 def test_histogram_uses_the_observed_range_for_clustered_durations() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     samples = tuple(
         peri_scribe.monitor.performance.Sample(
             finished=now,
@@ -61,7 +61,7 @@ def test_histogram_uses_the_observed_range_for_clustered_durations() -> None:
 
 
 def test_histogram_does_not_subdivide_below_the_logged_timing_resolution() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     samples = tuple(
         peri_scribe.monitor.performance.Sample(
             finished=now,
@@ -80,7 +80,7 @@ def test_histogram_does_not_subdivide_below_the_logged_timing_resolution() -> No
 def test_histogram_keeps_uniform_durations_in_one_positive_width_interval(
     elapsed: float,
 ) -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     samples = tuple(
         peri_scribe.monitor.performance.Sample(
             finished=now,
@@ -96,7 +96,7 @@ def test_histogram_keeps_uniform_durations_in_one_positive_width_interval(
 
 
 def test_histogram_reduces_bins_when_float_spacing_would_repeat_edges() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     first = 1e14
     second = math.nextafter(first, math.inf)
     third = math.nextafter(second, math.inf)
@@ -115,7 +115,7 @@ def test_histogram_reduces_bins_when_float_spacing_would_repeat_edges() -> None:
 
 
 def test_histogram_assigns_a_published_internal_edge_to_the_following_bin() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     samples = tuple(
         peri_scribe.monitor.performance.Sample(
             finished=now,
@@ -132,7 +132,7 @@ def test_histogram_assigns_a_published_internal_edge_to_the_following_bin() -> N
 
 
 def test_histogram_lines_show_ranges_bars_and_counts_without_axes() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     samples = (
         peri_scribe.monitor.performance.Sample(
             finished=now,
@@ -150,7 +150,7 @@ def test_histogram_lines_show_ranges_bars_and_counts_without_axes() -> None:
 
 
 def test_histogram_lines_keep_clustered_interval_labels_distinguishable() -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     samples = tuple(
         peri_scribe.monitor.performance.Sample(
             finished=now,

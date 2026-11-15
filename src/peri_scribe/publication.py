@@ -7,7 +7,7 @@ Algorithm reasoning and contracts:
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import hashlib
 import importlib
@@ -37,7 +37,7 @@ class Threshold:
     """
 
     area: pint.Quantity[float]
-    interval: datetime.timedelta
+    interval: dt.timedelta
 
 
 class FileStamp(pydantic.BaseModel):
@@ -296,7 +296,7 @@ def read_publication(
     return state if state.output == output else None
 
 
-def mapping_order(mapping: Mapping) -> tuple[datetime.datetime, int, int]:
+def mapping_order(mapping: Mapping) -> tuple[dt.datetime, int, int]:
     """Order mappings by observation time to preserve newer surveys.
 
     Args:
@@ -336,7 +336,7 @@ def shape_measurement(geometry: shapely.Geometry | None) -> tuple[str, float | N
 def snapshot_mappings(
     path: pathlib.Path,
     sources_directory: pathlib.Path,
-    captured_at: datetime.datetime,
+    captured_at: dt.datetime,
 ) -> tuple[Mapping, ...]:
     """Measure only saved perimeter rows; incident attributes remain timer inputs.
 
@@ -444,9 +444,9 @@ def collect(year_directory: pathlib.Path) -> Collection:
         if cached.files.get(relative) == stamp and relative in cached.mappings:
             mappings[relative] = cached.mappings[relative]
         else:
-            captured_at = datetime.datetime.fromtimestamp(
+            captured_at = dt.datetime.fromtimestamp(
                 (stamp.modified_nanoseconds * units.nanoseconds).m_as("seconds"),
-                datetime.UTC,
+                dt.UTC,
             )
             mappings[relative] = snapshot_mappings(
                 sources_directory / relative,
@@ -478,7 +478,7 @@ def first_captures(
         Measurements carrying the earliest capture linked by identifiers and shape;
         unidentified mappings retain their own capture time.
     """
-    captured: dict[tuple[str, str], datetime.datetime] = {}
+    captured: dict[tuple[str, str], dt.datetime] = {}
     linked: dict[tuple[str, str], set[tuple[str, str]]] = {}
     for mappings in snapshots.values():
         for mapping in mappings:
@@ -570,7 +570,7 @@ def decide(
     collection: Collection,
     published: Publication | None,
     threshold: Threshold,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> Decision:
     """Publication advances only after a build, so several small changes accumulate.
 
@@ -776,7 +776,7 @@ def commit(
         fires: Published mapping baselines keyed by derived fire identity.
     """
     state = Publication(
-        created_at=datetime.datetime.now(datetime.UTC),
+        created_at=dt.datetime.now(dt.UTC),
         output=file_stamp(output_path),
         files=collection.files,
         fires=fires,

@@ -1,6 +1,6 @@
 """Small geographic histories for raster and snapshot preview tests."""
 
-import datetime
+import datetime as dt
 
 import shapely
 
@@ -21,9 +21,7 @@ def fire() -> peri_scribe.presentation.fire_data.FireSummary:
         shapely.box(-121.01 - step, 36.0 - step, -121.0 + step, 36.006 + step)
         for step in (0, 0.002, 0.004)
     ]
-    times = [
-        datetime.datetime(2026, 9, day, tzinfo=datetime.UTC) for day in (20, 21, 22)
-    ]
+    times = [dt.datetime(2026, 9, day, tzinfo=dt.UTC) for day in (20, 21, 22)]
     return peri_scribe.presentation.fire_data.FireSummary(
         name="Timber",
         status=peri_scribe.models.FireStatus.ACTIVE,

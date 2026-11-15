@@ -8,7 +8,7 @@ import collections
 import collections.abc
 import compression.zstd
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import zipfile
 
@@ -38,9 +38,9 @@ class Scenario:
     states: dict[int, peri_scribe.fire_updates.State] = dataclasses.field(
         default_factory=dict,
     )
-    timestamps: dict[int, datetime.datetime] = dataclasses.field(default_factory=dict)
+    timestamps: dict[int, dt.datetime] = dataclasses.field(default_factory=dict)
     batch_ids: dict[int, str] = dataclasses.field(default_factory=dict)
-    viewer_times: dict[datetime.datetime, int] = dataclasses.field(default_factory=dict)
+    viewer_times: dict[dt.datetime, int] = dataclasses.field(default_factory=dict)
 
     def collection(self) -> peri_scribe.publication.Collection:
         """Identify the fixture's source inventory with its publication generation.
@@ -190,7 +190,7 @@ class Scenario:
     def viewer_records(
         self,
         generation: int,
-        now: datetime.datetime,
+        now: dt.datetime,
     ) -> tuple[peri_scribe.updates.Update, ...]:
         """Specify complete viewer payloads independently of the production fold.
 
@@ -212,7 +212,7 @@ class Scenario:
                 ),
             )
             for batch in range(1, generation + 1)
-            if now - datetime.timedelta(hours=48) < self.timestamps[batch] <= now
+            if now - dt.timedelta(hours=48) < self.timestamps[batch] <= now
             for number in range(RECORDS_PER_GENERATION)
         )
 

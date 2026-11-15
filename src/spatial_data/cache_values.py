@@ -6,7 +6,7 @@ explains framing, canonical validation, and the checked typed-tree correspondenc
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import enum
 import functools
 import importlib
@@ -154,7 +154,7 @@ def write_special(value: object, output: bytearray) -> None:
         append_children("enum", (type_name(type(value)), value.value), output)
     elif isinstance(value, scalar_library("pint").Quantity):
         append_children("quantity", (value.magnitude, str(value.units)), output)
-    elif isinstance(value, datetime.datetime):
+    elif isinstance(value, dt.datetime):
         append_children(
             "timestamp" if isinstance(value, pd.Timestamp) else "datetime",
             (value.isoformat(), value.fold, value.unit)
@@ -162,7 +162,7 @@ def write_special(value: object, output: bytearray) -> None:
             else (value.isoformat(), value.fold),
             output,
         )
-    elif isinstance(value, datetime.timedelta):
+    elif isinstance(value, dt.timedelta):
         if isinstance(value, pd.Timedelta):
             append_children("pandas_timedelta", (value.asm8,), output)
         else:
@@ -423,11 +423,11 @@ def construct_special(
         case 13, [magnitude, str(unit)]:
             return quantity(magnitude, unit)
         case 14, [str(instant), int(fold)]:
-            return datetime.datetime.fromisoformat(instant).replace(fold=fold)
+            return dt.datetime.fromisoformat(instant).replace(fold=fold)
         case 15, [str(instant), int(fold), str(unit)]:
             return timestamp(instant, fold, unit)
         case 16, [int(days), int(seconds), int(microseconds)]:
-            return datetime.timedelta(
+            return dt.timedelta(
                 days=days,
                 seconds=seconds,
                 microseconds=microseconds,

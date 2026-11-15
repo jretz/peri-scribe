@@ -1,7 +1,7 @@
 """Correction scenarios retain observation dates independently of publication dates."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import typing
 
 import tests.helpers.factories.peri_scribe.fire_updates
@@ -12,7 +12,7 @@ if typing.TYPE_CHECKING:
     import peri_scribe.presentation.fire_data
 
 
-EPOCH = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
 
 
 def fire(
@@ -42,7 +42,7 @@ def fire(
                 observation_time=(
                     None
                     if observation is None
-                    else EPOCH + datetime.timedelta(hours=observation)
+                    else EPOCH + dt.timedelta(hours=observation)
                 ),
                 area=(100 if observation is None else 100 + abs(observation))
                 * units.acres,

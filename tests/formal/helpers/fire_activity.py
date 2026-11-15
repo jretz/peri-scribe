@@ -1,6 +1,6 @@
 """Compare raw acreage timelines with the proved cumulative activity policy."""
 
-import datetime
+import datetime as dt
 import itertools
 import math
 
@@ -10,7 +10,7 @@ import tests.formal.helpers.oracle
 from measurement_units import units
 
 
-ORIGIN = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+ORIGIN = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
 DAY = 86400
 SHORT_WINDOW = 3 * DAY
 LONG_WINDOW = 7 * DAY
@@ -77,7 +77,7 @@ def observations(
     """
     return tuple(
         peri_scribe.fires.activity.AreaObservation(
-            time=ORIGIN + datetime.timedelta(seconds=time),
+            time=ORIGIN + dt.timedelta(seconds=time),
             area=(area * units.acres).to("meter ** 2")
             if metric
             else area * units.acres,
@@ -109,7 +109,7 @@ def check_windows() -> None:
         actual = peri_scribe.fires.activity.growth_window(
             observations(rows),
             ORIGIN,
-            datetime.timedelta(seconds=width),
+            dt.timedelta(seconds=width),
         )
         if baseline == -1:
             assert actual.baseline_area is None
@@ -193,12 +193,12 @@ def check_unit_adapter() -> None:
         acres = peri_scribe.fires.activity.growth_window(
             observations(rows),
             ORIGIN,
-            datetime.timedelta(seconds=width),
+            dt.timedelta(seconds=width),
         )
         metric = peri_scribe.fires.activity.growth_window(
             observations(rows, metric=True),
             ORIGIN,
-            datetime.timedelta(seconds=width),
+            dt.timedelta(seconds=width),
         )
         assert acres.baseline_area is not None
         assert metric.baseline_area is not None

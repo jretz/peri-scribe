@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 
@@ -104,7 +104,7 @@ def format_tick(value: float) -> str:
 
 def observation_day_span(
     series_list: tuple[svg_charts.models.PlotSeries, ...],
-) -> tuple[datetime.date, datetime.date]:
+) -> tuple[dt.date, dt.date]:
     """Return the earliest and latest observation days across *series_list*.
 
     Args:
@@ -117,14 +117,14 @@ def observation_day_span(
         point.observation_time for series in series_list for point in series.points
     ]
     return (
-        min(times).astimezone(datetime.UTC).date(),
-        max(times).astimezone(datetime.UTC).date(),
+        min(times).astimezone(dt.UTC).date(),
+        max(times).astimezone(dt.UTC).date(),
     )
 
 
 def x_axis_ticks(
     series_list: tuple[svg_charts.models.PlotSeries, ...],
-) -> tuple[datetime.datetime, ...]:
+) -> tuple[dt.datetime, ...]:
     """Return the midnight times at which to place x-axis ticks.
 
     Ticks follow a uniform grid of midnights, spaced far enough apart to stay within
@@ -146,13 +146,13 @@ def x_axis_ticks(
     first_day, last_day = observation_day_span(series_list)
     in_days_spanned = (last_day - first_day).days + 1
     interval = max(1, math.ceil(in_days_spanned / MAXIMUM_X_AXIS_TICKS))
-    ticks: list[datetime.datetime] = []
+    ticks: list[dt.datetime] = []
     day = first_day
     while day <= last_day:
         ticks.append(
-            datetime.datetime.combine(day, datetime.time.min, tzinfo=datetime.UTC),
+            dt.datetime.combine(day, dt.time.min, tzinfo=dt.UTC),
         )
-        day += datetime.timedelta(days=interval)
+        day += dt.timedelta(days=interval)
     return tuple(ticks)
 
 
@@ -172,9 +172,7 @@ def y_axis_ticks(
         ...     label="Area",
         ...     points=(
         ...         svg_charts.models.SeriesPoint(
-        ...             observation_time=datetime.datetime(
-        ...                 2026, 7, 1, tzinfo=datetime.UTC
-        ...             ),
+        ...             observation_time=dt.datetime(2026, 7, 1, tzinfo=dt.UTC),
         ...             value=0.0,
         ...         ),
         ...     ),
@@ -193,7 +191,7 @@ def y_axis_ticks(
 
 def line_path(
     points: tuple[svg_charts.models.SeriesPoint, ...],
-    x_of: collections.abc.Callable[[datetime.datetime], float],
+    x_of: collections.abc.Callable[[dt.datetime], float],
     y_of: collections.abc.Callable[[float], float],
 ) -> str:
     """Return the SVG path data drawing *points* as one open polyline.
@@ -208,7 +206,7 @@ def line_path(
 
     Examples:
         >>> point = svg_charts.models.SeriesPoint(
-        ...     observation_time=datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC),
+        ...     observation_time=dt.datetime(2026, 7, 1, tzinfo=dt.UTC),
         ...     value=2.0,
         ... )
         >>> line_path((point,), lambda _time: 10.0, lambda _value: 20.0)
@@ -288,12 +286,12 @@ class PlotLayout:
     plot_top: float
     plot_right: float
     plot_bottom: float
-    first_day: datetime.date
+    first_day: dt.date
     day_span: int
     axis_top: float
     ticks: tuple[float, ...]
     tick_text: tuple[str, ...]
-    tick_times: tuple[datetime.datetime, ...]
+    tick_times: tuple[dt.datetime, ...]
 
     @property
     def plot_width(self) -> float:
@@ -313,7 +311,7 @@ class PlotLayout:
         """
         return self.plot_bottom - self.plot_top
 
-    def x_of(self, time: datetime.datetime) -> float:
+    def x_of(self, time: dt.datetime) -> float:
         """Return the x coordinate of *time*.
 
         Args:
@@ -322,12 +320,12 @@ class PlotLayout:
         Returns:
             The x coordinate.
         """
-        first_midnight = datetime.datetime.combine(
+        first_midnight = dt.datetime.combine(
             self.first_day,
-            datetime.time.min,
-            tzinfo=datetime.UTC,
+            dt.time.min,
+            tzinfo=dt.UTC,
         )
-        elapsed = (time - first_midnight) / datetime.timedelta(days=self.day_span)
+        elapsed = (time - first_midnight) / dt.timedelta(days=self.day_span)
         return self.plot_left + elapsed * self.plot_width
 
     def y_of(self, value: float) -> float:

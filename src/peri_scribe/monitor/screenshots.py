@@ -1,7 +1,7 @@
 """Terminal snapshots preserve the composed screen for later replay with cat."""
 
 import asyncio
-import datetime
+import datetime as dt
 import functools
 import pathlib
 import typing
@@ -39,7 +39,7 @@ class SnapshotScreen(textual.screen.Screen[None]):
 def save_snapshot(
     year_directory: pathlib.Path,
     content: str,
-    captured_at: datetime.datetime,
+    captured_at: dt.datetime,
 ) -> pathlib.Path:
     """Keep screenshots together and retain existing files if timestamps collide.
 
@@ -116,7 +116,7 @@ class SnapshotApp(textual.app.App[None]):
             screen: The monitor screen whose layout has finished refreshing.
         """
         content = screen.export_snapshot()
-        captured_at = datetime.datetime.now(datetime.UTC)
+        captured_at = dt.datetime.now(dt.UTC)
         try:
             path = await asyncio.to_thread(
                 save_snapshot,

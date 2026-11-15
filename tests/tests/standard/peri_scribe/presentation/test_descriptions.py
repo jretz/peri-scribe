@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import math
 
 import pytest
@@ -270,7 +270,7 @@ def test_format_pacific_time_returns_none_for_none() -> None:
 
 
 def test_format_pacific_time_marks_pacific_daylight_time() -> None:
-    value = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    value = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     assert (
         peri_scribe.presentation.descriptions.format_pacific_time(value)
         == "08/05 13:30 PDT"
@@ -278,7 +278,7 @@ def test_format_pacific_time_marks_pacific_daylight_time() -> None:
 
 
 def test_format_pacific_time_marks_pacific_standard_time() -> None:
-    value = datetime.datetime(2026, 1, 15, 20, 30, tzinfo=datetime.UTC)
+    value = dt.datetime(2026, 1, 15, 20, 30, tzinfo=dt.UTC)
     assert (
         peri_scribe.presentation.descriptions.format_pacific_time(value)
         == "01/15 12:30 PST"

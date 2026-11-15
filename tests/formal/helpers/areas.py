@@ -1,7 +1,7 @@
 """Translate exact policy inputs into source-attributed application reports."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 
 import shapely
@@ -11,7 +11,7 @@ import peri_scribe.incidents
 from measurement_units import units
 
 
-TIME = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+TIME = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -86,7 +86,7 @@ def takeover_cases() -> list[Takeover]:
 
 def report(
     value: int,
-    observed: datetime.datetime,
+    observed: dt.datetime,
     *,
     confirmed: bool = False,
 ) -> peri_scribe.incidents.IncidentUpdate:
@@ -126,7 +126,7 @@ def implementation_takeover(case: Takeover) -> bool:
     confirmations = tuple(
         report(
             case.mapped * 2,
-            TIME + datetime.timedelta(microseconds=index + 1),
+            TIME + dt.timedelta(microseconds=index + 1),
             confirmed=True,
         )
         for index in range(case.confirmations)
@@ -139,7 +139,7 @@ def implementation_takeover(case: Takeover) -> bool:
         ),
         report(
             case.reported,
-            TIME + datetime.timedelta(seconds=int(case.newer)),
+            TIME + dt.timedelta(seconds=int(case.newer)),
         ),
     )
     return peri_scribe.areas.report_can_take_over(
@@ -151,7 +151,7 @@ def implementation_takeover(case: Takeover) -> bool:
             surveyed=True,
         ),
         reports,
-        TIME + datetime.timedelta(seconds=case.age),
+        TIME + dt.timedelta(seconds=case.age),
         None if case.baseline < 0 else float(case.baseline),
         peri_scribe.areas.DEFAULT_POLICY,
     )

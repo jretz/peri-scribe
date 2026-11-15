@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -107,7 +107,7 @@ def test_run_fetch_stage_unchanged_full_fetch_keeps_unconditional_rebuild(
     )
     assert peri_scribe.pipeline.run_fetch_stage(
         directory,
-        full_fetch_interval=datetime.timedelta(days=1),
+        full_fetch_interval=dt.timedelta(days=1),
         unconditional=False,
     )
     assert scenario.full_fetches == [True]

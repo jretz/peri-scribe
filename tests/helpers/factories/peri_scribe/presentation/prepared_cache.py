@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import typing
 
 import pandas as pd
@@ -52,7 +52,7 @@ def extended() -> ExtendedHistory:
 
 def history(
     *,
-    time: datetime.datetime,
+    time: dt.datetime,
     area: pint.Quantity[float] | None,
     measurements: dict[str, float],
 ) -> peri_scribe.areas.PreparedHistory:

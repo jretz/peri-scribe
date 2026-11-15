@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import pytest
@@ -145,8 +145,8 @@ def test_perimeter_groups_keys_by_identifier_and_preserves_order() -> None:
     first = tests.helpers.factories.geometry.square(1.0)
     second = tests.helpers.factories.geometry.square(2.0)
     nameless = tests.helpers.factories.geometry.square(3.0)
-    first_time = datetime.datetime(2026, 8, 5, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 8, 6, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 8, 5, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 8, 6, tzinfo=dt.UTC)
     perimeters = tests.helpers.factories.peri_scribe.kml.parsing.geometry_frame(
         [("id-a", "Bug", first), ("id-a", "Bug", second), (None, "Nameless", nameless)],
         observation_times=[first_time, second_time, None],

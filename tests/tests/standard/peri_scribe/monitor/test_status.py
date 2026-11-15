@@ -1,7 +1,7 @@
 """Health classifications preserve evidence and freshness policy."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import os
 import pathlib
 
@@ -18,21 +18,21 @@ import tests.helpers.factories.peri_scribe.monitor.status
 @pytest.mark.parametrize(
     ("elapsed", "expected"),
     [
-        (datetime.timedelta(), peri_scribe.monitor.status.Health.GOOD),
+        (dt.timedelta(), peri_scribe.monitor.status.Health.GOOD),
         (
-            datetime.timedelta(hours=5) - datetime.timedelta(microseconds=1),
+            dt.timedelta(hours=5) - dt.timedelta(microseconds=1),
             peri_scribe.monitor.status.Health.GOOD,
         ),
-        (datetime.timedelta(hours=5), peri_scribe.monitor.status.Health.WARNING),
-        (datetime.timedelta(hours=6), peri_scribe.monitor.status.Health.WARNING),
+        (dt.timedelta(hours=5), peri_scribe.monitor.status.Health.WARNING),
+        (dt.timedelta(hours=6), peri_scribe.monitor.status.Health.WARNING),
         (
-            datetime.timedelta(hours=6, microseconds=1),
+            dt.timedelta(hours=6, microseconds=1),
             peri_scribe.monitor.status.Health.BAD,
         ),
     ],
 )
 def test_output_metric_colors_exact_freshness_boundaries(
-    elapsed: datetime.timedelta,
+    elapsed: dt.timedelta,
     expected: peri_scribe.monitor.status.Health,
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
@@ -47,7 +47,7 @@ def test_output_metric_starting_a_build_does_not_renew_freshness(phase: str) -> 
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.finished(
             phase,
-            when=now - datetime.timedelta(hours=7),
+            when=now - dt.timedelta(hours=7),
         ),
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting phase",
@@ -72,7 +72,7 @@ def test_output_metric_starting_a_build_does_not_renew_freshness(phase: str) -> 
         peri_scribe.monitor.status.Output(),
         peri_scribe.monitor.status.Output(
             modified=tests.helpers.factories.peri_scribe.monitor.status.NOW
-            + datetime.timedelta(hours=1),
+            + dt.timedelta(hours=1),
         ),
     ],
 )
@@ -119,7 +119,7 @@ def test_read_output_uses_actual_modification_time(tmp_path: pathlib.Path) -> No
     os.utime(path, (1000000000, 1000000000))
     assert peri_scribe.monitor.status.read_output(
         path,
-    ).modified == datetime.datetime.fromtimestamp(1000000000, datetime.UTC)
+    ).modified == dt.datetime.fromtimestamp(1000000000, dt.UTC)
 
 
 @pytest.mark.parametrize("kind", ["missing", "empty", "directory"])
@@ -267,9 +267,9 @@ def test_exception_groups_window_excludes_old_and_future_errors() -> None:
                 when=when,
             )
             for when in (
-                now - datetime.timedelta(hours=48, microseconds=1),
-                now - datetime.timedelta(hours=48),
-                now + datetime.timedelta(seconds=1),
+                now - dt.timedelta(hours=48, microseconds=1),
+                now - dt.timedelta(hours=48),
+                now + dt.timedelta(seconds=1),
             )
         ),
     )
@@ -329,7 +329,7 @@ def test_coverage_metric_accepts_recent_entries_alongside_future_progress(
         tests.helpers.factories.peri_scribe.monitor.status.record("Recent"),
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Future",
-            when=now + datetime.timedelta(days=3),
+            when=now + dt.timedelta(days=3),
         ),
     )
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
@@ -353,12 +353,12 @@ def test_project_report_generation_does_not_require_attention() -> None:
 @pytest.mark.parametrize(
     ("report_age", "health"),
     [
-        (datetime.timedelta(hours=5), peri_scribe.monitor.status.Health.WARNING),
-        (datetime.timedelta(hours=7), peri_scribe.monitor.status.Health.BAD),
+        (dt.timedelta(hours=5), peri_scribe.monitor.status.Health.WARNING),
+        (dt.timedelta(hours=7), peri_scribe.monitor.status.Health.BAD),
     ],
 )
 def test_project_report_generation_preserves_freshness_alerts(
-    report_age: datetime.timedelta,
+    report_age: dt.timedelta,
     health: peri_scribe.monitor.status.Health,
 ) -> None:
     view = peri_scribe.monitor.status.project(
@@ -380,7 +380,7 @@ def test_project_report_generation_keeps_the_last_successful_report_age() -> Non
     )
     report = view.metrics[1]
     assert report.target is not None
-    assert report.target.when == now - datetime.timedelta(minutes=2)
+    assert report.target.when == now - dt.timedelta(minutes=2)
     assert report.target.run == "run-1"
 
 
@@ -535,11 +535,11 @@ def test_project_reuses_observations_without_freezing_future_event_visibility() 
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.finished(
             "kmz",
-            when=now + datetime.timedelta(minutes=1),
+            when=now + dt.timedelta(minutes=1),
         ),
     )
     observations = peri_scribe.monitor.status.evidence(history)
-    for when in (now, now + datetime.timedelta(minutes=2)):
+    for when in (now, now + dt.timedelta(minutes=2)):
         assert peri_scribe.monitor.status.project(
             history,
             tests.helpers.factories.peri_scribe.monitor.status.files(),

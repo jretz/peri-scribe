@@ -2,7 +2,7 @@
 
 import base64
 import compression.zstd
-import datetime
+import datetime as dt
 import pathlib
 import re
 import sqlite3
@@ -33,7 +33,7 @@ class RelativeTime(click.ParamType):
         value: object,
         param: click.Parameter | None,
         ctx: click.Context | None,
-    ) -> datetime.timedelta:
+    ) -> dt.timedelta:
         """Accept one minus-prefixed number and a fixed-length unit suffix.
 
         Args:
@@ -47,7 +47,7 @@ class RelativeTime(click.ParamType):
         match = re.fullmatch(r"-(\d+(?:\.\d+)?)(ms|s|m|h|d|w)", str(value))
         if match:
             try:
-                return -datetime.timedelta(
+                return -dt.timedelta(
                     seconds=float(match[1]) * SECONDS_PER_UNIT[match[2]],
                 )
             except OverflowError:
@@ -161,8 +161,8 @@ def render(
 )
 def show_latencies(
     year_directory: pathlib.Path,
-    start: datetime.timedelta,
-    end: datetime.timedelta,
+    start: dt.timedelta,
+    end: dt.timedelta,
 ) -> None:
     """Keep logs and source data read-only while sending only the image to stdout.
 
@@ -178,7 +178,7 @@ def show_latencies(
     if start >= end:
         message = "--start must be earlier than --end"
         raise click.UsageError(message)
-    now = datetime.datetime.now(datetime.UTC)
+    now = dt.datetime.now(dt.UTC)
     try:
         window = peri_scribe.show_latencies.runs.Window(
             start=(now + start).astimezone(),

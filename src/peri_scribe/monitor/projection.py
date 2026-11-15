@@ -5,7 +5,7 @@ Algorithm reasoning and contracts:
 """
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import peri_scribe.monitor.history
 import peri_scribe.monitor.status
@@ -17,17 +17,17 @@ class Snapshot:
 
     history: peri_scribe.monitor.history.History
     files: peri_scribe.monitor.status.Files
-    observed_at: datetime.datetime
+    observed_at: dt.datetime
     observations: tuple[peri_scribe.monitor.status.Target, ...]
     assessment: peri_scribe.monitor.status.Assessment
-    changes_at: datetime.datetime | None
-    evidence_changes_at: datetime.datetime | None
+    changes_at: dt.datetime | None
+    evidence_changes_at: dt.datetime | None
 
 
 def evidence_deadline(
     observations: tuple[peri_scribe.monitor.status.Target, ...],
-    now: datetime.datetime,
-) -> datetime.datetime | None:
+    now: dt.datetime,
+) -> dt.datetime | None:
     """Account for future observations and inclusive exception-window expiry.
 
     Args:
@@ -44,7 +44,7 @@ def evidence_deadline(
         elif item.event.fields.get("exception"):
             expires = item.when + peri_scribe.monitor.history.WINDOW
             if expires >= now:
-                deadlines.append(expires + datetime.timedelta(microseconds=1))
+                deadlines.append(expires + dt.timedelta(microseconds=1))
     return min(deadlines, default=None)
 
 
@@ -52,8 +52,8 @@ def policy_deadline(
     history: peri_scribe.monitor.history.History,
     files: peri_scribe.monitor.status.Files,
     assessment: peri_scribe.monitor.status.Assessment,
-    now: datetime.datetime,
-) -> datetime.datetime | None:
+    now: dt.datetime,
+) -> dt.datetime | None:
     """Refresh health only when time can change an evidence-based classification.
 
     Args:
@@ -80,25 +80,25 @@ def policy_deadline(
             deadlines.append(timestamp)
         else:
             for elapsed in (
-                datetime.timedelta(hours=5),
-                datetime.timedelta(hours=6, microseconds=1),
+                dt.timedelta(hours=5),
+                dt.timedelta(hours=6, microseconds=1),
             ):
                 boundary = timestamp + elapsed
                 if boundary > now:
                     deadlines.append(boundary)
-    maximum = datetime.datetime.max.replace(tzinfo=datetime.UTC)
+    maximum = dt.datetime.max.replace(tzinfo=dt.UTC)
     for period in history.coverage:
         if period.start > now:
             deadlines.append(period.start)
         elif now <= period.end < maximum:
-            deadlines.append(period.end + datetime.timedelta(microseconds=1))
+            deadlines.append(period.end + dt.timedelta(microseconds=1))
     return min(deadlines, default=None)
 
 
 def refresh(
     history: peri_scribe.monitor.history.History,
     files: peri_scribe.monitor.status.Files,
-    now: datetime.datetime,
+    now: dt.datetime,
     previous: Snapshot | None = None,
 ) -> Snapshot:
     """Reuse evidence classifications and health independently of advancing wall time.

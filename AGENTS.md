@@ -28,6 +28,24 @@
 
 ### Tool Versions
 
+Generate and update lockfiles only with their owning tools. Never modify them directly,
+including with patches or scripts. Use `mise` for `.mise/mise.lock`, `uv` for `uv.lock`,
+and `npm` for `package-lock.json`. Resolve conflicts by regenerating the affected lockfile
+with its owning tool.
+
+Whenever a lockfile changes, its resolved versions must match a complete fresh resolution
+from the project configuration that will be committed with it. No prior lockfile may
+influence version selection. Update tooling according to that configuration, and apply
+the owning tool's resolution policy, declared constraints, release-age limits, package
+sources, and target platforms. Compare resolutions at the time of regeneration; later
+releases can change what a fresh resolution selects.
+
+Record required compatibility restrictions in committed configuration and explain why
+they are needed. Do not use selective updates, lockfile history, or temporary resolution
+overrides to retain versions that a complete fresh resolution would replace. This applies
+even when the owning tool writes the lockfile. Installing an existing environment from
+its committed lockfiles remains the normal way to reproduce it.
+
 Use `latest` version selectors for development tools managed by `mise`. Commit the
 resolved versions and checksums in `.mise/mise.lock` to preserve known toolchains.
 Upgrade through mise and review the lockfile changes. Do not duplicate those version

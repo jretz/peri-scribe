@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import typing
 
@@ -18,7 +18,7 @@ import peri_scribe.publication
 if typing.TYPE_CHECKING:
     import collections.abc
 
-ORIGIN = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+ORIGIN = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
 
 
 def optional(value: int | None) -> str:
@@ -76,7 +76,7 @@ class Source:
             object_id=self.object_id,
             identifiers=tuple(f"i{value}" for value in self.aliases),
             name=f"Source {self.identity}",
-            observed_at=ORIGIN - datetime.timedelta(hours=self.identity),
+            observed_at=ORIGIN - dt.timedelta(hours=self.identity),
             captured_at=ORIGIN,
             serial=100 - self.identity,
             shape=f"raw-shape-{self.identity}",

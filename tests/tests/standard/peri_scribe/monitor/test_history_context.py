@@ -1,7 +1,7 @@
 """Backward context search preserves nearby command evidence and streaming fallbacks."""
 
 import compression.zstd
-import datetime
+import datetime as dt
 import io
 import json
 import pathlib
@@ -58,11 +58,11 @@ def test_backward_context_stops_before_parsing_a_retrieved_record(
         tmp_path,
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting command",
-            when=now - datetime.timedelta(minutes=1),
+            when=now - dt.timedelta(minutes=1),
         ),
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting phase",
-            when=now - datetime.timedelta(seconds=30),
+            when=now - dt.timedelta(seconds=30),
         ),
     )
     stopped = unittest.mock.Mock(spec=threading.Event)
@@ -113,7 +113,7 @@ def test_backward_context_preserves_each_run_cutoff_and_file_order(
         tests.helpers.factories.peri_scribe.monitor.status.record(
             event,
             run_id=identifier,
-            when=now - datetime.timedelta(minutes=minutes),
+            when=now - dt.timedelta(minutes=minutes),
         )
         for event, identifier, minutes in descriptions
     )
@@ -123,7 +123,7 @@ def test_backward_context_preserves_each_run_cutoff_and_file_order(
     )
     assert peri_scribe.monitor.history.backward_context(
         path,
-        {"first": now, "second": now - datetime.timedelta(minutes=5)},
+        {"first": now, "second": now - dt.timedelta(minutes=5)},
         threading.Event(),
     ) == tuple(records[index] for index in (0, 1, 2, 3, 5))
 
@@ -132,12 +132,12 @@ def test_backward_context_ignores_undated_context(tmp_path: pathlib.Path) -> Non
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     start = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Starting command",
-        when=now - datetime.timedelta(minutes=1),
+        when=now - dt.timedelta(minutes=1),
     )
     undated: dict[str, object] = {"run_id": "run-1", "event": "Starting phase"}
     phase = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Starting phase",
-        when=now - datetime.timedelta(seconds=30),
+        when=now - dt.timedelta(seconds=30),
     )
     path = tests.helpers.factories.peri_scribe.monitor.events.write_log(
         tmp_path,
@@ -158,11 +158,11 @@ def test_backward_context_preserves_repeated_exception_occurrences(
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     start = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Starting command",
-        when=now - datetime.timedelta(minutes=2),
+        when=now - dt.timedelta(minutes=2),
     )
     failure = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Request failed",
-        when=now - datetime.timedelta(minutes=1),
+        when=now - dt.timedelta(minutes=1),
         exception="problem",
     )
     path = tests.helpers.factories.peri_scribe.monitor.events.write_log(
@@ -186,7 +186,7 @@ def test_backward_context_requests_streaming_when_a_start_is_missing(
         tmp_path,
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting phase",
-            when=now - datetime.timedelta(minutes=1),
+            when=now - dt.timedelta(minutes=1),
         ),
     )
     assert (
@@ -249,7 +249,7 @@ def test_backward_context_does_not_decode_the_unrelated_old_prefix(
     prefix = b'{"timestamp":"2026-09-01","event":"Old"}\n' * 10000
     start = tests.helpers.factories.peri_scribe.monitor.status.record(
         "Starting command",
-        when=now - datetime.timedelta(minutes=1),
+        when=now - dt.timedelta(minutes=1),
     )
     path = tmp_path / "2026-09.jsonl"
     path.write_bytes(prefix + json.dumps(start).encode() + b"\n")

@@ -7,7 +7,7 @@ Design notes:
 import base64
 import collections
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import importlib
 import json
@@ -422,7 +422,7 @@ def geometries(generation: int) -> list[peri_scribe.kml.fire_data.FireGeometry]:
                 dataclasses.replace(
                     base.perimeters[0],
                     observation_time=tests.formal.helpers.journal.EPOCH
-                    + datetime.timedelta(seconds=generation),
+                    + dt.timedelta(seconds=generation),
                     area=(100 * generation + number) * units.acres,
                 ),
             ),
@@ -566,7 +566,7 @@ def install(
     monkeypatch.setattr(peri_scribe.fire_updates, "prepare_updates_for_state", prepare)
 
 
-def build(scenario: Scenario, now: datetime.datetime, *, fresh: bool) -> None:
+def build(scenario: Scenario, now: dt.datetime, *, fresh: bool) -> None:
     """Call the real builder with one stable input generation and clock.
 
     Args:
@@ -575,7 +575,7 @@ def build(scenario: Scenario, now: datetime.datetime, *, fresh: bool) -> None:
         fresh: Whether a new publication inventory accompanies this KMZ.
     """
     if (
-        now >= tests.formal.helpers.journal.EPOCH + datetime.timedelta(days=60)
+        now >= tests.formal.helpers.journal.EPOCH + dt.timedelta(days=60)
         and not scenario.aged
     ):
         scenario.event("age")
@@ -585,7 +585,7 @@ def build(scenario: Scenario, now: datetime.datetime, *, fresh: bool) -> None:
 
 def publish_fixture(
     scenario: tests.formal.helpers.journal_wire_observer.Scenario,
-    now: datetime.datetime,
+    now: dt.datetime,
     *,
     fresh: bool,
 ) -> None:
@@ -691,7 +691,7 @@ def prepare_catalogue(
         patch.setattr(peri_scribe.updates, "with_previews", confirm_viewer)
         for seconds, generation in enumerate((1, 2, 2), start=1):
             scenario.generation = generation
-            now = tests.formal.helpers.journal.EPOCH + datetime.timedelta(
+            now = tests.formal.helpers.journal.EPOCH + dt.timedelta(
                 seconds=seconds,
             )
             with peri_scribe.pipeline_state.run_lock(scenario.directory) as acquired:
@@ -774,7 +774,7 @@ def initial_publication(scenario: Scenario, *, fresh: bool) -> None:
         )
         build(
             scenario,
-            tests.formal.helpers.journal.EPOCH + datetime.timedelta(seconds=1),
+            tests.formal.helpers.journal.EPOCH + dt.timedelta(seconds=1),
             fresh=fresh,
         )
     scenario.event("batch")
@@ -799,7 +799,7 @@ def interrupt_before_rotation(scenario: Scenario, *, fresh: bool) -> None:
         with pytest.raises(tests.formal.helpers.journal_wire_observer.ProcessLoss):
             build(
                 scenario,
-                tests.formal.helpers.journal.EPOCH + datetime.timedelta(seconds=2),
+                tests.formal.helpers.journal.EPOCH + dt.timedelta(seconds=2),
                 fresh=fresh,
             )
     scenario.event("crash")
@@ -839,7 +839,7 @@ def replay(
     pytest = importlib.import_module("pytest")
     with pytest.MonkeyPatch.context() as monkeypatch, structlog.testing.capture_logs():
         install(monkeypatch, scenario)
-        now = epoch + datetime.timedelta(days=60 if rotation else 0, seconds=3)
+        now = epoch + dt.timedelta(days=60 if rotation else 0, seconds=3)
         with pytest.MonkeyPatch.context() as failure:
             tests.formal.helpers.journal_wire_observer.boundary(
                 failure,
@@ -857,8 +857,8 @@ def replay(
                 scenario.inspect,
                 None,
             )
-            build(scenario, now + datetime.timedelta(seconds=1), fresh=fresh)
-            build(scenario, now + datetime.timedelta(seconds=2), fresh=fresh)
+            build(scenario, now + dt.timedelta(seconds=1), fresh=fresh)
+            build(scenario, now + dt.timedelta(seconds=2), fresh=fresh)
         scenario.inspect()
     assert scenario.checks > MINIMUM_OBSERVATIONS
     assert not peri_scribe.fire_updates.pending_path(directory).exists()

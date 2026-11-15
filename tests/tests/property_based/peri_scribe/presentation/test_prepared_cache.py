@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 
 import hypothesis
@@ -20,7 +20,7 @@ from measurement_units import units
 
 @hypothesis.given(
     time=hypothesis.strategies.datetimes(
-        timezones=hypothesis.strategies.just(datetime.UTC),
+        timezones=hypothesis.strategies.just(dt.UTC),
     ),
     magnitude=hypothesis.strategies.one_of(
         hypothesis.strategies.none(),
@@ -33,7 +33,7 @@ from measurement_units import units
     ),
 )
 def test_history_bytes_matches_reference_for_original_units_and_optional_evidence(
-    time: datetime.datetime,
+    time: dt.datetime,
     magnitude: float | None,
     unit: str,
     measurements: dict[str, float],
@@ -54,7 +54,7 @@ def test_history_bytes_matches_reference_for_original_units_and_optional_evidenc
     observation_time=hypothesis.strategies.one_of(
         hypothesis.strategies.none(),
         hypothesis.strategies.datetimes(
-            timezones=hypothesis.strategies.just(datetime.UTC),
+            timezones=hypothesis.strategies.just(dt.UTC),
         ),
     ),
     percent_contained=hypothesis.strategies.one_of(
@@ -67,7 +67,7 @@ def test_history_bytes_matches_reference_for_original_units_and_optional_evidenc
     ),
 )
 def test_description_bytes_matches_reference_for_missing_and_typed_facts(
-    observation_time: datetime.datetime | None,
+    observation_time: dt.datetime | None,
     percent_contained: float | None,
     identifier: str | None,
 ) -> None:
@@ -107,7 +107,7 @@ def test_history_digest_matches_complete_current_payload_after_nested_mutation(
     remember_identity: bool,
 ) -> None:
     history = tests.helpers.factories.peri_scribe.presentation.prepared_cache.history(
-        time=datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC),
+        time=dt.datetime(2026, 9, 1, tzinfo=dt.UTC),
         area=units.Quantity(original, unit),
         measurements={"incident_size": original},
     )

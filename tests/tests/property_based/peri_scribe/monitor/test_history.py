@@ -1,6 +1,6 @@
 """Compacted timestamp coverage agrees with every original observation."""
 
-import datetime
+import datetime as dt
 
 import hypothesis
 import hypothesis.strategies
@@ -27,7 +27,7 @@ def test_append_preserves_coverage_independently_of_record_order_and_compaction(
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     history = peri_scribe.monitor.history.History()
-    timestamps = [now + datetime.timedelta(seconds=offset) for offset in offsets]
+    timestamps = [now + dt.timedelta(seconds=offset) for offset in offsets]
     for timestamp in timestamps:
         history = peri_scribe.monitor.history.append(
             history,
@@ -40,11 +40,11 @@ def test_append_preserves_coverage_independently_of_record_order_and_compaction(
             now,
         )
     for offset in times:
-        observed = now + datetime.timedelta(seconds=offset)
+        observed = now + dt.timedelta(seconds=offset)
         expected = (
             peri_scribe.monitor.status.Health.GOOD
             if any(
-                observed - datetime.timedelta(hours=48) <= timestamp <= observed
+                observed - dt.timedelta(hours=48) <= timestamp <= observed
                 for timestamp in timestamps
             )
             else peri_scribe.monitor.status.Health.BAD

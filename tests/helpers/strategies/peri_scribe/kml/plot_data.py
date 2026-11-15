@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import hypothesis.strategies
 
@@ -18,8 +18,8 @@ class ContainmentHistory:
 
     measurements: tuple[peri_scribe.kml.plot_data.ExteriorMeasurement, ...]
     updates: tuple[peri_scribe.incidents.IncidentUpdate, ...]
-    miles_by_time: dict[datetime.datetime, float]
-    percent_by_time: dict[datetime.datetime, float]
+    miles_by_time: dict[dt.datetime, float]
+    percent_by_time: dict[dt.datetime, float]
 
 
 @hypothesis.strategies.composite
@@ -55,17 +55,17 @@ def containment_histories(draw: hypothesis.strategies.DrawFn) -> ContainmentHist
     length_unit = draw(
         hypothesis.strategies.sampled_from(["miles", "kilometers", "feet"]),
     )
-    base = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 7, 1, tzinfo=dt.UTC)
     measurements = tuple(
         peri_scribe.kml.plot_data.ExteriorMeasurement(
-            observation_time=base + datetime.timedelta(days=day),
+            observation_time=base + dt.timedelta(days=day),
             length=None if length is None else (length * units.miles).to(length_unit),
         )
         for day, length in sorted(lengths.items())
     )
     updates = tuple(
         peri_scribe.incidents.IncidentUpdate(
-            observation_time=base + datetime.timedelta(days=day),
+            observation_time=base + dt.timedelta(days=day),
             report_time=None,
             confirmed=False,
             source="wfigs_location",
@@ -81,12 +81,12 @@ def containment_histories(draw: hypothesis.strategies.DrawFn) -> ContainmentHist
         measurements=measurements,
         updates=updates,
         miles_by_time={
-            base + datetime.timedelta(days=day): length
+            base + dt.timedelta(days=day): length
             for day, length in lengths.items()
             if length is not None
         },
         percent_by_time={
-            base + datetime.timedelta(days=day): float(percent)
+            base + dt.timedelta(days=day): float(percent)
             for day, percent in percentages.items()
             if percent is not None
         },

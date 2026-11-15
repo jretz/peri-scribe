@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis
 import hypothesis.strategies
@@ -32,14 +32,14 @@ def test_numeric_value_round_trips_numeric_text(value: float) -> None:
 
 @hypothesis.given(
     value=hypothesis.strategies.datetimes(
-        min_value=datetime.datetime(2000, 1, 1),
-        max_value=datetime.datetime(2100, 1, 1),
+        min_value=dt.datetime(2000, 1, 1),
+        max_value=dt.datetime(2100, 1, 1),
         timezones=hypothesis.strategies.timezones(),
     ),
 )
 def test_observation_time_from_preserves_instants_across_iso_round_trips(
-    value: datetime.datetime,
+    value: dt.datetime,
 ) -> None:
     assert peri_scribe.geo.parsing.observation_time_from(
         value.isoformat(),
-    ) == value.astimezone(datetime.UTC)
+    ) == value.astimezone(dt.UTC)

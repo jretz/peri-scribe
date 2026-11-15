@@ -1,6 +1,6 @@
 """Regression tests for unusable numeric and timestamp feed values."""
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -28,11 +28,11 @@ def test_numeric_value_rejects_nonfinite_and_overflowing_numbers(value: object) 
     [
         "0001-01-01T00:00:00+01:00",
         "9999-12-31T23:59:59-01:00",
-        datetime.datetime.min.replace(
-            tzinfo=datetime.timezone(datetime.timedelta(hours=1)),
+        dt.datetime.min.replace(
+            tzinfo=dt.timezone(dt.timedelta(hours=1)),
         ),
-        datetime.datetime.max.replace(
-            tzinfo=datetime.timezone(datetime.timedelta(hours=-1)),
+        dt.datetime.max.replace(
+            tzinfo=dt.timezone(dt.timedelta(hours=-1)),
         ),
     ],
 )

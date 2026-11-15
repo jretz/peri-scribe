@@ -1,7 +1,7 @@
 """Complete identity allocation and saved evidence follow the executable resolver."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import json
 import pathlib
@@ -27,7 +27,7 @@ type FireMap = dict[AreaKey, peri_scribe.presentation.fire_data.FireSummary]
 type Evidence = dict[AreaKey, frozenset[str]]
 
 FRESH_BASE = 1_000_000
-EPOCH = datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 8, 1, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(kw_only=True)
@@ -356,7 +356,7 @@ class Observation:
             perimeters=tuple(
                 dataclasses.replace(
                     base.perimeters[0],
-                    observation_time=EPOCH + datetime.timedelta(seconds=survey),
+                    observation_time=EPOCH + dt.timedelta(seconds=survey),
                     area=(1000 + survey) * units.acres,
                     source_references=frozenset({f"source-{self.source}"}),
                 )
@@ -604,7 +604,7 @@ def check_publications(directory: pathlib.Path) -> None:
                 )
                 checkpoint_expectations(case, ownership, prepared)
                 with time_machine.travel(
-                    EPOCH + datetime.timedelta(hours=round_index),
+                    EPOCH + dt.timedelta(hours=round_index),
                     tick=False,
                 ):
                     peri_scribe.fire_updates.write_updates(year, prepared)

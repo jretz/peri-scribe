@@ -3,7 +3,7 @@
 import asyncio
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import re
 import threading
@@ -283,7 +283,7 @@ class CollectionProbe:
         threshold = (
             peri_scribe.publication.Threshold(
                 area=1 * units.acre,
-                interval=datetime.timedelta(hours=1),
+                interval=dt.timedelta(hours=1),
             )
             if self.case.deferred
             else None
@@ -295,7 +295,7 @@ class CollectionProbe:
                 peri_scribe.pipeline.run_fetch_stage(
                     self.directory,
                     full_fetch_interval=(
-                        datetime.timedelta(days=1) if self.case.full else None
+                        dt.timedelta(days=1) if self.case.full else None
                     ),
                     unconditional=False,
                     publish_threshold=threshold,

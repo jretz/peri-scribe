@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import collections
 import collections.abc
-import datetime
+import datetime as dt
 import functools
 import typing
 
@@ -40,7 +40,7 @@ FIRE_OUTLIER_TOLERANCE = 1.0 * units.degrees
 
 # A fire whose records span longer than this across observation times is reported as
 # possibly two fires that were merged.
-FIRE_OBSERVATION_SPREAD_TOLERANCE = datetime.timedelta(days=60)
+FIRE_OBSERVATION_SPREAD_TOLERANCE = dt.timedelta(days=60)
 
 # The number of timed records needed to measure an observation-time spread.
 MINIMUM_TIMED_RECORDS = 2
@@ -175,7 +175,7 @@ def warn_for_inconsistent_fires(
                 fire=fire.name,
                 identifier=fire.identifier,
             )
-        observed_times: list[datetime.datetime] = []
+        observed_times: list[dt.datetime] = []
         for index in group:
             observed_at = records[index].observed_at
             if observed_at is not None:

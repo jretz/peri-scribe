@@ -2,7 +2,7 @@
 
 import asyncio
 import compression.zstd
-import datetime
+import datetime as dt
 import json
 import pathlib
 import unittest.mock
@@ -471,7 +471,7 @@ async def test_advance_clock_expires_health_without_advancing_file_cursors(
         assert unchanged is initial
         cursor = next(iter(session.history_reader.follower.cursors.values())).stream
         position = cursor.tell()
-        clock.shift(datetime.timedelta(hours=49))
+        clock.shift(dt.timedelta(hours=49))
         await session.tick()
         assert session.snapshot.history.state.runs == ()
         assert cursor.tell() == position

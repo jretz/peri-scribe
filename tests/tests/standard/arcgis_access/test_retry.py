@@ -347,7 +347,10 @@ def test_run_with_retry_logs_traceback_before_a_successful_retry(
     monkeypatch: pytest.MonkeyPatch,
     log_output: structlog.testing.LogCapture,
 ) -> None:
-    monkeypatch.setattr(tenacity.nap.time, "sleep", lambda _seconds: None)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        lambda _seconds: None,
+    )
     query = unittest.mock.Mock(
         side_effect=[requests.exceptions.ConnectionError("Disconnected"), "result"],
     )

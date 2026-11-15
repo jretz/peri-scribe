@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
 import pathlib
 import sqlite3
 import typing
@@ -49,7 +49,7 @@ def test_fetch_feed_dataframe_matches_independent_change_selection(
             full
             or identifier not in stored
             or feature.modified_minute is None
-            or datetime.timedelta(minutes=feature.modified_minute)
+            or dt.timedelta(minutes=feature.modified_minute)
             >= -peri_scribe.sources.changes.OVERLAP
             or (stored[identifier].active and not feature.active)
         )

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import collections
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import importlib
 import itertools
@@ -373,7 +373,7 @@ def history_keys(previous: State) -> set[str]:
 
 def mapping_priority(
     fire: fire_data_types.FireSummary,
-) -> tuple[bool, datetime.datetime, selection_types.AreaKey]:
+) -> tuple[bool, dt.datetime, selection_types.AreaKey]:
     """Resolve corrections by mapped freshness, with deterministic equal-date ties.
 
     Args:
@@ -395,7 +395,7 @@ def mapping_priority(
     )
     return (
         latest is not None,
-        latest or datetime.datetime.min.replace(tzinfo=datetime.UTC),
+        latest or dt.datetime.min.replace(tzinfo=dt.UTC),
         gathering.fire_identity(fire),
     )
 
@@ -801,7 +801,7 @@ def write_updates(year_directory: pathlib.Path, updates: PreparedUpdates) -> Non
     pending = PendingUpdates(
         records=updates.records,
         state=updates.state,
-        timestamp=datetime.datetime.now().astimezone(),
+        timestamp=dt.datetime.now().astimezone(),
         batch_id=str(uuid.uuid4()),
     )
     recover_updates(year_directory)

@@ -10,7 +10,7 @@ active growth span to choose the ring's color, so the map shows the sequence of 
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import typing
 import zoneinfo
@@ -46,7 +46,7 @@ class Ring:
     """
 
     geometry: shapely.Geometry
-    observation_time: datetime.datetime | None
+    observation_time: dt.datetime | None
     area: pint.Quantity[float] = 0.0 * units.Unit("meters ** 2")
     added_area: pint.Quantity[float] | None = None
     sequence_digest: str | None = None

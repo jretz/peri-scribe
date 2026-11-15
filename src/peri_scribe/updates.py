@@ -10,7 +10,7 @@ import collections.abc
 import compression.zstd
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import importlib
 import importlib.resources
 import pathlib
@@ -34,7 +34,7 @@ if typing.TYPE_CHECKING:
     import peri_scribe.presentation.selection as selection_types
 
 
-WINDOW = datetime.timedelta(hours=48)
+WINDOW = dt.timedelta(hours=48)
 type HistoryIdentity = peri_scribe.fire_update_records.HistoryIdentity
 Acreage = peri_scribe.fire_update_records.Acreage
 
@@ -117,7 +117,7 @@ def read_entries(year_directory: pathlib.Path) -> tuple[LogEntry, ...]:
 
 def snapshot_from_entries(
     entries: collections.abc.Iterable[LogEntry],
-    generated_at: datetime.datetime,
+    generated_at: dt.datetime,
     *,
     owners: collections.abc.Mapping[str, str] | None = None,
 ) -> Snapshot:
@@ -131,7 +131,7 @@ def snapshot_from_entries(
     Returns:
         Every nonzero change in the window, including downward corrections.
     """
-    now = generated_at.astimezone(datetime.UTC)
+    now = generated_at.astimezone(dt.UTC)
     identity_parser = peri_scribe.fire_update_records.IDENTITY
     projected: dict[tuple[str, str], HistoryIdentity] = {
         identity_parser.validate_json(bucket): identity_parser.validate_json(owner)
@@ -140,7 +140,7 @@ def snapshot_from_entries(
     previous_by_fire: dict[tuple[str, str], LogEntry] = {}
     updates = []
     for entry in sorted(entries, key=lambda record: record.timestamp):
-        timestamp = entry.timestamp.astimezone(datetime.UTC)
+        timestamp = entry.timestamp.astimezone(dt.UTC)
         if timestamp > now:
             continue
         history_identity = projected.get(entry.identity())
@@ -228,7 +228,7 @@ def preview_from_history(
     rings = tuple(
         progression.Ring(
             geometry=typing.cast("shapely.Geometry", row["geometry"]),
-            observation_time=typing.cast("datetime.datetime", row["observation_time"]),
+            observation_time=typing.cast("dt.datetime", row["observation_time"]),
             area=typing.cast("float", row[measurements.AREA_COLUMN])
             * units.Unit("meters ** 2"),
         )
@@ -344,7 +344,7 @@ def write_snapshot(
     )
     snapshot = snapshot_from_entries(
         read_entries(year_directory),
-        datetime.datetime.now(datetime.UTC),
+        dt.datetime.now(dt.UTC),
         owners=state.owners if state is not None else None,
     )
     snapshot = decorate(snapshot, state)

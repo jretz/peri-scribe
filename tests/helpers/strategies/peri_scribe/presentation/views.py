@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis.strategies
 
@@ -43,7 +43,7 @@ def growth_histories(
             observation_time=None
             if hour is None
             else tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-            + datetime.timedelta(hours=hour),
+            + dt.timedelta(hours=hour),
             area=(area * units.acres).to(area_unit),
         )
         for hour, area in measurements.items()

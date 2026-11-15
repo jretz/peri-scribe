@@ -10,6 +10,7 @@ import signal
 import struct
 import termios
 import time
+import types
 import typing
 import unittest.mock
 
@@ -82,9 +83,9 @@ def stub_cell_reply(
         unittest.mock.Mock(return_value=([42], [], [])),
     )
     monkeypatch.setattr(
-        peri_scribe.terminal_images.time,
-        "monotonic",
-        unittest.mock.Mock(return_value=0),
+        peri_scribe.terminal_images,
+        "time",
+        types.SimpleNamespace(monotonic=unittest.mock.Mock(return_value=0)),
     )
     return writer
 

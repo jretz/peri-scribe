@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -159,17 +159,17 @@ def test_progression_ring_colors_hottest_for_shared_timestamp() -> None:
 
 
 def test_progression_ring_colors_interpolates_by_timestamp() -> None:
-    base = datetime.datetime(2026, 8, 13, 0, 0, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 8, 13, 0, 0, tzinfo=dt.UTC)
     rings = (
         tests.helpers.factories.peri_scribe.kml.colormap.ring(1.0, base, area=100.0),
         tests.helpers.factories.peri_scribe.kml.colormap.ring(
             1.0,
-            base + datetime.timedelta(hours=6),
+            base + dt.timedelta(hours=6),
             area=100.0,
         ),
         tests.helpers.factories.peri_scribe.kml.colormap.ring(
             1.0,
-            base + datetime.timedelta(hours=24),
+            base + dt.timedelta(hours=24),
             area=100.0,
         ),
     )

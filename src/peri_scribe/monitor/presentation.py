@@ -1,6 +1,6 @@
 """Rich formatting adapts plain monitor data for the terminal."""
 
-import datetime
+import datetime as dt
 import json
 
 import rich.text
@@ -149,7 +149,7 @@ def report_heading(report: peri_scribe.monitor.storage.Report) -> str:
     return report.modified.strftime("Report written %Y-%m-%d %H:%M:%S %Z (UTC%z)")
 
 
-def activity(run: peri_scribe.monitor.model.Run, now: datetime.datetime) -> str:
+def activity(run: peri_scribe.monitor.model.Run, now: dt.datetime) -> str:
     """Show elapsed silence without inferring that a quiet process has stopped.
 
     Args:

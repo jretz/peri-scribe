@@ -47,7 +47,7 @@ Review those limits and keep the implementation checks described below.
 Mise installs Java, the TLA+ tools archive, and Lean directly from their upstream
 distributions. The configuration uses `latest` selectors; `.mise/mise.lock` records the
 resolved releases, download locations, and available checksums. Lean does not require a
-separate elan installation or version pin. Java uses the Temurin distribution.
+separate elan installation or version pin. Java uses the Corretto distribution.
 
 | Command | Purpose |
 | --- | --- |

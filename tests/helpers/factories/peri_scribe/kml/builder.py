@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import shapely.geometry
 
@@ -13,7 +13,7 @@ import peri_scribe.presentation.perimeters
 import tests.helpers.factories.geometry
 
 
-SCENARIO_TIME = datetime.datetime(2026, 8, 20, 12, 0, tzinfo=datetime.UTC)
+SCENARIO_TIME = dt.datetime(2026, 8, 20, 12, 0, tzinfo=dt.UTC)
 
 
 def new_folder_scenario() -> tuple[
@@ -32,7 +32,7 @@ def new_folder_scenario() -> tuple[
         perimeters=(
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.02),
-                observation_time=SCENARIO_TIME - datetime.timedelta(hours=48),
+                observation_time=SCENARIO_TIME - dt.timedelta(hours=48),
             ),
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.03),
@@ -40,7 +40,7 @@ def new_folder_scenario() -> tuple[
             ),
         ),
         description=peri_scribe.presentation.descriptions.FireDescription(
-            discovery_time=SCENARIO_TIME - datetime.timedelta(days=1),
+            discovery_time=SCENARIO_TIME - dt.timedelta(days=1),
             observation_time=SCENARIO_TIME,
             total_personnel=50.0,
         ),

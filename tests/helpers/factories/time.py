@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 
 def utc(
@@ -13,7 +13,7 @@ def utc(
     minute: int = 0,
     *,
     second: int = 0,
-) -> datetime.datetime:
+) -> dt.datetime:
     """Return an aware UTC datetime.
 
     Args:
@@ -27,12 +27,12 @@ def utc(
     Returns:
         The datetime.
     """
-    return datetime.datetime(
+    return dt.datetime(
         year,
         month,
         day,
         hour,
         minute,
         second,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )

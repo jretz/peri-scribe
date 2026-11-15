@@ -11,7 +11,7 @@ import collections
 import collections.abc
 import compression.zstd
 import dataclasses
-import datetime
+import datetime as dt
 import operator
 import pathlib
 import threading
@@ -24,7 +24,7 @@ import peri_scribe.monitor.model
 import peri_scribe.monitor.storage
 
 
-WINDOW = datetime.timedelta(hours=48)
+WINDOW = dt.timedelta(hours=48)
 BATCH_SIZE = 2000
 MAXIMUM_NORMALIZED_RUNS = 4096
 NORMALIZED_RUNS: collections.OrderedDict[
@@ -47,8 +47,8 @@ STRUCTURAL_MESSAGES = {
 class Coverage:
     """Merged windows preserve timestamp coverage after verbose events are discarded."""
 
-    start: datetime.datetime
-    end: datetime.datetime
+    start: dt.datetime
+    end: dt.datetime
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -62,8 +62,8 @@ class History:
     undated: int = 0
     errors: tuple[str, ...] = ()
     caught_up: bool = True
-    retained_at: datetime.datetime | None = None
-    expires: datetime.datetime | None = None
+    retained_at: dt.datetime | None = None
+    expires: dt.datetime | None = None
 
 
 def important(fields: collections.abc.Mapping[str, object]) -> bool:
@@ -82,7 +82,7 @@ def important(fields: collections.abc.Mapping[str, object]) -> bool:
     )
 
 
-def last_time(run: peri_scribe.monitor.model.Run) -> datetime.datetime:
+def last_time(run: peri_scribe.monitor.model.Run) -> dt.datetime:
     """Order runs by evidence rather than their insertion into an archive scan.
 
     Args:
@@ -96,7 +96,7 @@ def last_time(run: peri_scribe.monitor.model.Run) -> datetime.datetime:
 
 def retain(
     state: peri_scribe.monitor.model.State,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> tuple[
     peri_scribe.monitor.model.Run,
     ...,
@@ -110,7 +110,7 @@ def retain(
     Returns:
         Runs with recent or unknown timestamps, in observation order.
     """
-    undated = datetime.datetime.min.replace(tzinfo=datetime.UTC)
+    undated = dt.datetime.min.replace(tzinfo=dt.UTC)
     return tuple(
         run
         for timestamp, run in sorted(
@@ -124,7 +124,7 @@ def retain(
 def append(
     history: History,
     records: tuple[dict[str, object], ...],
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> History:
     """Preserve every recent exception while bounding ordinary event retention.
 
@@ -179,7 +179,7 @@ def append(
 
 def extend_coverage(
     coverage: tuple[Coverage, ...],
-    timestamps: list[datetime.datetime],
+    timestamps: list[dt.datetime],
 ) -> tuple[Coverage, ...]:
     """Compress overlapping windows without letting future records mask recent ones.
 
@@ -190,7 +190,7 @@ def extend_coverage(
     Returns:
         Disjoint inclusive coverage intervals in chronological order.
     """
-    maximum = datetime.datetime.max.replace(tzinfo=datetime.UTC)
+    maximum = dt.datetime.max.replace(tzinfo=dt.UTC)
     maximum_start = maximum - WINDOW
     periods = [(period.start, period.end) for period in coverage]
     periods.extend(
@@ -213,7 +213,7 @@ def extend_coverage(
     return tuple(merged)
 
 
-def expire(history: History, now: datetime.datetime) -> History:
+def expire(history: History, now: dt.datetime) -> History:
     """Schedule retention work for the first run that can leave the window.
 
     Args:
@@ -224,10 +224,10 @@ def expire(history: History, now: datetime.datetime) -> History:
         Retained evidence and its next possible expiry.
     """
     runs = retain(history.state, now)
-    undated = datetime.datetime.min.replace(tzinfo=datetime.UTC)
+    undated = dt.datetime.min.replace(tzinfo=dt.UTC)
     first = next((last_time(run) for run in runs if last_time(run) != undated), None)
     coverage = tuple(period for period in history.coverage if period.end >= now)
-    maximum = datetime.datetime.max.replace(tzinfo=datetime.UTC)
+    maximum = dt.datetime.max.replace(tzinfo=dt.UTC)
     deadlines = [period.end for period in coverage if period.end < maximum]
     if first and first <= maximum - WINDOW:
         deadlines.append(first + WINDOW)
@@ -287,7 +287,7 @@ def chronological_run(
         sorted(
             run.events,
             key=lambda event: (
-                event.timestamp or datetime.datetime.min.replace(tzinfo=datetime.UTC),
+                event.timestamp or dt.datetime.min.replace(tzinfo=dt.UTC),
                 event.sequence,
             ),
         ),
@@ -364,7 +364,7 @@ log_paths = peri_scribe.log_reading.log_paths
 
 def recent_records(
     records: collections.abc.Iterable[dict[str, object]],
-    since: datetime.datetime,
+    since: dt.datetime,
 ) -> typing.Iterator[dict[str, object]]:
     """Limit health evidence while preserving diagnostics for undated records.
 
@@ -383,7 +383,7 @@ def recent_records(
 
 def context_records(
     records: collections.abc.Iterable[dict[str, object]],
-    cutoffs: collections.abc.Mapping[str, datetime.datetime],
+    cutoffs: collections.abc.Mapping[str, dt.datetime],
     stopped: threading.Event,
 ) -> typing.Iterator[dict[str, object]]:
     """Recover skipped run context without duplicating the recent observation window.
@@ -449,7 +449,7 @@ def reverse_lines(
 
 def backward_context(
     path: pathlib.Path,
-    cutoffs: collections.abc.Mapping[str, datetime.datetime],
+    cutoffs: collections.abc.Mapping[str, dt.datetime],
     stopped: threading.Event,
 ) -> tuple[dict[str, object], ...] | None:
     """Use nearby command starts only when they explain all selected records.
@@ -513,7 +513,7 @@ class Reader:
         self.stopped = threading.Event()
         self.reading = threading.Lock()
 
-    def catch_up(self, now: datetime.datetime) -> History:
+    def catch_up(self, now: dt.datetime) -> History:
         """Consume the backlog before publishing complete status evidence.
 
         Args:
@@ -529,7 +529,7 @@ class Reader:
                     break
             return self.history
 
-    def poll(self, now: datetime.datetime) -> History:
+    def poll(self, now: dt.datetime) -> History:
         """Seek recent evidence at startup and incrementally follow active files.
 
         Args:
@@ -549,7 +549,7 @@ class Reader:
             )
             return self.history
 
-    def poll_locked(self, now: datetime.datetime) -> History:
+    def poll_locked(self, now: dt.datetime) -> History:
         """Keep archive discovery and follower reads inside the same locked interval.
 
         Args:
@@ -627,7 +627,7 @@ class Reader:
         )
         return self.history
 
-    def restore_context(self, now: datetime.datetime) -> None:
+    def restore_context(self, now: dt.datetime) -> None:
         """Keep long-running commands recognizable after the recent-window seek.
 
         Args:

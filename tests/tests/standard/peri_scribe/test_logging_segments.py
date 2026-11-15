@@ -1,7 +1,7 @@
 """Sealed diagnostics preserve occurrences through recovery and later appends."""
 
 import compression.zstd
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -17,7 +17,7 @@ def test_append_monthly_records_bounds_the_live_tail_without_rewriting_segments(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(peri_scribe.logging, "MAXIMUM_LOG_SEGMENT_BYTES", 1)
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     path = tmp_path / "2026-10.jsonl"
     with time_machine.travel(now, tick=False):
         peri_scribe.logging.append_monthly_records(tmp_path, ({"event": "first"},))
@@ -52,7 +52,7 @@ def test_append_monthly_records_recovers_every_segment_boundary(
     after: bool,
 ) -> None:
     monkeypatch.setattr(peri_scribe.logging, "MAXIMUM_LOG_SEGMENT_BYTES", 1)
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     path = tmp_path / "2026-10.jsonl"
     segment = tmp_path / "2026-10.000000000001.jsonl"
     archive = segment.with_suffix(".jsonl.zst")

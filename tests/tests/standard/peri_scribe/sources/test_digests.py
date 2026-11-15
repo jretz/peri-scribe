@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import hashlib
 import pathlib
 
@@ -58,7 +58,7 @@ def test_dataframe_digest_accepts_mixed_attribute_types() -> None:
             "b": [True, False],
             "c": [1.5, 2.5],
             "d": [1, 2],
-            "e": [datetime.datetime(2026, 1, 1), datetime.datetime(2026, 1, 2)],
+            "e": [dt.datetime(2026, 1, 1), dt.datetime(2026, 1, 2)],
             "f": [b"\x01", b"\x02"],
             "g": [shapely.geometry.Point(5.0, 5.0), shapely.geometry.Point(6.0, 6.0)],
             "h": [{"k": 1}, {"k": 2}],

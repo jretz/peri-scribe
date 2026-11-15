@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import time
 import typing
 
 import arcgis.features
@@ -22,6 +21,7 @@ import peri_scribe.models
 import peri_scribe.sources.feed_types
 import tests.helpers.doubles.arcgis
 import tests.helpers.doubles.arcgis_access.data
+import tests.helpers.doubles.arcgis_access.retry
 import tests.helpers.factories.arcgis
 import tests.helpers.factories.arcgis_access.retry
 import tests.helpers.factories.geography
@@ -175,7 +175,10 @@ def test_query_with_retry_succeeds_on_first_attempt(
     feature_set_with_geometry: arcgis.features.FeatureSet,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     outcomes: list[arcgis.features.FeatureSet | Exception] = [feature_set_with_geometry]
     layer = tests.helpers.doubles.arcgis_access.data.QueryStub(outcomes)
     result = arcgis_access.data.query_with_retry(
@@ -191,7 +194,10 @@ def test_query_with_retry_retries_on_429_with_retry_after(
     feature_set_with_geometry: arcgis.features.FeatureSet,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     rate_limit_error = ValueError(
         tests.helpers.factories.arcgis_access.retry.RATE_LIMIT_ERROR_PAYLOAD,
     )
@@ -213,7 +219,10 @@ def test_query_with_retry_retries_on_loose_429(
     feature_set_with_geometry: arcgis.features.FeatureSet,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     loose_429_error = ValueError(
         tests.helpers.factories.arcgis_access.retry.LOOSE_429_ERROR_PAYLOAD,
     )
@@ -234,7 +243,10 @@ def test_query_with_retry_exhausts_retries_and_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     rate_limit_error = ValueError(
         tests.helpers.factories.arcgis_access.retry.RATE_LIMIT_ERROR_PAYLOAD,
     )
@@ -261,7 +273,10 @@ def test_query_with_retry_fails_immediately_on_non_retryable_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     generic_error = RuntimeError("something else broke")
     outcomes: list[arcgis.features.FeatureSet | Exception] = [generic_error]
     layer = tests.helpers.doubles.arcgis_access.data.QueryStub(outcomes)
@@ -278,7 +293,10 @@ def test_query_with_retry_retries_on_transient_error(
     feature_set_with_geometry: arcgis.features.FeatureSet,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     transient_error = requests.exceptions.ConnectionError(
         "Connection broken: IncompleteRead(…)",
     )
@@ -300,7 +318,10 @@ def test_query_with_retry_exhausts_transient_retries_and_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     transient_error = requests.exceptions.ConnectionError(
         "Connection broken: IncompleteRead(…)",
     )
@@ -327,7 +348,10 @@ def test_query_with_retry_logs_rate_limit_reason(
     feature_set_with_geometry: arcgis.features.FeatureSet,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     rate_limit_error = ValueError(
         tests.helpers.factories.arcgis_access.retry.RATE_LIMIT_ERROR_PAYLOAD,
     )
@@ -359,7 +383,10 @@ def test_query_with_retry_logs_transient_reason(
     feature_set_with_geometry: arcgis.features.FeatureSet,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     transient_error = requests.exceptions.ConnectionError(
         "Connection broken: IncompleteRead(…)",
     )

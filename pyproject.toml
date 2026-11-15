@@ -9,6 +9,12 @@ dependencies = [
     "geopandas",
     "hypothesis",
     "ijson",
+
+    # ArcGIS's spatial accessor imports a private pandas API removed in 3.1.
+    # https://github.com/Esri/arcgis-python-api/issues/2568
+    # When an ArcGIS contains a fix, this explicit dependency can be removed.
+    "pandas<3.1",
+
     "pillow",
     "pint",
     "pydantic",
@@ -24,11 +30,6 @@ dependencies = [
     "requests-mock",
     "requests",
     "ruff",
-
-    # For https://github.com/Esri/arcgis-python-api/issues/2428,
-    # fix scheduled for v2.4.4
-    "setuptools",
-
     "simplekml",
     "stream-unzip",
     "structlog",
@@ -45,7 +46,7 @@ dependencies = [
 peri_scribe = "peri_scribe.main:cli"
 
 [build-system]
-requires = ["uv_build < 0.13"]
+requires = ["uv_build < 0.14"]
 build-backend = "uv_build"
 
 [tool.coverage.json]
@@ -84,9 +85,7 @@ addopts = [
     "--numprocesses=8",
 ]
 filterwarnings = [
-    # Deprecation warnings raised at import time by third-party dependencies (arcgis,
-    # setuptools) cannot be fixed in this project.
-    "ignore:distutils Version classes are deprecated:DeprecationWarning",
+    # Third-party imports emit NumPy's timedelta deprecation warning.
     "ignore:The 'generic' unit for NumPy timedelta is deprecated:DeprecationWarning",
 ]
 pythonpath = ["src"]

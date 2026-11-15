@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import pathlib
 
@@ -71,13 +71,13 @@ def record(index: int, change: str) -> peri_scribe.models.FireRecord:
     Returns:
         A real fire record suitable for grouping and border classification.
     """
-    observed = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC)
+    observed = dt.datetime(2026, 7, 1, tzinfo=dt.UTC)
     value = tests.helpers.factories.peri_scribe.models.fire_record(
         "Sibling" if index == SIBLING_ROW else "Primary",
         peri_scribe.models.FireStatus.ACTIVE,
         identifiers={SIBLING if index == SIBLING_ROW else PRIMARY},
         geometry=shapely.box(-120, 38, -119.8 + index * 0.02, 38.2),
-        observed_at=observed + datetime.timedelta(hours=index),
+        observed_at=observed + dt.timedelta(hours=index),
     )
     if index != 0:
         return value
@@ -109,7 +109,7 @@ def record(index: int, change: str) -> peri_scribe.models.FireRecord:
         case "time":
             value = dataclasses.replace(
                 value,
-                observed_at=observed - datetime.timedelta(days=1),
+                observed_at=observed - dt.timedelta(days=1),
             )
         case "mission":
             value = dataclasses.replace(value, mission="NV-ELY-PRIMARY")

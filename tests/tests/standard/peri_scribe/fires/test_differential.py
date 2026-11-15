@@ -1,7 +1,7 @@
 """Tests for peri_scribe.fires.differential."""
 
 import collections
-import datetime
+import datetime as dt
 import pathlib
 
 import geopandas
@@ -37,7 +37,7 @@ def test_differential_geopackage_path_names_output() -> None:
 def test_differential_perimeter_dataframe_preserves_measurements_through_geopackage(
     tmp_path: pathlib.Path,
 ) -> None:
-    observed = datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)
+    observed = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
     frame = tests.helpers.factories.peri_scribe.fires.differential.full_perimeter_frame(
         [
             {"fire_identifier": "one", "observation_time": observed},

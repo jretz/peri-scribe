@@ -1,6 +1,6 @@
 """Snapshots retain the visible terminal cells and use isolated local-time filenames."""
 
-import datetime
+import datetime as dt
 import functools
 import pathlib
 import re
@@ -84,7 +84,7 @@ async def test_snapshot_screen_export_snapshot_preserves_unicode_and_scrolled_co
 def test_save_snapshot_uses_local_whole_seconds_in_the_year_screenshots_directory(
     tmp_path: pathlib.Path,
 ) -> None:
-    captured_at = datetime.datetime(2026, 9, 16, 2, 30, 5, 123456, tzinfo=datetime.UTC)
+    captured_at = dt.datetime(2026, 9, 16, 2, 30, 5, 123456, tzinfo=dt.UTC)
     path = peri_scribe.monitor.screenshots.save_snapshot(
         tmp_path / "2026",
         "\x1b[31mFire 火\x1b[0m\n",
@@ -92,7 +92,7 @@ def test_save_snapshot_uses_local_whole_seconds_in_the_year_screenshots_director
     )
     assert path.parent == tmp_path / "2026" / "screenshots"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}[+-]\d{4}\.txt", path.name)
-    timestamp = datetime.datetime.strptime(path.stem, "%Y-%m-%d_%H-%M-%S%z")
+    timestamp = dt.datetime.strptime(path.stem, "%Y-%m-%d_%H-%M-%S%z")
     assert timestamp.replace(tzinfo=None) == captured_at.astimezone().replace(
         tzinfo=None,
         microsecond=0,
@@ -104,7 +104,7 @@ def test_save_snapshot_uses_local_whole_seconds_in_the_year_screenshots_director
 def test_save_snapshot_preserves_existing_files_for_the_same_second(
     tmp_path: pathlib.Path,
 ) -> None:
-    captured_at = datetime.datetime(2026, 9, 16, 2, 30, 5, tzinfo=datetime.UTC)
+    captured_at = dt.datetime(2026, 9, 16, 2, 30, 5, tzinfo=dt.UTC)
     path = peri_scribe.monitor.screenshots.save_snapshot(
         tmp_path,
         "original",

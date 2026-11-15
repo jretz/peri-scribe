@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -334,7 +334,7 @@ def test_ensure_administrative_boundaries_defaults_to_current_year_directory(
             ),
         ),
     )
-    with time_machine.travel(datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)):
+    with time_machine.travel(dt.datetime(2026, 1, 1, tzinfo=dt.UTC)):
         result = ensure_administrative_boundaries()
     assert (
         result

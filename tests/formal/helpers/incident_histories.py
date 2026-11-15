@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import operator
 import pathlib
@@ -18,11 +18,11 @@ import tests.helpers.factories.geometry
 import tests.helpers.factories.peri_scribe.models
 
 
-EPOCH = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 type History = tuple[peri_scribe.incidents.IncidentUpdate, ...]
 
 
-def moment(value: int) -> datetime.datetime:
+def moment(value: int) -> dt.datetime:
     """Use exact UTC seconds to match the proof's discrete reporting clock.
 
     Args:
@@ -31,7 +31,7 @@ def moment(value: int) -> datetime.datetime:
     Returns:
         The corresponding timezone-aware timestamp.
     """
-    return EPOCH + datetime.timedelta(seconds=value)
+    return EPOCH + dt.timedelta(seconds=value)
 
 
 def cases() -> list[History]:

@@ -1,7 +1,7 @@
 """Real planar unions and source reprojection distinguish classification contracts."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 
 import pyproj
@@ -212,7 +212,7 @@ class Extent:
                 None
                 if self.time < 0
                 else tests.formal.helpers.perimeter_evidence.BASE
-                + datetime.timedelta(seconds=self.time)
+                + dt.timedelta(seconds=self.time)
             ),
             serial_number=self.serial,
         )

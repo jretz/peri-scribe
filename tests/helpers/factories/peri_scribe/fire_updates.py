@@ -1,6 +1,6 @@
 """Mapped fires distinguish logged geometry area from incident-reported size."""
 
-import datetime
+import datetime as dt
 
 import shapely
 
@@ -26,7 +26,7 @@ def mapped_fire() -> peri_scribe.presentation.fire_data.FireSummary:
         perimeters=(
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=shapely.box(-121.5, 36.2, -121.4, 36.3),
-                observation_time=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+                observation_time=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
                 area=1234.5 * units.acres,
             ),
         ),

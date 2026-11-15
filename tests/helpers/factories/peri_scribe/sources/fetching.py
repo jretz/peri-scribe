@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 
 import geopandas
@@ -13,7 +13,7 @@ import peri_scribe.sources.feed_types
 import tests.helpers.factories.geography
 
 
-FETCH_REFERENCE_TIME = datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC)
+FETCH_REFERENCE_TIME = dt.datetime(2026, 8, 1, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -50,7 +50,7 @@ def fetch_attributes(identifier: int, feature: FetchFeature) -> dict[str, object
         "ModifiedOnDateTime_dt": None
         if feature.modified_minute is None
         else (
-            FETCH_REFERENCE_TIME + datetime.timedelta(minutes=feature.modified_minute)
+            FETCH_REFERENCE_TIME + dt.timedelta(minutes=feature.modified_minute)
         ).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import defusedxml.minidom
 import pytest
@@ -87,8 +87,8 @@ def test_observation_day_span_returns_first_and_last_days() -> None:
         ),
     )
     assert svg_charts.time_series.observation_day_span(series) == (
-        datetime.date(2026, 8, 1),
-        datetime.date(2026, 8, 3),
+        dt.date(2026, 8, 1),
+        dt.date(2026, 8, 3),
     )
 
 
@@ -415,16 +415,16 @@ def test_plot_layout_x_of_keeps_elapsed_time_across_midnight(
     intraday_series: tuple[svg_charts.models.PlotSeries, ...],
 ) -> None:
     layout = svg_charts.time_series.plot_layout(intraday_series)
-    midnight = datetime.datetime(2026, 9, 4, tzinfo=datetime.UTC)
-    before = midnight - datetime.timedelta(hours=3)
-    after = midnight + datetime.timedelta(hours=3)
+    midnight = dt.datetime(2026, 9, 4, tzinfo=dt.UTC)
+    before = midnight - dt.timedelta(hours=3)
+    after = midnight + dt.timedelta(hours=3)
     assert layout.x_of(midnight) - layout.x_of(before) == pytest.approx(
         layout.x_of(after) - layout.x_of(midnight),
     )
 
 
 def test_plot_layout_uses_utc_days_for_offset_timestamps() -> None:
-    observation = datetime.datetime.fromisoformat("2026-09-03T23:00:00-07:00")
+    observation = dt.datetime.fromisoformat("2026-09-03T23:00:00-07:00")
     series = svg_charts.models.PlotSeries(
         label="Area",
         points=(
@@ -435,8 +435,8 @@ def test_plot_layout_uses_utc_days_for_offset_timestamps() -> None:
         ),
     )
     layout = svg_charts.time_series.plot_layout((series,))
-    assert layout.first_day == datetime.date(2026, 9, 4)
-    assert layout.x_of(observation) == layout.x_of(observation.astimezone(datetime.UTC))
+    assert layout.first_day == dt.date(2026, 9, 4)
+    assert layout.x_of(observation) == layout.x_of(observation.astimezone(dt.UTC))
     assert layout.x_of(observation) == pytest.approx(
         layout.plot_left + layout.plot_width / 4,
     )

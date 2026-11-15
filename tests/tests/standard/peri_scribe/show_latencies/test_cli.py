@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import struct
 import unittest.mock
@@ -45,7 +45,7 @@ def test_relative_time_convert_accepts_one_number_and_unit(
         text,
         None,
         None,
-    ) == datetime.timedelta(seconds=seconds)
+    ) == dt.timedelta(seconds=seconds)
 
 
 @pytest.mark.parametrize(
@@ -97,7 +97,7 @@ def test_show_latencies_defaults_to_last_week_and_only_writes_terminal_image(
     assert (
         window.start
         == tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(days=7)
+        - dt.timedelta(days=7)
     )
     assert window.end == tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
     assert (
@@ -230,7 +230,7 @@ def test_render_keeps_crossing_runs_only_for_polygon_consumption(
         tests.helpers.factories.peri_scribe.show_latencies.evidence.run(5, geography=2),
         started=(
             tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-            - datetime.timedelta(seconds=5)
+            - dt.timedelta(seconds=5)
         ),
         duration=10 * units.seconds,
     )

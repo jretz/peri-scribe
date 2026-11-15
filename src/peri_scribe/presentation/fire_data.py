@@ -10,7 +10,7 @@ Design notes:
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import math
 import typing
@@ -358,8 +358,8 @@ class SharedFires:
 
 
 def presentation_time(
-    reference_time: datetime.datetime | None = None,
-) -> datetime.datetime:
+    reference_time: dt.datetime | None = None,
+) -> dt.datetime:
     """Give one publication's summaries and views the same elapsed-time cutoffs.
 
     Args:
@@ -374,9 +374,9 @@ def presentation_time(
             peri_scribe.execution.Group.PRESENTATION,
             "reference_time",
         )
-        if isinstance(previous, datetime.datetime):
+        if isinstance(previous, dt.datetime):
             return previous
-        time = datetime.datetime.now(datetime.UTC)
+        time = dt.datetime.now(dt.UTC)
     else:
         time = peri_scribe.fires.activity.utc_time(reference_time)
     peri_scribe.execution.put(
@@ -389,7 +389,7 @@ def presentation_time(
 
 def pending_activity(
     fire: PendingFire,
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
 ) -> peri_scribe.models.FireStatus:
     """Use full mapping and reconciled reports without mixing their area bases.
 
@@ -413,7 +413,7 @@ def pending_activity(
         for update in fire.history.updates
         if "incident_size" in update.measurements
     )
-    mapped: dict[datetime.datetime, peri_scribe.fires.activity.AreaObservation] = {}
+    mapped: dict[dt.datetime, peri_scribe.fires.activity.AreaObservation] = {}
     for perimeter in fire.perimeters:
         if perimeter.observation_time is None:
             continue
@@ -450,7 +450,7 @@ def prepare_fire_data(
         peri_scribe.areas.PreparedHistory,
     ]
     | None = None,
-    reference_time: datetime.datetime | None = None,
+    reference_time: dt.datetime | None = None,
 ) -> list[PreparedFire]:
     """Prepare shared fire facts and history evidence in index order.
 

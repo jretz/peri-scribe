@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import shapely
@@ -238,7 +238,7 @@ def freshest_observation(
 
     def recency_key(
         observation: peri_scribe.perimeters.classification_data.FireObservation,
-    ) -> tuple[datetime.datetime, int]:
+    ) -> tuple[dt.datetime, int]:
         """Use snapshot order to break ties between equally timed observations.
 
         Args:

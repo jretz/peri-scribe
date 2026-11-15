@@ -6,7 +6,7 @@ Algorithm reasoning and contracts:
 
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import json
 
@@ -27,7 +27,7 @@ class Event:
     sequence: int
     fields: collections.abc.Mapping[str, object]
     path: peri_scribe.phases.Path
-    timestamp: datetime.datetime | None
+    timestamp: dt.datetime | None
 
     @property
     def message(self) -> str:
@@ -63,7 +63,7 @@ def parse_record(line: str) -> dict[str, object]:
 
 
 @functools.lru_cache(maxsize=4096)
-def timestamp_text(value: str) -> datetime.datetime | None:
+def timestamp_text(value: str) -> dt.datetime | None:
     """Share immutable dates repeated across nearby records.
 
     Args:
@@ -75,7 +75,7 @@ def timestamp_text(value: str) -> datetime.datetime | None:
     return peri_scribe.log_reading.timestamp(value)
 
 
-def timestamp(value: object) -> datetime.datetime | None:
+def timestamp(value: object) -> dt.datetime | None:
     """Cache short timestamp strings and return None for values that cannot be parsed.
 
     Args:

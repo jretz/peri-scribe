@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import structlog
@@ -18,7 +18,7 @@ if typing.TYPE_CHECKING:
 def overtake_first_writer(
     monkeypatch: pytest.MonkeyPatch,
     clock: time_machine.Traveller,
-    later: datetime.datetime,
+    later: dt.datetime,
 ) -> None:
     """Let a later event append before the first writer acquires its lock.
 

@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import operator
 import typing
@@ -46,8 +46,8 @@ class AreaPolicy:
             fraction, so small geometry edits do not count as new surveys.
     """
 
-    stale_after: datetime.timedelta = datetime.timedelta(days=3)
-    rapid_after: datetime.timedelta = datetime.timedelta(days=1)
+    stale_after: dt.timedelta = dt.timedelta(days=3)
+    rapid_after: dt.timedelta = dt.timedelta(days=1)
     significant_ratio: float = 1.25
     rapid_ratio: float = 2.0
     rapid_confirmations: int = 2
@@ -82,8 +82,8 @@ class AreaEstimate:
         source_file: The snapshot supporting this estimate.
     """
 
-    time: datetime.datetime
-    observation_time: datetime.datetime
+    time: dt.datetime
+    observation_time: dt.datetime
     area: pint.Quantity[float]
     source: AreaSource
     source_file: str
@@ -103,7 +103,7 @@ class Mapping:
             selection through capture evidence or a significant footprint change.
     """
 
-    time: datetime.datetime
+    time: dt.datetime
     area: pint.Quantity[float]
     geometry: shapely.Geometry
     source_file: str
@@ -179,7 +179,7 @@ def row_area(row: peri_scribe.history_columns.Row) -> pint.Quantity[float] | Non
 
 def new_survey(
     row: peri_scribe.history_columns.Row,
-    previous_time: datetime.datetime | None,
+    previous_time: dt.datetime | None,
 ) -> bool:
     """Recognize survey evidence that can renew an unchanged footprint's freshness.
 
@@ -275,7 +275,7 @@ def mapping_history(
 def report_can_take_over(
     mapping: Mapping,
     reports: tuple[peri_scribe.incidents.IncidentUpdate, ...],
-    time: datetime.datetime,
+    time: dt.datetime,
     baseline: float | None,
     policy: AreaPolicy,
 ) -> bool:
@@ -345,7 +345,7 @@ def is_rapid_confirmation(
 def takeover_confirmation_requirement(
     mapping: Mapping,
     report: peri_scribe.incidents.IncidentUpdate,
-    time: datetime.datetime,
+    time: dt.datetime,
     baseline: float | None,
     policy: AreaPolicy,
 ) -> int | None:
@@ -460,7 +460,7 @@ def area_history(
     fresh_mapping: Mapping | None = None
     baseline: float | None = None
     latest_report: peri_scribe.incidents.IncidentUpdate | None = None
-    confirmations: set[datetime.datetime | None] = set()
+    confirmations: set[dt.datetime | None] = set()
     result: list[AreaEstimate] = []
     for time in sorted(times):
         report = report_by_time.get(time)

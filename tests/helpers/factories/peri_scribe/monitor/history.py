@@ -1,13 +1,13 @@
 """Independent run boundaries make recent-window context recovery testable."""
 
-import datetime
+import datetime as dt
 
 import tests.helpers.factories.peri_scribe.monitor.status
 
 
 def active_run_records(
-    started: datetime.datetime,
-    latest: datetime.datetime,
+    started: dt.datetime,
+    latest: dt.datetime,
 ) -> tuple[dict[str, object], ...]:
     """Represent an active command whose progress omits its command name.
 

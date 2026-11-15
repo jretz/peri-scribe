@@ -1,7 +1,7 @@
 """Boundary and evidence regressions for cumulative fire activity."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import math
 
 import pytest
@@ -128,7 +128,7 @@ def test_active_status_new_stream_has_only_three_days_of_grace() -> None:
             peri_scribe.models.FireStatus.ACTIVE,
             reported,
             (),
-            reference - datetime.timedelta(microseconds=1),
+            reference - dt.timedelta(microseconds=1),
         )
         is peri_scribe.models.FireStatus.ACTIVE
     )
@@ -170,7 +170,7 @@ def test_growth_window_counts_rebounds_once_and_ignores_future() -> None:
     result = peri_scribe.fires.activity.growth_window(
         observations,
         tests.helpers.factories.peri_scribe.fires.activity.REFERENCE_TIME,
-        datetime.timedelta(days=7),
+        dt.timedelta(days=7),
     )
     assert result.baseline_area == 4_000 * units.acres
     assert result.growth == 4 * units.acres
@@ -185,7 +185,7 @@ def test_growth_window_retains_peak_before_downward_correction() -> None:
     result = peri_scribe.fires.activity.growth_window(
         observations,
         tests.helpers.factories.peri_scribe.fires.activity.REFERENCE_TIME,
-        datetime.timedelta(days=7),
+        dt.timedelta(days=7),
     )
     assert result.growth == 100 * units.acres
 
@@ -200,7 +200,7 @@ def test_growth_window_sorts_and_uses_last_same_time_correction() -> None:
     result = peri_scribe.fires.activity.growth_window(
         observations,
         tests.helpers.factories.peri_scribe.fires.activity.REFERENCE_TIME,
-        datetime.timedelta(days=7),
+        dt.timedelta(days=7),
     )
     assert result.baseline_area == 100 * units.acres
     assert result.growth == 10 * units.acres
@@ -218,10 +218,13 @@ def test_visible_observations_filters_invalid_and_normalizes_units_and_time() ->
         time=observations[-1].time.replace(tzinfo=None),
         area=observations[-1].area.to("meters**2"),
     )
-    assert peri_scribe.fires.activity.visible_observations(
+    (observation,) = peri_scribe.fires.activity.visible_observations(
         (*observations[:-1], last),
         tests.helpers.factories.peri_scribe.fires.activity.REFERENCE_TIME,
-    ) == (observations[-1],)
+    )
+    assert observation.time == observations[-1].time
+    assert observation.area.units == units.acres
+    assert observation.area.magnitude == pytest.approx(100, rel=1e-12, abs=0.0)
 
 
 def test_active_status_sisi_october_12_retains_cumulative_growth() -> None:

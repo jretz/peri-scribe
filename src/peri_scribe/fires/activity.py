@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import math
 import operator
 import typing
@@ -21,8 +21,8 @@ if typing.TYPE_CHECKING:
     import pint
 
 
-SHORT_WINDOW = datetime.timedelta(days=3)
-LONG_WINDOW = datetime.timedelta(days=7)
+SHORT_WINDOW = dt.timedelta(days=3)
+LONG_WINDOW = dt.timedelta(days=7)
 MINIMUM_GROWTH = 10.0 * units.acres
 LONG_AREA_GROWTH = 25.0 * units.acres
 SHORT_GROWTH_FRACTION = 0.005
@@ -33,7 +33,7 @@ LONG_GROWTH_FRACTION = 0.01
 class AreaObservation:
     """Keep a dated acreage measurement on its own reported or mapped basis."""
 
-    time: datetime.datetime
+    time: dt.datetime
     area: pint.Quantity[float]
 
 
@@ -45,7 +45,7 @@ class GrowthWindow:
     growth: pint.Quantity[float]
 
 
-def utc_time(time: datetime.datetime) -> datetime.datetime:
+def utc_time(time: dt.datetime) -> dt.datetime:
     """Compare elapsed windows in UTC, interpreting naive input as UTC.
 
     Args:
@@ -55,15 +55,15 @@ def utc_time(time: datetime.datetime) -> datetime.datetime:
         The equivalent UTC instant.
     """
     return (
-        time.replace(tzinfo=datetime.UTC)
+        time.replace(tzinfo=dt.UTC)
         if time.utcoffset() is None
-        else time.astimezone(datetime.UTC)
+        else time.astimezone(dt.UTC)
     )
 
 
 def visible_observations(
     observations: collections.abc.Sequence[AreaObservation],
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
 ) -> tuple[AreaObservation, ...]:
     """Select finite past measurements and retain the last same-time correction.
 
@@ -75,7 +75,7 @@ def visible_observations(
         Usable nonnegative observations in chronological UTC order.
     """
     reference_time = utc_time(reference_time)
-    by_time: dict[datetime.datetime, AreaObservation] = {}
+    by_time: dict[dt.datetime, AreaObservation] = {}
     for observation in observations:
         time = utc_time(observation.time)
         area = observation.area.to("acres")
@@ -90,8 +90,8 @@ def visible_observations(
 
 def growth_window(
     observations: collections.abc.Sequence[AreaObservation],
-    reference_time: datetime.datetime,
-    window: datetime.timedelta,
+    reference_time: dt.datetime,
+    window: dt.timedelta,
 ) -> GrowthWindow:
     """Measure peak excess over the latest observation at the window's start.
 
@@ -122,7 +122,7 @@ def growth_window(
 
 def stream_active(
     observations: collections.abc.Sequence[AreaObservation],
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
 ) -> bool:
     """Keep initial streams or streams meeting either cumulative threshold Active.
 
@@ -159,7 +159,7 @@ def active_status(
     source_status: peri_scribe.models.FireStatus,
     reported: collections.abc.Sequence[AreaObservation],
     mapped: collections.abc.Sequence[AreaObservation],
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
 ) -> peri_scribe.models.FireStatus:
     """Refine agency Active without requiring recent updates to establish Holding.
 

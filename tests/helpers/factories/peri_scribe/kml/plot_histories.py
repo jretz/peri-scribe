@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import shapely.geometry
@@ -17,7 +17,7 @@ if typing.TYPE_CHECKING:
 def perimeter_frame_from_observations(
     observations: list[
         tuple[
-            datetime.datetime | None,
+            dt.datetime | None,
             shapely.Geometry,
             float | None,
             float | None,
@@ -54,7 +54,7 @@ def perimeter_frame_from_observations(
 
 def point_frame_from_observations(
     observations: list[
-        tuple[datetime.datetime | None, float | None, float | None, float | None]
+        tuple[dt.datetime | None, float | None, float | None, float | None]
     ],
 ) -> geopandas.GeoDataFrame:
     """Build a point history frame.

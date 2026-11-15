@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import peri_scribe.models
 import peri_scribe.presentation.descriptions
@@ -26,7 +26,7 @@ def make_entry(
     description: peri_scribe.presentation.descriptions.FireDescription | None = None,
     area: float | None = None,
     percent_contained: float | None = None,
-    discovery_time: datetime.datetime | None = None,
+    discovery_time: dt.datetime | None = None,
     score: int | None = None,
     growth: float | None = None,
     growth_percent: float | None = None,

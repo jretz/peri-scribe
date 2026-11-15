@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 import unittest.mock
@@ -29,7 +29,7 @@ from measurement_units import units
 
 def test_first_captures_propagates_the_earliest_date_through_an_alias_bridge() -> None:
     early = tests.helpers.factories.peri_scribe.publication.NOW
-    later = early + datetime.timedelta(days=1)
+    later = early + dt.timedelta(days=1)
     measurements = [
         tests.helpers.factories.peri_scribe.publication.mapping(
             100,
@@ -255,15 +255,15 @@ def test_timer_fires_on_saved_updates_even_without_new_downloads(seconds: int) -
         tests.helpers.factories.peri_scribe.publication.publication(baseline),
         tests.helpers.factories.peri_scribe.publication.THRESHOLD,
         tests.helpers.factories.peri_scribe.publication.NOW
-        + datetime.timedelta(seconds=seconds),
+        + dt.timedelta(seconds=seconds),
     )
     assert decision.proceed is (
-        datetime.timedelta(seconds=seconds)
+        dt.timedelta(seconds=seconds)
         >= tests.helpers.factories.peri_scribe.publication.THRESHOLD.interval
     )
     assert decision.reason == (
         peri_scribe.publication.Reason.TIMER
-        if datetime.timedelta(seconds=seconds)
+        if dt.timedelta(seconds=seconds)
         >= tests.helpers.factories.peri_scribe.publication.THRESHOLD.interval
         else peri_scribe.publication.Reason.BELOW_THRESHOLD
     )
@@ -275,8 +275,7 @@ def test_unchanged_inputs_stay_skipped_after_timer_expires() -> None:
         tests.helpers.factories.peri_scribe.publication.collection(baseline),
         tests.helpers.factories.peri_scribe.publication.publication(baseline),
         tests.helpers.factories.peri_scribe.publication.THRESHOLD,
-        tests.helpers.factories.peri_scribe.publication.NOW
-        + datetime.timedelta(hours=6),
+        tests.helpers.factories.peri_scribe.publication.NOW + dt.timedelta(hours=6),
     )
     assert decision.reason == peri_scribe.publication.Reason.NO_CHANGES
     assert not decision.proceed
@@ -521,7 +520,7 @@ def test_attribute_republication_keeps_first_capture_and_unknown_ids_do_not_merg
     first = tests.helpers.factories.peri_scribe.publication.mapping(
         100,
         captured_at=tests.helpers.factories.peri_scribe.publication.NOW
-        - datetime.timedelta(hours=1),
+        - dt.timedelta(hours=1),
     )
     second = tests.helpers.factories.peri_scribe.publication.mapping(
         100,
@@ -928,7 +927,7 @@ def test_published_fires_keeps_excluded_anonymous_namesakes_separate(
     factory = tests.helpers.factories.peri_scribe.component_identity
     read = factory.sources(tmp_path)
     index, full, _empty = factory.histories(read, tmp_path)
-    time = datetime.datetime(2026, 9, 25, tzinfo=datetime.UTC)
+    time = dt.datetime(2026, 9, 25, tzinfo=dt.UTC)
     collection = peri_scribe.publication.Collection(
         mappings={
             str(read.paths[0].relative_to(tmp_path)): tuple(

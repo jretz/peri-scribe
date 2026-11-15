@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import pathlib
 import re
@@ -29,13 +29,13 @@ OBJECT_ID_COLUMN_NAME = "OBJECTID"
 
 # The earliest representable aware UTC datetime, used as an ordering floor when a fire
 # observation has no timestamp.
-EARLIEST_DATETIME = datetime.datetime.min.replace(tzinfo=datetime.UTC)
+EARLIEST_DATETIME = dt.datetime.min.replace(tzinfo=dt.UTC)
 
 
 def times_are_contemporaneous(
-    left: datetime.datetime | None,
-    right: datetime.datetime | None,
-    tolerance: datetime.timedelta,
+    left: dt.datetime | None,
+    right: dt.datetime | None,
+    tolerance: dt.timedelta,
 ) -> bool:
     """Return whether two observation times are close enough to compare.
 
@@ -56,8 +56,8 @@ def times_are_contemporaneous(
         return False
     # Observation age is elapsed time, including when local clocks change.
     if left.utcoffset() is not None and right.utcoffset() is not None:
-        left = left.astimezone(datetime.UTC)
-        right = right.astimezone(datetime.UTC)
+        left = left.astimezone(dt.UTC)
+        right = right.astimezone(dt.UTC)
     return abs(left - right) <= tolerance
 
 
@@ -225,7 +225,7 @@ class FireRecord:
     identifiers: frozenset[str] = dataclasses.field(default_factory=frozenset)
     names: frozenset[str] = dataclasses.field(default_factory=frozenset)
     geometry: shapely.Geometry | None = None
-    observed_at: datetime.datetime | None = None
+    observed_at: dt.datetime | None = None
     mission: str | None = None
     point_of_origin_state: str | None = None
     point_of_origin_fips: str | None = None
@@ -284,7 +284,7 @@ class ComplexMembership:
     fire_identifier: str
     complex_identifier: str | None
     complex_name: str | None
-    observation_time: datetime.datetime | None = None
+    observation_time: dt.datetime | None = None
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)

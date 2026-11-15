@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import peri_scribe.perimeters.classification_data
@@ -30,7 +30,7 @@ def observation(
     source: peri_scribe.perimeters.classification_data.FireSourceKind,
     geometry: shapely.geometry.base.BaseGeometry | None,
     *,
-    observed_at: datetime.datetime | None = None,
+    observed_at: dt.datetime | None = None,
     serial_number: int = 0,
     identifiers: frozenset[str] = frozenset(),
     mission: str | None = None,

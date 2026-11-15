@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import collections
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import json
 import pathlib
@@ -218,7 +218,7 @@ def frame(scenario: Scenario) -> geopandas.GeoDataFrame:
             "source_subsource": ["FIRIS"] * len(rows),
             "observation_time": [
                 tests.formal.helpers.publication_baseline.ORIGIN
-                + datetime.timedelta(hours=position)
+                + dt.timedelta(hours=position)
                 for position in range(len(rows))
             ],
             "area_acres": [None] * len(rows),

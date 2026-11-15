@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 
 
@@ -25,7 +25,7 @@ class SeriesColor(enum.StrEnum):
 class SeriesPoint:
     """One numeric observation with the style of its incoming line segment."""
 
-    observation_time: datetime.datetime
+    observation_time: dt.datetime
     value: float
     style: StrokeStyle = StrokeStyle.SOLID
 

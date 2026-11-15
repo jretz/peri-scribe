@@ -1,12 +1,12 @@
 """Construct independent acreage timelines for activity-policy tests."""
 
-import datetime
+import datetime as dt
 
 import peri_scribe.fires.activity
 from measurement_units import units
 
 
-REFERENCE_TIME = datetime.datetime(2026, 10, 22, 12, tzinfo=datetime.UTC)
+REFERENCE_TIME = dt.datetime(2026, 10, 22, 12, tzinfo=dt.UTC)
 
 
 def observations(
@@ -22,7 +22,7 @@ def observations(
     """
     return tuple(
         peri_scribe.fires.activity.AreaObservation(
-            time=REFERENCE_TIME + datetime.timedelta(days=day),
+            time=REFERENCE_TIME + dt.timedelta(days=day),
             area=acres * units.acres,
         )
         for day, acres in samples

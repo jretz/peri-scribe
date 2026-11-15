@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import collections
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import itertools
 import json
@@ -452,7 +452,7 @@ def check_scores(
     entries = peri_scribe.report.gathering.report_entries(
         summaries,
         *score_maps,
-        datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC),
+        dt.datetime(2026, 9, 26, tzinfo=dt.UTC),
     )
     assert len(peri_scribe.report.gathering.report_details(entries, entries)) == len(
         summaries,
@@ -477,7 +477,7 @@ def publication_catalogues() -> tuple[Read, ...]:
             record=dataclasses.replace(
                 row.record,
                 identifiers=frozenset({f"2026-CA-00000{index}"}),
-                observed_at=row.record.observed_at + datetime.timedelta(hours=index)
+                observed_at=row.record.observed_at + dt.timedelta(hours=index)
                 if row.record.observed_at is not None
                 else None,
             ),

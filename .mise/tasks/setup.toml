@@ -1,6 +1,6 @@
 [install-tools]
-description = "Install all tools managed by mise"
-run = "mise install"
+description = "Install tools from the committed mise lockfile"
+run = "mise install --locked"
 
 [upgrade-dependencies]
 description = "Upgrade tools managed by mise and packages managed by uv and npm"
@@ -71,6 +71,7 @@ PY
 
 [gitignore]
 description = "Regenerate .gitignore from gitnr templates"
+depends = ["install-tools"]
 run = [
     "gitnr create tt:Python tt:linux tt:macOS tt:VisualStudioCode > .gitignore",
     "echo '.codewhale/' >> .gitignore",

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 import typing
@@ -22,14 +22,14 @@ if typing.TYPE_CHECKING:
     ("previous", "current", "interval_hours", "due"),
     [
         (
-            datetime.datetime(
+            dt.datetime(
                 2026,
                 3,
                 8,
                 1,
                 tzinfo=zoneinfo.ZoneInfo("America/Los_Angeles"),
             ),
-            datetime.datetime(
+            dt.datetime(
                 2026,
                 3,
                 8,
@@ -40,14 +40,14 @@ if typing.TYPE_CHECKING:
             False,
         ),
         (
-            datetime.datetime(
+            dt.datetime(
                 2026,
                 11,
                 1,
                 1,
                 tzinfo=zoneinfo.ZoneInfo("America/Los_Angeles"),
             ),
-            datetime.datetime(
+            dt.datetime(
                 2026,
                 11,
                 1,
@@ -61,15 +61,15 @@ if typing.TYPE_CHECKING:
     ],
 )
 def test_full_fetch_is_due_accounts_for_skipped_and_repeated_hours(
-    previous: datetime.datetime,
-    current: datetime.datetime,
+    previous: dt.datetime,
+    current: dt.datetime,
     interval_hours: int,
     *,
     due: bool,
 ) -> None:
     assert (
         peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-            interval=datetime.timedelta(hours=interval_hours),
+            interval=dt.timedelta(hours=interval_hours),
             current_time=current,
             last_full_fetch=previous,
         )
@@ -79,9 +79,9 @@ def test_full_fetch_is_due_accounts_for_skipped_and_repeated_hours(
 
 def test_full_fetch_is_due_compares_naive_timestamps_without_a_local_timezone() -> None:
     assert peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-        interval=datetime.timedelta(hours=2),
-        current_time=datetime.datetime(2026, 3, 8, 3),
-        last_full_fetch=datetime.datetime(2026, 3, 8, 1),
+        interval=dt.timedelta(hours=2),
+        current_time=dt.datetime(2026, 3, 8, 3),
+        last_full_fetch=dt.datetime(2026, 3, 8, 1),
     )
 
 
@@ -90,11 +90,11 @@ def test_full_fetch_is_due_rejects_mixed_naive_and_aware_timestamps(
     *,
     current_is_aware: bool,
 ) -> None:
-    naive = datetime.datetime(2026, 3, 8, 1)
-    aware = naive.replace(tzinfo=datetime.UTC)
+    naive = dt.datetime(2026, 3, 8, 1)
+    aware = naive.replace(tzinfo=dt.UTC)
     with pytest.raises(TypeError, match="offset-naive and offset-aware"):
         peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-            interval=datetime.timedelta(hours=1),
+            interval=dt.timedelta(hours=1),
             current_time=aware if current_is_aware else naive,
             last_full_fetch=naive if current_is_aware else aware,
         )
@@ -102,7 +102,7 @@ def test_full_fetch_is_due_rejects_mixed_naive_and_aware_timestamps(
 
 def test_full_fetch_is_due_with_zero_interval() -> None:
     assert peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-        interval=datetime.timedelta(0),
+        interval=dt.timedelta(0),
         current_time=tests.helpers.factories.peri_scribe.sources.full_fetch_state.SAMPLE_TIMESTAMP,
         last_full_fetch=tests.helpers.factories.peri_scribe.sources.full_fetch_state.SAMPLE_TIMESTAMP,
     )
@@ -110,7 +110,7 @@ def test_full_fetch_is_due_with_zero_interval() -> None:
 
 def test_full_fetch_is_due_without_a_recorded_full_fetch() -> None:
     assert peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-        interval=datetime.timedelta(hours=12),
+        interval=dt.timedelta(hours=12),
         current_time=tests.helpers.factories.peri_scribe.sources.full_fetch_state.SAMPLE_TIMESTAMP,
         last_full_fetch=None,
     )
@@ -118,19 +118,19 @@ def test_full_fetch_is_due_without_a_recorded_full_fetch() -> None:
 
 def test_full_fetch_is_due_when_interval_elapsed() -> None:
     assert peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-        interval=datetime.timedelta(hours=12),
+        interval=dt.timedelta(hours=12),
         current_time=tests.helpers.factories.peri_scribe.sources.full_fetch_state.SAMPLE_TIMESTAMP,
         last_full_fetch=tests.helpers.factories.peri_scribe.sources.full_fetch_state.SAMPLE_TIMESTAMP
-        - datetime.timedelta(hours=12),
+        - dt.timedelta(hours=12),
     )
 
 
 def test_full_fetch_is_not_due_when_interval_not_elapsed() -> None:
     assert not peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-        interval=datetime.timedelta(hours=12),
+        interval=dt.timedelta(hours=12),
         current_time=tests.helpers.factories.peri_scribe.sources.full_fetch_state.SAMPLE_TIMESTAMP,
         last_full_fetch=tests.helpers.factories.peri_scribe.sources.full_fetch_state.SAMPLE_TIMESTAMP
-        - datetime.timedelta(hours=11),
+        - dt.timedelta(hours=11),
     )
 
 
@@ -168,13 +168,13 @@ def test_write_state_converts_other_timezones_to_utc(tmp_path: pathlib.Path) -> 
     path = tmp_path / "fetch_state.json"
     peri_scribe.sources.full_fetch_state.write_state(
         path,
-        last_full_fetch=datetime.datetime(
+        last_full_fetch=dt.datetime(
             2026,
             9,
             6,
             20,
             42,
-            tzinfo=datetime.timezone(datetime.timedelta(hours=2)),
+            tzinfo=dt.timezone(dt.timedelta(hours=2)),
         ),
     )
     content = json.loads(path.read_text(encoding="utf-8"))
@@ -185,7 +185,7 @@ def test_write_state_rejects_naive_timestamp(tmp_path: pathlib.Path) -> None:
     with pytest.raises(ValueError, match="timezone-aware"):
         peri_scribe.sources.full_fetch_state.write_state(
             tmp_path / "fetch_state.json",
-            last_full_fetch=datetime.datetime(2026, 9, 6, 18, 42),
+            last_full_fetch=dt.datetime(2026, 9, 6, 18, 42),
         )
 
 

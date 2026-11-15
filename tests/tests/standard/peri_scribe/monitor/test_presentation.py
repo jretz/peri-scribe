@@ -1,6 +1,6 @@
 """Terminal formatting keeps timestamps, severity, and structured fields readable."""
 
-import datetime
+import datetime as dt
 import json
 
 import pytest
@@ -84,7 +84,7 @@ def test_report_heading_waits_for_first_report() -> None:
 
 def test_report_heading_uses_file_time_and_timezone() -> None:
     report = peri_scribe.monitor.storage.Report(
-        modified=datetime.datetime(2026, 9, 16, 12, 34, 56, tzinfo=datetime.UTC),
+        modified=dt.datetime(2026, 9, 16, 12, 34, 56, tzinfo=dt.UTC),
     )
     assert peri_scribe.monitor.presentation.report_heading(report) == (
         "Report written 2026-09-16 12:34:56 UTC (UTC+0000)"
@@ -97,5 +97,5 @@ def test_activity_handles_clock_skew() -> None:
     )
     assert peri_scribe.monitor.presentation.activity(
         run,
-        datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC),
+        dt.datetime(2020, 1, 1, tzinfo=dt.UTC),
     ).endswith("last event 0s ago")

@@ -1,5 +1,5 @@
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import pathlib
 
@@ -98,7 +98,7 @@ def test_browser_controls_preserve_rows_counts_and_current_record_mapping() -> N
                     index % len(tests.formal.helpers.update_viewer.NAMES)
                 ],
                 "timestamp": tests.formal.helpers.update_viewer.NOW
-                - datetime.timedelta(minutes=age),
+                - dt.timedelta(minutes=age),
                 "log_identity": ("local", str(index % 2)),
             },
         )
@@ -146,7 +146,7 @@ def test_browser_timer_crosses_exact_millisecond_bucket_edges() -> None:
         base.model_copy(
             update={
                 "timestamp": tests.formal.helpers.update_viewer.NOW
-                - datetime.timedelta(milliseconds=age + offset),
+                - dt.timedelta(milliseconds=age + offset),
                 "name": tests.formal.helpers.update_viewer.NAMES[
                     index % len(tests.formal.helpers.update_viewer.NAMES)
                 ],

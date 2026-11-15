@@ -1,6 +1,6 @@
 """Dated complex declarations carried by real parsed source rows."""
 
-import datetime
+import datetime as dt
 import pathlib
 
 import peri_scribe.fires.sources
@@ -37,14 +37,14 @@ def history(
         )
         paths.append(pathlib.Path("000000,lastEdit=0.gpkg"))
     for serial, (child, parent, day) in enumerate(declarations, 1):
-        time = datetime.datetime(2026, 1, day, tzinfo=datetime.UTC)
+        time = dt.datetime(2026, 1, day, tzinfo=dt.UTC)
         rows.append(
             peri_scribe.geo.package.FireRowRecord(
                 record=peri_scribe.models.FireRecord(
                     name=f"Fire {child}",
                     status=peri_scribe.models.FireStatus.ACTIVE,
                     identifiers=frozenset({f"fire-{child}"}),
-                    observed_at=datetime.datetime(2026, 2, 1, tzinfo=datetime.UTC),
+                    observed_at=dt.datetime(2026, 2, 1, tzinfo=dt.UTC),
                 ),
                 object_id=child,
                 source_name="WFIGS_Interagency_Perimeters_Current_0",

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import pytest
 import shapely.geometry
@@ -97,8 +97,8 @@ def test_fire_geometries_attaches_plot_images() -> None:
             ("id-bug", "Bug", tests.helpers.factories.geometry.square(2.0)),
         ],
         observation_times=[
-            datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC),
-            datetime.datetime(2026, 8, 6, 20, 0, tzinfo=datetime.UTC),
+            dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC),
+            dt.datetime(2026, 8, 6, 20, 0, tzinfo=dt.UTC),
         ],
     )
     fires = peri_scribe.kml.fire_data.fire_geometries(
@@ -138,8 +138,8 @@ def test_fire_geometries_matches_identifier_less_fire_by_name() -> None:
             ("id-bug", "Bug", tests.helpers.factories.geometry.square(2.0)),
         ],
         observation_times=[
-            datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC),
-            datetime.datetime(2026, 8, 6, 20, 0, tzinfo=datetime.UTC),
+            dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC),
+            dt.datetime(2026, 8, 6, 20, 0, tzinfo=dt.UTC),
         ],
         area_acres=[first_area.m_as("acres"), second_area.m_as("acres")],
     )
@@ -247,8 +247,8 @@ def test_ring_added_areas_measure_zero_for_ground_already_claimed() -> None:
 
 
 def test_interior_ring_colors_draws_only_dated_rings() -> None:
-    first_time = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 1, 2, tzinfo=dt.UTC)
     first_ring = tests.helpers.factories.peri_scribe.presentation.fire_data.dated_ring(
         1.0,
         first_time,
@@ -282,8 +282,8 @@ def test_interior_ring_colors_draws_only_dated_rings() -> None:
 def test_interior_ring_colors_falls_back_to_latest_perimeter_without_dated_rings() -> (
     None
 ):
-    first_time = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 1, 2, tzinfo=dt.UTC)
     first_geometry = tests.helpers.factories.geometry.square(1.0)
     latest_geometry = tests.helpers.factories.geometry.square(2.0)
     undated_ring = peri_scribe.perimeters.progression.Ring(
@@ -318,8 +318,8 @@ def test_interior_ring_colors_returns_nothing_without_rings_or_perimeters() -> N
 def test_precompute_interior_added_areas_warms_drawn_ring_sequences(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    first_time = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 1, 2, tzinfo=dt.UTC)
     first_ring = tests.helpers.factories.peri_scribe.presentation.fire_data.dated_ring(
         1.0,
         first_time,
@@ -359,7 +359,7 @@ def test_precompute_interior_added_areas_warms_drawn_ring_sequences(
 def test_precompute_interior_added_areas_warms_latest_perimeter_fallback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    observation_time = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
     entry = tests.helpers.factories.peri_scribe.kml.parsing.fire_index_entry(
         "Bug",
         "active",

@@ -1,7 +1,7 @@
 """Compare ranked identities and time windows with the executable Lean reference."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 import pathlib
@@ -33,7 +33,7 @@ NAME_SCORE_INDEX = 6
 UNLIMITED = 50
 MISSING = -99999999
 
-ORIGIN = datetime.datetime(2026, 8, 20, tzinfo=datetime.UTC)
+ORIGIN = dt.datetime(2026, 8, 20, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -248,7 +248,7 @@ def check_growth() -> None:
             perimeters=tuple(
                 peri_scribe.presentation.perimeters.Perimeter(
                     geometry=shapely.box(0, 0, 1, 1),
-                    observation_time=ORIGIN + datetime.timedelta(seconds=time),
+                    observation_time=ORIGIN + dt.timedelta(seconds=time),
                     area=area * units.acres,
                 )
                 for time, area in rows
@@ -287,8 +287,8 @@ def check_windows() -> None:
         )[0]
         for observed, accepted in zip(times, expected, strict=True):
             description = peri_scribe.presentation.descriptions.FireDescription(
-                discovery_time=ORIGIN + datetime.timedelta(seconds=observed),
-                observation_time=ORIGIN + datetime.timedelta(seconds=observed),
+                discovery_time=ORIGIN + dt.timedelta(seconds=observed),
+                observation_time=ORIGIN + dt.timedelta(seconds=observed),
                 total_personnel=0,
             )
             fire = tests.helpers.factories.peri_scribe.presentation.views.active_fire(

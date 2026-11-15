@@ -1,7 +1,7 @@
 """Only new mapped observations from completed KMZs produce fire updates."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 import zoneinfo
@@ -57,7 +57,7 @@ def test_write_updates_preserves_acreage_history_after_identifier_enrichment(
     identifier = "286b7f1d-8945-4a5d-9d81-5235c18af1fe"
     original = dataclasses.replace(fire, identifiers=frozenset({identifier}))
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    now = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     with time_machine.travel(now, tick=False):
         peri_scribe.fire_updates.write_updates(
             tmp_path,
@@ -79,7 +79,7 @@ def test_write_updates_preserves_acreage_history_after_identifier_enrichment(
             ),
         ),
     )
-    later = now + datetime.timedelta(minutes=5)
+    later = now + dt.timedelta(minutes=5)
     with time_machine.travel(later, tick=False):
         peri_scribe.fire_updates.write_updates(
             tmp_path,
@@ -146,7 +146,7 @@ def test_write_updates_does_not_repeat_unchanged_perimeters(
 ) -> None:
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    when = datetime.datetime(
+    when = dt.datetime(
         2026,
         9,
         22,
@@ -191,7 +191,7 @@ def test_prepare_updates_retains_changes_until_successful_completion(
         observation_time=(
             previous.observation_time
             if changed_shape
-            else datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC)
+            else dt.datetime(2026, 1, 2, tzinfo=dt.UTC)
         ),
     )
     changed = dataclasses.replace(fire, perimeters=(*fire.perimeters, perimeter))
@@ -212,7 +212,7 @@ def test_prepare_updates_retains_changes_until_successful_completion(
 
 
 # The first perimeter must be outside the 48-hour fast-growth window.
-@time_machine.travel(datetime.datetime(2026, 1, 4, tzinfo=datetime.UTC), tick=False)
+@time_machine.travel(dt.datetime(2026, 1, 4, tzinfo=dt.UTC), tick=False)
 def test_prepare_updates_tracks_uninteresting_fires_without_logging_them(
     tmp_path: pathlib.Path,
 ) -> None:
@@ -345,7 +345,7 @@ def test_perimeter_signature_ignores_ring_orientation_and_timezone() -> None:
     equivalent = dataclasses.replace(
         original,
         geometry=shapely.reverse(original.geometry),
-        observation_time=datetime.datetime.fromisoformat("2025-12-31T16:00:00-08:00"),
+        observation_time=dt.datetime.fromisoformat("2025-12-31T16:00:00-08:00"),
     )
     assert peri_scribe.fire_updates.perimeter_signature(original) == (
         peri_scribe.fire_updates.perimeter_signature(equivalent)
@@ -370,7 +370,7 @@ def test_prepare_updates_preserves_namesake_components_through_commit_and_retry(
         for fire in factory.summaries(factory.sources(tmp_path), tmp_path)
     ]
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     prepared = peri_scribe.fire_updates.prepare_updates(tmp_path, fires, scores)
     assert len(prepared.records) == len(fires)
     assert len(prepared.state.perimeters) == len(fires)

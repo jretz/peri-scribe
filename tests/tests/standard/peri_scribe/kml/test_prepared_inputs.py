@@ -348,7 +348,6 @@ def test_read_attribute_rows_preserves_feature_id_gaps_batches_and_quoted_tables
 
 def test_read_projected_layer_keeps_schema_and_exact_latest_attributes(
     tmp_path: pathlib.Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fixture = tests.helpers.factories.peri_scribe.kml.prepared_inputs.geography(
         tmp_path,
@@ -358,13 +357,16 @@ def test_read_projected_layer_keeps_schema_and_exact_latest_attributes(
         fixture.index,
         fixture.histories,
     )
-    with monkeypatch.context() as options:
-        options.setattr(geopandas.options, "io_engine", "fiona")
+    previous_engine = geopandas.options.io_engine
+    geopandas.options.io_engine = "fiona"
+    try:
         actual = peri_scribe.kml.prepared_inputs.read_projected_layer(
             path,
             "perimeter_history",
             selected,
         )
+    finally:
+        geopandas.options.io_engine = previous_engine
     expected = geopandas.read_file(path, layer="perimeter_history")
     expected.loc[[0, 1], "source_attributes"] = None
     geopandas.testing.assert_geodataframe_equal(actual, expected)

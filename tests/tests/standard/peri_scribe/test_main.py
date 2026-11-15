@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import importlib.metadata
 import itertools
 import json
 import pathlib
+import types
 import typing
 import unittest.mock
 
@@ -138,7 +139,11 @@ def test_cli_logs_command_boundaries_and_elapsed_seconds(
 ) -> None:
     validate_sources_stubs(())
     ticks = iter((100.0, 223.45))
-    monkeypatch.setattr(peri_scribe.logging.time, "perf_counter", lambda: next(ticks))
+    monkeypatch.setattr(
+        peri_scribe.logging,
+        "time",
+        types.SimpleNamespace(perf_counter=lambda: next(ticks)),
+    )
 
     result = runner.invoke(peri_scribe.main.cli, arguments)
 
@@ -251,7 +256,7 @@ def test_distribution_version_raises_without_a_package_name(
 @pytest.mark.parametrize("command", ["run", "validate-sources"])
 @pytest.mark.parametrize("explicit_directory", [False, True])
 @time_machine.travel(
-    datetime.datetime(2026, 9, 15, 12, tzinfo=datetime.UTC),
+    dt.datetime(2026, 9, 15, 12, tzinfo=dt.UTC),
     tick=False,
 )
 def test_cli_logs_year_commands_to_their_resolved_directory(
@@ -466,7 +471,7 @@ def test_timer_builds_saved_updates_on_unchanged_fetch_and_advances_checkpoint(
             changed=False,
         ),
     )
-    completed = tests.helpers.peri_scribe.main_publication.NOW + datetime.timedelta(
+    completed = tests.helpers.peri_scribe.main_publication.NOW + dt.timedelta(
         minutes=5,
     )
     with time_machine.travel(completed, tick=False):
@@ -778,7 +783,11 @@ def test_run_logs_each_executed_phase_inside_command_boundaries(
         lambda _year_directory: None,
     )
     ticks = itertools.count()
-    monkeypatch.setattr(peri_scribe.logging.time, "perf_counter", lambda: next(ticks))
+    monkeypatch.setattr(
+        peri_scribe.logging,
+        "time",
+        types.SimpleNamespace(perf_counter=lambda: next(ticks)),
+    )
 
     result = runner.invoke(peri_scribe.main.cli, ["run"])
 
@@ -842,7 +851,11 @@ def test_run_logs_elapsed_time_when_a_phase_fails(
         tests.helpers.doubles.errors.raising_stub(error),
     )
     ticks = iter((0.0, 10.0, 133.45, 200.0))
-    monkeypatch.setattr(peri_scribe.logging.time, "perf_counter", lambda: next(ticks))
+    monkeypatch.setattr(
+        peri_scribe.logging,
+        "time",
+        types.SimpleNamespace(perf_counter=lambda: next(ticks)),
+    )
 
     result = runner.invoke(peri_scribe.main.cli, ["run", "--from", "score"])
 
@@ -1034,7 +1047,7 @@ def test_run_full_fetch_interval_zero_hours_fetches_in_full_and_records_state(
     assert stubs.write_state_calls == [
         (
             year_directory / "sources" / "fetch_state.json",
-            datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+            dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         ),
     ]
     assert stubs.ensure_boundary_calls == [year_directory]
@@ -1083,7 +1096,7 @@ def test_run_full_fetch_interval_fetches_in_full_without_stored_state(
     assert stubs.write_state_calls == [
         (
             year_directory / "sources" / "fetch_state.json",
-            datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+            dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         ),
     ]
 
@@ -1097,8 +1110,7 @@ def test_run_full_fetch_interval_skips_full_fetch_when_interval_not_elapsed(
         changed=False,
         stored_state=peri_scribe.sources.full_fetch_state.FullFetchState(
             last_full_fetch=(
-                datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
-                - datetime.timedelta(hours=2)
+                dt.datetime(2026, 1, 1, tzinfo=dt.UTC) - dt.timedelta(hours=2)
             ),
         ),
     )
@@ -1126,8 +1138,7 @@ def test_run_full_fetch_interval_fetches_in_full_when_interval_elapsed(
         changed=False,
         stored_state=peri_scribe.sources.full_fetch_state.FullFetchState(
             last_full_fetch=(
-                datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
-                - datetime.timedelta(hours=13)
+                dt.datetime(2026, 1, 1, tzinfo=dt.UTC) - dt.timedelta(hours=13)
             ),
         ),
     )
@@ -1151,7 +1162,7 @@ def test_run_full_fetch_interval_fetches_in_full_when_interval_elapsed(
     assert stubs.write_state_calls == [
         (
             year_directory / "sources" / "fetch_state.json",
-            datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+            dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         ),
     ]
 
@@ -1165,8 +1176,7 @@ def test_run_full_fetch_interval_accepts_days(
         changed=False,
         stored_state=peri_scribe.sources.full_fetch_state.FullFetchState(
             last_full_fetch=(
-                datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
-                - datetime.timedelta(hours=12)
+                dt.datetime(2026, 1, 1, tzinfo=dt.UTC) - dt.timedelta(hours=12)
             ),
         ),
     )
@@ -1259,7 +1269,7 @@ def test_run_retries_failed_full_rebuild_without_another_full_fetch(
         peri_scribe.sources.full_fetch_state,
         "read_state",
         lambda _path: peri_scribe.sources.full_fetch_state.FullFetchState(
-            last_full_fetch=datetime.datetime.now(datetime.UTC),
+            last_full_fetch=dt.datetime.now(dt.UTC),
         ),
     )
     retry = runner.invoke(peri_scribe.main.cli, ["run", "--full-fetch-interval", "6h"])

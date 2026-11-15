@@ -3,7 +3,7 @@
 import collections
 import compression.zstd
 import dataclasses
-import datetime
+import datetime as dt
 import importlib
 import json
 import pathlib
@@ -16,7 +16,7 @@ import peri_scribe.publication
 import peri_scribe.updates
 
 
-EPOCH = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 LOG_NAME = "2026-01-fire-updates.jsonl"
 PREVIEWS = (
     "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==",
@@ -174,9 +174,7 @@ def entries(counts: tuple[int, ...], times: tuple[int, ...]) -> str:
         json.dumps({
             **record,
             "batch_id": f"batch-{batch}",
-            "timestamp": (
-                EPOCH + datetime.timedelta(seconds=times[batch - 1])
-            ).isoformat(),
+            "timestamp": (EPOCH + dt.timedelta(seconds=times[batch - 1])).isoformat(),
         })
         + "\n"
         for batch, count in enumerate(counts, 1)
@@ -215,7 +213,7 @@ def seed(directory: pathlib.Path, outcome: Recovery) -> None:
             if outcome.has_records[before.journal - 1]
             else (),
             state=checkpoint(before.journal),
-            timestamp=EPOCH + datetime.timedelta(seconds=before.journal_time),
+            timestamp=EPOCH + dt.timedelta(seconds=before.journal_time),
             batch_id=f"batch-{before.journal}",
         ),
     )
@@ -254,7 +252,7 @@ def replay(outcome: Recovery, directory: pathlib.Path) -> None:
         directory: A separate filesystem location for this replay.
     """
     seed(directory, outcome)
-    now = EPOCH + datetime.timedelta(days=60 if outcome.old_month else 0, seconds=10)
+    now = EPOCH + dt.timedelta(days=60 if outcome.old_month else 0, seconds=10)
     with time_machine.travel(now, tick=False):
         for _ in range(2):
             peri_scribe.fire_updates.recover_updates(directory)
@@ -275,7 +273,7 @@ def replay(outcome: Recovery, directory: pathlib.Path) -> None:
 
 def viewer_records(
     expected: Durable,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> tuple[peri_scribe.updates.Update, ...]:
     """Specify per-fire viewer payloads from TLC's acknowledged log generations.
 
@@ -292,8 +290,8 @@ def viewer_records(
     )
     result = []
     for batch, count in enumerate(counts, 1):
-        timestamp = EPOCH + datetime.timedelta(seconds=expected.logged_times[batch - 1])
-        if not count or not now - datetime.timedelta(hours=48) < timestamp <= now:
+        timestamp = EPOCH + dt.timedelta(seconds=expected.logged_times[batch - 1])
+        if not count or not now - dt.timedelta(hours=48) < timestamp <= now:
             continue
         for number, record in enumerate(records(batch)):
             entry = peri_scribe.updates.LogEntry.model_validate({

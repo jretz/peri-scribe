@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis.strategies
 
@@ -48,9 +48,9 @@ def snapshot_contents() -> hypothesis.strategies.SearchStrategy[
         observed_at=hypothesis.strategies.one_of(
             hypothesis.strategies.none(),
             hypothesis.strategies.datetimes(
-                min_value=datetime.datetime(2000, 1, 1),
-                max_value=datetime.datetime(2100, 1, 1),
-                timezones=hypothesis.strategies.just(datetime.UTC),
+                min_value=dt.datetime(2000, 1, 1),
+                max_value=dt.datetime(2100, 1, 1),
+                timezones=hypothesis.strategies.just(dt.UTC),
             ),
         ),
         mission=optional_text,
@@ -75,9 +75,9 @@ def snapshot_contents() -> hypothesis.strategies.SearchStrategy[
         observation_time=hypothesis.strategies.one_of(
             hypothesis.strategies.none(),
             hypothesis.strategies.datetimes(
-                min_value=datetime.datetime(2000, 1, 1),
-                max_value=datetime.datetime(2100, 1, 1),
-                timezones=hypothesis.strategies.just(datetime.UTC),
+                min_value=dt.datetime(2000, 1, 1),
+                max_value=dt.datetime(2100, 1, 1),
+                timezones=hypothesis.strategies.just(dt.UTC),
             ),
         ),
     )

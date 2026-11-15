@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -237,7 +237,7 @@ def test_stored_status_literals_selects_active_values() -> None:
 
 
 def test_where_clause_for_formats_cutoff() -> None:
-    cutoff = datetime.datetime(
+    cutoff = dt.datetime(
         2026,
         1,
         1,
@@ -257,7 +257,7 @@ def test_where_clause_for_formats_cutoff() -> None:
 
 
 def test_where_clause_for_combines_multiple_change_columns() -> None:
-    cutoff = datetime.datetime(
+    cutoff = dt.datetime(
         2026,
         1,
         1,

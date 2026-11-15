@@ -9,7 +9,7 @@ Algorithm reasoning and contracts:
 
 import compression.zstd
 import contextlib
-import datetime
+import datetime as dt
 import fcntl
 import os
 import pathlib
@@ -23,7 +23,7 @@ JSON_TOKENS = re.compile(rb'"(?:[^"\\]|\\.)*"|[{}\[\]]')
 MONTHLY_LOG_NAME = re.compile(r".{4}-.{2}\.jsonl(?:\.zst)?", re.DOTALL)
 
 
-def timestamp(value: object) -> datetime.datetime | None:
+def timestamp(value: object) -> dt.datetime | None:
     """Normalize timestamps so mixed timezone records can share a run timeline.
 
     Args:
@@ -33,13 +33,13 @@ def timestamp(value: object) -> datetime.datetime | None:
         An aware timestamp, or None when no reliable timestamp is available.
     """
     try:
-        parsed = datetime.datetime.fromisoformat(str(value))
+        parsed = dt.datetime.fromisoformat(str(value))
     except ValueError:
         return None
-    return parsed.replace(tzinfo=datetime.UTC) if parsed.tzinfo is None else parsed
+    return parsed.replace(tzinfo=dt.UTC) if parsed.tzinfo is None else parsed
 
 
-def line_timestamp(line: bytes) -> datetime.datetime | None:
+def line_timestamp(line: bytes) -> dt.datetime | None:
     """Find the root timestamp without deserializing a record's other fields.
 
     String tokens protect escaped quotes and braces in messages; nesting depth keeps
@@ -69,7 +69,7 @@ def timestamp_after(
     stream: typing.BinaryIO,
     offset: int,
     end: int,
-) -> tuple[datetime.datetime | None, int]:
+) -> tuple[dt.datetime | None, int]:
     """Probe complete records so byte offsets cannot split UTF-8 or JSON values.
 
     Args:
@@ -96,7 +96,7 @@ def timestamp_after(
     return None, aligned
 
 
-def seek_since(stream: typing.BinaryIO, since: datetime.datetime) -> None:
+def seek_since(stream: typing.BinaryIO, since: dt.datetime) -> None:
     """Locate the older prefix of a log whose dated records are ordered by time.
 
     Undated records after the prefix's last older timestamp remain available for
@@ -123,7 +123,7 @@ def seek_since(stream: typing.BinaryIO, since: datetime.datetime) -> None:
 def log_paths(
     directory: pathlib.Path,
     *,
-    since: datetime.datetime | None = None,
+    since: dt.datetime | None = None,
 ) -> tuple[pathlib.Path, ...]:
     """Choose one representative for each month, including its retained archive.
 
@@ -219,8 +219,8 @@ def log_components(path: pathlib.Path) -> tuple[pathlib.Path, ...]:
 def complete_lines(
     path: pathlib.Path,
     *,
-    since: datetime.datetime | None = None,
-    until: datetime.datetime | None = None,
+    since: dt.datetime | None = None,
+    until: dt.datetime | None = None,
     include: typing.Callable[[bytes], bool] | None = None,
 ) -> typing.Generator[bytes]:
     """Read one coherent month across archived records and later plain appends.
@@ -251,8 +251,8 @@ def complete_lines(
 def component_lines(
     path: pathlib.Path,
     *,
-    since: datetime.datetime | None = None,
-    until: datetime.datetime | None = None,
+    since: dt.datetime | None = None,
+    until: dt.datetime | None = None,
     include: typing.Callable[[bytes], bool] | None = None,
 ) -> typing.Generator[bytes]:
     """Stream the selected log or archive without loading its entire contents.

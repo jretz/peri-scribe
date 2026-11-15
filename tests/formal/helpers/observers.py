@@ -2,7 +2,7 @@
 
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 import re
@@ -170,7 +170,7 @@ def projection_history(
     for index, (when, successful) in enumerate(events):
         record = tests.helpers.factories.peri_scribe.monitor.status.record(
             "Finished phase",
-            when=now + datetime.timedelta(days=when),
+            when=now + dt.timedelta(days=when),
             phase="fetch",
             run_id=f"run-{index}",
             status="completed" if successful else "failed",
@@ -192,8 +192,8 @@ def replay_projection(
     """
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     diagnostic = int(state["diagnostic"])
-    observed = now + datetime.timedelta(days=int(state["currentTime"]))
-    previous_time = now + datetime.timedelta(days=int(state["previousTime"]))
+    observed = now + dt.timedelta(days=int(state["currentTime"]))
+    previous_time = now + dt.timedelta(days=int(state["previousTime"]))
     current_history = dataclasses.replace(
         history,
         errors=("Unreadable archive",) if diagnostic == 1 else (),
@@ -216,7 +216,7 @@ def replay_projection(
     source = snapshot.assessment.metrics[3].target
     expected = int(state["latestSuccess"])
     assert (None if source is None else source.when) == (
-        None if expected == -1 else now + datetime.timedelta(days=expected)
+        None if expected == -1 else now + dt.timedelta(days=expected)
     ), state
     expected_periods = [
         (int(start), int(finish))
@@ -227,8 +227,8 @@ def replay_projection(
     ]
     assert history.coverage == tuple(
         peri_scribe.monitor.history.Coverage(
-            start=now + datetime.timedelta(days=start),
-            end=now + datetime.timedelta(days=finish),
+            start=now + dt.timedelta(days=start),
+            end=now + dt.timedelta(days=finish),
         )
         for start, finish in expected_periods
     ), state
@@ -241,7 +241,7 @@ def replay_projection_boundaries(history: peri_scribe.monitor.history.History) -
         history: A compacted history from the checked model's input domain.
     """
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    microsecond = datetime.timedelta(microseconds=1)
+    microsecond = dt.timedelta(microseconds=1)
     timestamps = {
         event.timestamp
         for run in history.state.runs
@@ -252,14 +252,14 @@ def replay_projection_boundaries(history: peri_scribe.monitor.history.History) -
         timestamp + offset + adjustment
         for timestamp in timestamps
         for offset in (
-            datetime.timedelta(),
-            datetime.timedelta(minutes=1),
-            datetime.timedelta(hours=1),
-            datetime.timedelta(hours=6),
-            datetime.timedelta(days=1),
+            dt.timedelta(),
+            dt.timedelta(minutes=1),
+            dt.timedelta(hours=1),
+            dt.timedelta(hours=6),
+            dt.timedelta(days=1),
             peri_scribe.monitor.history.WINDOW,
         )
-        for adjustment in (-microsecond, datetime.timedelta(), microsecond)
+        for adjustment in (-microsecond, dt.timedelta(), microsecond)
     }
     files = tests.helpers.factories.peri_scribe.monitor.status.files()
     changed_files = dataclasses.replace(

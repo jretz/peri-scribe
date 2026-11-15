@@ -1,7 +1,7 @@
 """Activity adapters and assessment-time cache boundaries for shared summaries."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import math
 
 import pytest
@@ -117,7 +117,7 @@ def test_prepare_fire_data_reclassifies_without_changing_agency_status() -> None
             empty,
             points,
             empty,
-            reference_time=reference + datetime.timedelta(days=3),
+            reference_time=reference + dt.timedelta(days=3),
         )
     assert initial.summary.status is peri_scribe.models.FireStatus.ACTIVE
     assert later.summary.status is peri_scribe.models.FireStatus.HOLDING
@@ -136,8 +136,8 @@ def test_presentation_time_is_shared_only_inside_one_execution() -> None:
     with time_machine.travel(reference, tick=False) as clock:
         with peri_scribe.execution.sharing():
             initial = peri_scribe.presentation.fire_data.presentation_time()
-            clock.shift(datetime.timedelta(days=4))
+            clock.shift(dt.timedelta(days=4))
             assert peri_scribe.presentation.fire_data.presentation_time() == initial
         assert peri_scribe.presentation.fire_data.presentation_time() == (
-            reference + datetime.timedelta(days=4)
+            reference + dt.timedelta(days=4)
         )

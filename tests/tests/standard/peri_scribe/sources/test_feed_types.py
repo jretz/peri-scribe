@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import http
-import time
 import typing
 
 import pydantic
@@ -12,6 +11,7 @@ import requests
 
 import arcgis_access.retry
 import peri_scribe.sources.feed_types
+import tests.helpers.doubles.arcgis_access.retry
 import tests.helpers.factories.peri_scribe.sources.feed_types
 
 
@@ -137,7 +137,10 @@ def test_arc_gis_feed_current_last_edit_timestamp_retries_on_429(
     requests_mock: requests_mock.Mocker,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     requests_mock.get(
         tests.helpers.factories.peri_scribe.sources.feed_types.SAMPLE_FEED_URL,
         [
@@ -169,7 +172,10 @@ def test_arc_gis_feed_current_last_edit_timestamp_retries_on_transient_error(
     requests_mock: requests_mock.Mocker,
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     requests_mock.get(
         tests.helpers.factories.peri_scribe.sources.feed_types.SAMPLE_FEED_URL,
         [

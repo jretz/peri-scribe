@@ -16,31 +16,65 @@ project's virtual environment. Python development and deployment tools run throu
 environment. `uv.lock` records the resolved dependencies so the same environment can be
 reproduced.
 
-The current lock retains Ruff 0.16.10 because Ruff 0.17's new default aliases conflict
-with the project's module-qualified import convention. It also retains pandas 3.0.6:
-ArcGIS 2.4.4's spatial accessor imports `infer_dtype_from_object`, a private pandas API
-removed in pandas 3.1. The dependency declarations remain open. Recheck the existing
-lint rules and actual ArcGIS spatial-dataframe conversions before advancing these
-locked selections.
+Lockfile updates must match a complete fresh resolution from committed configuration,
+including its release-age limits. Existing lock entries must not preserve versions that
+a fresh resolution would replace. See [Tool Versions](../AGENTS.md#tool-versions).
 
-Pytest 9.1.1 is retained because 9.2 does not restore GeoPandas's dynamic options
-correctly after `monkeypatch.setattr`, leaving a temporary Fiona engine choice active.
-It also changes the existing report-read mock's cleanup behavior. Pint 0.26.1 is
-retained because 0.26.2 changes exact acre normalization and invalid-unit failures.
-The existing assertions preserve those contracts; their expected values and error
-handling remain unchanged.
+The [import conventions](conventions.md#import-style) follow Ruff's conventional aliases,
+including `datetime as dt`. Tests also follow its
+[shared-clock-mock rule](https://docs.astral.sh/ruff/rules/shared-clock-mock/): clock and
+sleep overrides belong to the code under test so unrelated threads and tasks keep their
+real clocks. See [test isolation](testing.md#inputoutput).
+
+Pandas is constrained below 3.1 because ArcGIS 2.4.4's spatial accessor imports
+`infer_dtype_from_object`, a private pandas API removed in pandas 3.1.
+[ArcGIS issue #2568](https://github.com/Esri/arcgis-python-api/issues/2568) tracks the
+failure. Verify actual ArcGIS spatial-dataframe conversions with a fixed SDK before
+removing the upper bound.
+
+Pint 0.26.2 uses the international acre, 4046.8564224 square meters. Pint 0.26.1 used
+the US survey acre, about 4046.87261 square meters. The same mapped geometry therefore
+measures about four parts per million more acres after upgrading. See
+[Pint's unit changes](https://pint.readthedocs.io/en/stable/changes.html).
+
+Floating-point conversion also means that 100 acres can return as
+`100.00000000000001` after conversion through square meters. Unit-normalization tests
+compare magnitudes in a common unit with a tight tolerance. Numerical policy conformance
+keeps bit-exact checks of arithmetic and decisions using the installed registry's factors.
+The changed acre factor produces 1,303 distinct publication inputs from the same 3,750
+generated cases; all 3,750 generated cases were checked against the unchanged Lean model.
+
+Saved mapping areas and publication baselines use square meters, so unchanged geometry
+still produces zero mapped change. Raw reported acreage numbers also stay unchanged.
+Mapped acreage and decisions close to an acreage threshold can change slightly. The
+Pint version participates in derivation fingerprints, so affected derived caches rebuild.
+
+Pint also parses string magnitudes as expressions. The monitor checks for numeric duration
+magnitudes before conversion so damaged records keep their zero-duration fallback.
+
+Dependency refreshes respect mise's three-day release-age window and uv's seven-day
+window. The `uv_build < 0.14` build requirement follows [uv's compatibility
+guidance](https://docs.astral.sh/uv/concepts/build-backend/#using-the-uv-build-backend):
+the upper bound excludes the next potentially incompatible minor release.
+
+Java uses Corretto so a fresh mise lock includes artifacts for Linux and macOS. The
+Temurin catalog labels the current Linux and macOS builds differently, so mise cannot
+attach both to one resolved version when generating a lock from scratch. The vendor is
+declared in `.mise/config.toml`; the `java` version selector remains `latest`.
 
 ## Forgejo CI
 
 The workflow in `.forgejo/workflows/test.yml` runs on pushes and pull requests using
 the `ci-base` runner label. It runs `mise test-all`, which runs the standard Python and
 viewer tests, coverage checks, linting, type checking, formatting checks, and the formal
-suite. Setup dependencies install tools with `mise install`, prepare GEOS, sync Python
-dependencies with `uv sync --locked`, install JavaScript dependencies with `npm ci`, and
-install the Chromium revision required by Playwright. Mise uses recorded tool
-versions from `.mise/mise.lock`; [strict installation][mise-lock] with
-`mise install --locked` additionally rejects missing lock entries and is used when
-smoke-testing the runner image.
+suite. Setup dependencies install tools with `mise install --locked`, prepare GEOS,
+sync Python dependencies with `uv sync --locked`, install JavaScript dependencies with
+`npm ci`, and install the Chromium revision required by Playwright. Mise uses recorded
+tool versions from `.mise/mise.lock`. Automatic installation before tasks run is disabled;
+tasks that need managed tools depend on `install-tools`. This keeps missing lock entries
+from being resolved before the strict installer checks them. [Strict installation][mise-lock]
+also requires the recorded download URLs and checksums for backends that support them.
+Run `mise lock` to prepare missing entries and review the changes before committing them.
 
 The job enables `container.init` so Docker's init process reaps orphaned descendants.
 The full test gate waits for owned process groups to disappear before releasing their

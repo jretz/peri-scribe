@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
 import pathlib
 import sqlite3
 
@@ -45,12 +45,12 @@ def record(
         feed.fire_identifier_columns[1]: None,
         feed.fire_name_column: name,
         "poly_DateCurrent": (
-            (now + datetime.timedelta(seconds=surveyed)).isoformat()
+            (now + dt.timedelta(seconds=surveyed)).isoformat()
             if surveyed is not None
             else None
         ),
         "poly_CreateDate": (
-            (now + datetime.timedelta(seconds=created)).isoformat()
+            (now + dt.timedelta(seconds=created)).isoformat()
             if created is not None
             else None
         ),
@@ -82,7 +82,7 @@ def snapshot(
     """
     published = (
         tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        + datetime.timedelta(seconds=seconds)
+        + dt.timedelta(seconds=seconds)
     )
     source = peri_scribe.sources.snapshots.SourceFile(
         serial_number=serial,

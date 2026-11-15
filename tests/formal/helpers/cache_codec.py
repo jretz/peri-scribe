@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import struct
 import typing
@@ -46,15 +46,15 @@ def scalar_cases() -> tuple[Case, ...]:
         Case(value="火🔥|;\n\x00", representation=["str", "火🔥|;\n\x00"]),
         Case(value=b"\x00\xff", representation=["bytes", "00ff"]),
         Case(
-            value=datetime.datetime(2026, 9, 1, 2, 3, 4, 5, tzinfo=datetime.UTC),
+            value=dt.datetime(2026, 9, 1, 2, 3, 4, 5, tzinfo=dt.UTC),
             representation=["datetime", "2026-09-01T02:03:04.000005+00:00", 0],
         ),
         Case(
-            value=datetime.datetime(2026, 9, 1, 2, 3, 4, 5, fold=1),
+            value=dt.datetime(2026, 9, 1, 2, 3, 4, 5, fold=1),
             representation=["datetime", "2026-09-01T02:03:04.000005", 1],
         ),
         Case(
-            value=datetime.timedelta(days=-1, seconds=7, microseconds=3),
+            value=dt.timedelta(days=-1, seconds=7, microseconds=3),
             representation=["timedelta", -1, 7, 3],
         ),
         Case(

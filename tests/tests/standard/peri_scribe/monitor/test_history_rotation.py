@@ -1,7 +1,7 @@
 """Concurrent monthly rotation preserves context omitted by the recent-window seek."""
 
 import contextlib
-import datetime
+import datetime as dt
 import functools
 import json
 import pathlib
@@ -17,10 +17,10 @@ def test_reader_restores_context_rotated_after_discovery(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    now = datetime.datetime(2026, 10, 1, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 1, tzinfo=dt.UTC)
     records = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
-        now - datetime.timedelta(hours=49),
-        now - datetime.timedelta(minutes=1),
+        now - dt.timedelta(hours=49),
+        now - dt.timedelta(minutes=1),
     )
     path = tmp_path / "2026-09.jsonl"
     path.write_text("".join(json.dumps(record) + "\n" for record in records))

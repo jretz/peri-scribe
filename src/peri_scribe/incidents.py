@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import json
 import typing
@@ -48,8 +48,8 @@ class IncidentUpdate:
             counts, and containment percentages from zero to one hundred.
     """
 
-    observation_time: datetime.datetime
-    report_time: datetime.datetime | None
+    observation_time: dt.datetime
+    report_time: dt.datetime | None
     confirmed: bool
     source: str
     source_file: str
@@ -233,7 +233,7 @@ def reconcile_updates(
         for update in simultaneous_updates(group)
     )
     result: list[IncidentUpdate] = []
-    confirmed_values: dict[str, tuple[datetime.datetime, float]] = {}
+    confirmed_values: dict[str, tuple[dt.datetime, float]] = {}
     for update in merged:
         values = dict(update.measurements)
         for column, (report_time, value) in confirmed_values.items():

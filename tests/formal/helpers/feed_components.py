@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import pathlib
 import re
@@ -216,7 +216,7 @@ class PolicyProbe(tests.formal.helpers.feed_coordinator.CollectionProbe):
         init=False,
     )
     collected: int = 0
-    cadence: datetime.datetime | None = None
+    cadence: dt.datetime | None = None
 
     def __post_init__(self) -> None:
         """Allocate only a private branch head; entry values remain immutable."""
@@ -330,11 +330,11 @@ class PolicyProbe(tests.formal.helpers.feed_coordinator.CollectionProbe):
         self,
         path: pathlib.Path,
         *,
-        last_full_fetch: datetime.datetime,
+        last_full_fetch: dt.datetime,
     ) -> None:
         """Check the actual timestamp, destination and successful index precondition."""
         assert path == peri_scribe.sources.full_fetch_state.state_path(self.directory)
-        assert last_full_fetch.tzinfo is datetime.UTC
+        assert last_full_fetch.tzinfo is dt.UTC
         assert self.case.full
         assert not self.case.deferred
         assert self.attempted

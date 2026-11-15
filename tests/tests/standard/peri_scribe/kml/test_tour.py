@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -16,7 +16,7 @@ def test_time_label_returns_none_without_observation_time() -> None:
 
 
 def test_time_label_formats_california_time() -> None:
-    observation_time = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     assert peri_scribe.kml.tour.time_label(observation_time) == "08/05 13:30"
 
 
@@ -25,7 +25,7 @@ def test_interior_placemark_name_without_observation_time() -> None:
 
 
 def test_interior_placemark_name_with_observation_time() -> None:
-    observation_time = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     assert peri_scribe.kml.tour.interior_placemark_name(observation_time) == (
         "08/05 13:30 Interior"
     )
@@ -36,7 +36,7 @@ def test_mapping_placemark_name_without_observation_time() -> None:
 
 
 def test_mapping_placemark_name_with_observation_time() -> None:
-    observation_time = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     assert peri_scribe.kml.tour.mapping_placemark_name(observation_time) == (
         "08/05 13:30 Perimeter"
     )
@@ -49,8 +49,8 @@ def test_interior_ring_id_names_folder_and_index() -> None:
 
 
 def test_tour_wait_scales_days_by_playback_rate() -> None:
-    earlier = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
-    later = datetime.datetime(2026, 8, 8, 20, 0, tzinfo=datetime.UTC)
+    earlier = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
+    later = dt.datetime(2026, 8, 8, 20, 0, tzinfo=dt.UTC)
     assert peri_scribe.kml.tour.tour_wait(
         earlier,
         later,
@@ -62,7 +62,7 @@ def test_tour_wait_scales_days_by_playback_rate() -> None:
 
 
 def test_tour_wait_with_missing_observation_time() -> None:
-    observation_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
     assert peri_scribe.kml.tour.tour_wait(
         None,
         observation_time,
@@ -76,16 +76,16 @@ def test_tour_wait_with_missing_observation_time() -> None:
 
 
 def test_tour_playback_rate_for_five_day_fire() -> None:
-    first = datetime.datetime(2026, 8, 1, 0, 0, tzinfo=datetime.UTC)
-    second = datetime.datetime(2026, 8, 6, 0, 0, tzinfo=datetime.UTC)
+    first = dt.datetime(2026, 8, 1, 0, 0, tzinfo=dt.UTC)
+    second = dt.datetime(2026, 8, 6, 0, 0, tzinfo=dt.UTC)
     assert peri_scribe.kml.tour.tour_playback_rate([first, second]) == pytest.approx(
         peri_scribe.kml.tour.TOUR_PLAYBACK_RATE,
     )
 
 
 def test_tour_playback_rate_for_long_fire() -> None:
-    first = datetime.datetime(2026, 8, 1, 0, 0, tzinfo=datetime.UTC)
-    second = datetime.datetime(2026, 8, 26, 0, 0, tzinfo=datetime.UTC)
+    first = dt.datetime(2026, 8, 1, 0, 0, tzinfo=dt.UTC)
+    second = dt.datetime(2026, 8, 26, 0, 0, tzinfo=dt.UTC)
     rate = peri_scribe.kml.tour.tour_playback_rate([first, second])
     assert rate == pytest.approx(0.2)
     total_in_days = (second - first).total_seconds() / 86_400
@@ -95,7 +95,7 @@ def test_tour_playback_rate_for_long_fire() -> None:
 
 
 def test_tour_playback_rate_without_two_observations() -> None:
-    observation_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
     assert peri_scribe.kml.tour.tour_playback_rate([observation_time]) == pytest.approx(
         peri_scribe.kml.tour.TOUR_PLAYBACK_RATE,
     )
@@ -108,9 +108,9 @@ def test_tour_playback_rate_without_two_observations() -> None:
 
 
 def test_progression_tour_reveals_rings_and_waits() -> None:
-    first = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
-    second = datetime.datetime(2026, 8, 8, 20, 0, tzinfo=datetime.UTC)
-    third = datetime.datetime(2026, 8, 9, 20, 0, tzinfo=datetime.UTC)
+    first = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
+    second = dt.datetime(2026, 8, 8, 20, 0, tzinfo=dt.UTC)
+    third = dt.datetime(2026, 8, 9, 20, 0, tzinfo=dt.UTC)
     ring_times = [first, second, third]
     writer = tests.helpers.factories.kml_io.geometry.MemoryKmlWriter()
     with writer.folder("Bug") as folder_id:
@@ -148,9 +148,9 @@ def test_progression_tour_reveals_rings_and_waits() -> None:
 
 
 def test_progression_tour_scales_waits_for_long_fire() -> None:
-    first = datetime.datetime(2026, 8, 1, 0, 0, tzinfo=datetime.UTC)
-    second = datetime.datetime(2026, 8, 6, 0, 0, tzinfo=datetime.UTC)
-    third = datetime.datetime(2026, 8, 26, 0, 0, tzinfo=datetime.UTC)
+    first = dt.datetime(2026, 8, 1, 0, 0, tzinfo=dt.UTC)
+    second = dt.datetime(2026, 8, 6, 0, 0, tzinfo=dt.UTC)
+    third = dt.datetime(2026, 8, 26, 0, 0, tzinfo=dt.UTC)
     ring_times = [first, second, third]
     writer = tests.helpers.factories.kml_io.geometry.MemoryKmlWriter()
     with writer.folder("Bug") as folder_id:
@@ -170,7 +170,7 @@ def test_progression_tour_scales_waits_for_long_fire() -> None:
 
 
 def test_progression_tour_assigns_targeted_placemark_ids() -> None:
-    observation_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
     writer = tests.helpers.factories.kml_io.geometry.MemoryKmlWriter()
     with writer.folder("Bug") as folder_id:
         peri_scribe.kml.tour.progression_tour(writer, folder_id, [observation_time])

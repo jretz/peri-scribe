@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import pathlib
 import sqlite3
@@ -261,7 +261,7 @@ def replay(
         )
 
 
-def moment(minute: int | None) -> datetime.datetime | None:
+def moment(minute: int | None) -> dt.datetime | None:
     """Convert the finite time domain into real UTC datetimes.
 
     Args:
@@ -274,7 +274,7 @@ def moment(minute: int | None) -> datetime.datetime | None:
         return None
     return (
         tests.helpers.factories.peri_scribe.sources.fetching.FETCH_REFERENCE_TIME
-        + datetime.timedelta(minutes=minute)
+        + dt.timedelta(minutes=minute)
     )
 
 

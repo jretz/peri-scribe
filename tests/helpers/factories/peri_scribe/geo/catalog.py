@@ -1,7 +1,7 @@
 """Build authenticated compact catalogs with distinguishable exact source rows."""
 
 import contextlib
-import datetime
+import datetime as dt
 import pathlib
 import sqlite3
 
@@ -30,7 +30,7 @@ def rows() -> tuple[peri_scribe.geo.package.FireRowRecord, ...]:
                 identifiers=frozenset({f"fire-{index}"}),
                 names=frozenset({name.lower()}),
                 geometry=shapely.box(index / 100, 0, 0.02 + index / 100, 0.02),
-                observed_at=datetime.datetime(2026, 1, index + 1, tzinfo=datetime.UTC),
+                observed_at=dt.datetime(2026, 1, index + 1, tzinfo=dt.UTC),
             ),
             object_id=index + 1,
             source_name=FEED,

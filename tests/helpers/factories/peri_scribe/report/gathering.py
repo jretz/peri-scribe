@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import shapely.geometry
 
@@ -38,7 +38,7 @@ def make_fire(
             identifier=identifier,
             area=100.0 * units.acres,
             percent_contained=50.0,
-            discovery_time=datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC),
+            discovery_time=dt.datetime(2026, 8, 1, tzinfo=dt.UTC),
         ),
     )
 

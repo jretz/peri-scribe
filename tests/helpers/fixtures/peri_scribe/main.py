@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -76,7 +76,7 @@ def current_year(
         lambda _directory, entry: append_monthly_log(tmp_path / "logs", entry),
     )
     with time_machine.travel(
-        datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+        dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         tick=False,
     ):
         yield
@@ -192,7 +192,7 @@ def run_stubs(
         def write_state(
             path: pathlib.Path,
             *,
-            last_full_fetch: datetime.datetime,
+            last_full_fetch: dt.datetime,
         ) -> None:
             """Capture checkpoint updates for pipeline assertions.
 

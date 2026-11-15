@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import unittest.mock
 
@@ -81,7 +81,7 @@ def test_latencies_uses_first_kmz_with_inputs_collected_before_geography(
         snapshots={
             publication.source_file: (
                 tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-                + datetime.timedelta(seconds=45)
+                + dt.timedelta(seconds=45)
             ),
         },
     )
@@ -113,7 +113,7 @@ def test_latencies_includes_collection_at_the_geography_start_boundary(
         snapshots={
             publication.source_file: (
                 tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-                + datetime.timedelta(seconds=120)
+                + dt.timedelta(seconds=120)
             ),
         },
     )
@@ -235,7 +235,7 @@ def test_latencies_excludes_versions_without_collection_before_a_kmz_input_cutof
             {
                 publication.source_file: (
                     tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-                    + datetime.timedelta(seconds=collected)
+                    + dt.timedelta(seconds=collected)
                 ),
             }
             if collected is not None
@@ -271,7 +271,7 @@ def test_latencies_excludes_publication_clock_after_run_completion(
         snapshots={
             publication.source_file: (
                 tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-                + datetime.timedelta(seconds=45)
+                + dt.timedelta(seconds=45)
             ),
         },
     )
@@ -308,7 +308,7 @@ def test_latencies_uses_polygon_version_metadata_without_decoding_coordinates(
         )
         collected[str(path.relative_to(tmp_path / "sources"))] = (
             tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-            + datetime.timedelta(seconds=published + 5)
+            + dt.timedelta(seconds=published + 5)
         )
     evidence = tests.helpers.factories.peri_scribe.show_latencies.evidence.evidence(
         runs=tuple(
@@ -403,7 +403,7 @@ def test_latencies_keeps_first_consumption_when_window_moves_inside_its_run(
             tests.helpers.factories.peri_scribe.show_latencies.evidence.WINDOW,
             start=(
                 tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-                + datetime.timedelta(seconds=start)
+                + dt.timedelta(seconds=start)
             ),
         )
         evidence = peri_scribe.show_latencies.runs.read(tmp_path / "logs", window)
@@ -434,9 +434,9 @@ def test_latencies_orders_consumption_by_write_time_instead_of_command_finish(
         snapshots={publication.source_file: publication.published},
         kmz_writes=tuple(
             peri_scribe.show_latencies.runs.KmzWrite(
-                written=now + datetime.timedelta(seconds=written),
-                geography=now + datetime.timedelta(seconds=geography),
-                finished=now + datetime.timedelta(seconds=finished),
+                written=now + dt.timedelta(seconds=written),
+                geography=now + dt.timedelta(seconds=geography),
+                finished=now + dt.timedelta(seconds=finished),
             )
             for written, geography, finished in ((29, 25, 30), (4, 2, 100))
         ),

@@ -5,7 +5,7 @@ Design notes:
 """
 
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import itertools
 import math
@@ -29,7 +29,7 @@ from measurement_units import units
 
 
 ROW_WIDTH = 24
-EPOCH = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -65,7 +65,7 @@ class Source:
             "source_objectid": 101 + self.identity * 97,
             "observation_time": None
             if self.time is None
-            else (EPOCH + datetime.timedelta(hours=self.time)).isoformat(),
+            else (EPOCH + dt.timedelta(hours=self.time)).isoformat(),
         } | {
             key: missing[(self.identity + index) % len(missing)]
             if value is None

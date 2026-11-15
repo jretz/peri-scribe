@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis
 import pytest
@@ -15,7 +15,7 @@ import tests.helpers.strategies.peri_scribe.kml.tour
 
 @hypothesis.given(times=tests.helpers.strategies.peri_scribe.kml.tour.ring_times())
 def test_progression_tour_preserves_elapsed_time_within_playback_budget(
-    times: list[datetime.datetime | None],
+    times: list[dt.datetime | None],
 ) -> None:
     tour = tests.helpers.peri_scribe.kml.tour.rendered_tour(times)
     waits = tests.helpers.peri_scribe.kml.parsing.tour_primitives(
@@ -31,7 +31,7 @@ def test_progression_tour_preserves_elapsed_time_within_playback_budget(
         return
     assert durations[-1] == peri_scribe.kml.tour.FINAL_TOUR_WAIT.m_as("seconds")
     observed = [time for time in times if time is not None]
-    days = (observed[-1] - observed[0]) / datetime.timedelta(days=1) if observed else 0
+    days = (observed[-1] - observed[0]) / dt.timedelta(days=1) if observed else 0
     expected = min(
         days * peri_scribe.kml.tour.TOUR_PLAYBACK_RATE,
         peri_scribe.kml.tour.MAXIMUM_TOUR_PLAYBACK.m_as("seconds"),
@@ -41,7 +41,7 @@ def test_progression_tour_preserves_elapsed_time_within_playback_budget(
 
 @hypothesis.given(times=tests.helpers.strategies.peri_scribe.kml.tour.ring_times())
 def test_progression_tour_reveals_exactly_one_more_ring_per_step(
-    times: list[datetime.datetime | None],
+    times: list[dt.datetime | None],
 ) -> None:
     tour = tests.helpers.peri_scribe.kml.tour.rendered_tour(times)
     updates = tests.helpers.peri_scribe.kml.parsing.tour_primitives(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import defusedxml.minidom
 import pytest
@@ -280,7 +280,7 @@ def test_plot_requests_skips_plots_without_enough_observations() -> None:
         label="Area",
         points=(
             svg_charts.models.SeriesPoint(
-                observation_time=datetime.datetime(2026, 7, 8, tzinfo=datetime.UTC),
+                observation_time=dt.datetime(2026, 7, 8, tzinfo=dt.UTC),
                 value=1.0,
             ),
         ),

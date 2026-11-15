@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 
 import pytest
@@ -57,7 +57,9 @@ def test_selected_area_description_dates_the_supporting_evidence(
         perimeters.iloc[0:0],
         incidents,
     )
-    assert area == expected_area * units.acres
+    assert area is not None
+    # Cross-unit conversions can round the final binary digits of the magnitude.
+    assert area.m_as("acres") == pytest.approx(expected_area, rel=1e-12, abs=0.0)
     assert basis == expected_basis
 
 
@@ -139,21 +141,21 @@ def test_fire_description_uses_latest_incident_values() -> None:
     assert description.mission == "CA-BUG-2"
     assert description.source == "FIRIS / NIFC"
     assert description.identifier == "id-bug"
-    assert description.observation_time == datetime.datetime(
+    assert description.observation_time == dt.datetime(
         2026,
         8,
         6,
         20,
         0,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )
-    assert description.initial_response_time == datetime.datetime(
+    assert description.initial_response_time == dt.datetime(
         2026,
         7,
         27,
         19,
         24,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )
     assert description.protecting_unit == "CANOD"
     assert description.exterior_perimeter is not None
@@ -260,21 +262,21 @@ def test_fire_description_uses_point_when_perimeter_attributes_are_missing() -> 
     assert description.estimated_final_cost is not None
     assert description.estimated_final_cost.m_as("dollars") == pytest.approx(3_500.0)
     assert description.total_personnel == pytest.approx(500.0)
-    assert description.observation_time == datetime.datetime(
+    assert description.observation_time == dt.datetime(
         2026,
         8,
         6,
         20,
         0,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )
-    assert description.initial_response_time == datetime.datetime(
+    assert description.initial_response_time == dt.datetime(
         2026,
         7,
         27,
         19,
         24,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )
     # The exterior perimeter uses the geometry even when the point supplies the acreage.
     measured_perimeter = spatial_data.measurements.exterior_perimeter(

@@ -8,7 +8,7 @@ import collections
 import collections.abc
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import json
 import pathlib
@@ -876,7 +876,7 @@ def replay(
         stage: peri_scribe.pipeline.PipelineStage,
         year: pathlib.Path,
         *,
-        full_fetch_interval: datetime.timedelta | None,
+        full_fetch_interval: dt.timedelta | None,
         unconditional: bool,
         publish_threshold: peri_scribe.publication.Threshold | None = None,
         publication_inputs: peri_scribe.publication.Collection | None = None,

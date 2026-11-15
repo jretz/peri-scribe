@@ -26,6 +26,14 @@ The project's [coding conventions](conventions.md) also apply to tests and test 
 Tests must run without network access. Mock every network interaction, including
 ArcGIS FeatureServer requests and requests to other data sources.
 
+Keep clock and sleep overrides local to the code under test. Replacing a function on the
+shared `time` or `asyncio` module also changes it for unrelated threads and tasks. Replace
+the consuming module's clock binding with an independent object, or use a supported
+dependency-injection argument. Isolation depends on which object is changed, not its
+name. See Ruff's [shared-clock-mock rule][shared-clock-mock].
+
+[shared-clock-mock]: https://docs.astral.sh/ruff/rules/shared-clock-mock/
+
 Tests must not write application data to the repository or depend on persistent local
 application state. Code that intentionally reads or writes files should use pytest’s
 per-test `tmp_path` directory or an equivalent isolated temporary location. Hypothesis

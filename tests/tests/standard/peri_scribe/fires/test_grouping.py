@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import shapely.geometry
 import structlog
@@ -236,14 +236,14 @@ def test_warn_for_inconsistent_fires_logs_temporal_outlier() -> None:
             "RIVER",
             tests.helpers.factories.peri_scribe.models.ACTIVE,
             geometry=location,
-            observed_at=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+            observed_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         ),
         tests.helpers.factories.peri_scribe.models.fire_record(
             "River",
             tests.helpers.factories.peri_scribe.models.ACTIVE,
             identifiers={"67e0a229-1214-4e17-a80d-c819f88013e8"},
             geometry=location,
-            observed_at=datetime.datetime(2026, 6, 1, tzinfo=datetime.UTC),
+            observed_at=dt.datetime(2026, 6, 1, tzinfo=dt.UTC),
         ),
     ]
     fires = [

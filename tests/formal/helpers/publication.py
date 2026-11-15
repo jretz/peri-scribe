@@ -1,7 +1,7 @@
 """Construct real publication inputs for each abstract gate condition."""
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import peri_scribe.publication
 import tests.helpers.factories.peri_scribe.publication
@@ -85,5 +85,5 @@ def implementation_decision(case: Gate) -> peri_scribe.publication.Decision:
         published if case.valid else None,
         tests.helpers.factories.peri_scribe.publication.THRESHOLD,
         tests.helpers.factories.peri_scribe.publication.NOW
-        + datetime.timedelta(seconds=case.elapsed),
+        + dt.timedelta(seconds=case.elapsed),
     )

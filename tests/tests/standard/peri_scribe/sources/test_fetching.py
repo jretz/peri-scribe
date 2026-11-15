@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import operator
 import pathlib
-import time
 import typing
 
 import arcgis.features
@@ -28,6 +27,7 @@ import peri_scribe.sources.fetching
 import peri_scribe.sources.snapshots
 import spatial_data.layers
 import tests.helpers.doubles.arcgis
+import tests.helpers.doubles.arcgis_access.retry
 import tests.helpers.doubles.peri_scribe.snapshot_storage
 import tests.helpers.doubles.peri_scribe.sources.fetching
 import tests.helpers.factories.arcgis
@@ -418,7 +418,7 @@ def test_fetch_all_feeds_complete_reports_failures_and_continues(
 
 
 @time_machine.travel(
-    datetime.datetime(2040, 7, 1, tzinfo=datetime.UTC),
+    dt.datetime(2040, 7, 1, tzinfo=dt.UTC),
     tick=False,
 )
 def test_fetch_all_feeds_complete_defaults_to_working_directory_and_year(
@@ -571,7 +571,10 @@ def test_fetch_all_feeds_retries_on_rate_limit(
     ),
 ) -> None:
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     rate_limit_error = ValueError(
         tests.helpers.factories.arcgis_access.retry.RATE_LIMIT_ERROR_PAYLOAD,
     )
@@ -613,7 +616,10 @@ def test_fetch_all_feeds_exhausts_retries(
 ) -> None:
     feed_name = tests.helpers.factories.peri_scribe.sources.feed_types.SAMPLE_FEED_NAME
     sleep_calls: list[float] = []
-    monkeypatch.setattr(time, "sleep", sleep_calls.append)
+    tests.helpers.doubles.arcgis_access.retry.stub_sleep(
+        monkeypatch,
+        sleep_calls.append,
+    )
     rate_limit_error = ValueError(
         tests.helpers.factories.arcgis_access.retry.RATE_LIMIT_ERROR_PAYLOAD,
     )
@@ -1312,7 +1318,7 @@ def test_fetch_all_feeds_does_not_reindex_when_no_feed_succeeds(
 
 
 @time_machine.travel(
-    datetime.datetime(2040, 7, 1, tzinfo=datetime.UTC),
+    dt.datetime(2040, 7, 1, tzinfo=dt.UTC),
     tick=False,
 )
 def test_fetch_all_feeds_defaults_to_working_directory_and_year(

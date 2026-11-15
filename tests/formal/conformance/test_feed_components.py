@@ -1,7 +1,7 @@
 """Require native fallback and actual delegation checks at the component boundary."""
 
 import collections.abc
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -170,7 +170,7 @@ def test_policy_delegate_rejects_collection_before_exact_recovery_intent(
     def collect_before_marking(
         year_directory: pathlib.Path,
         *,
-        full_fetch_interval: datetime.timedelta | None,
+        full_fetch_interval: dt.timedelta | None,
         unconditional: bool,
         collect: peri_scribe.sources.fetch_control.SourceCollector,
         refresh: collections.abc.Callable[[pathlib.Path], bool],

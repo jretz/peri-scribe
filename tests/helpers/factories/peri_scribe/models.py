@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import peri_scribe.models
@@ -25,7 +25,7 @@ def fire_record(
     *,
     names: typing.Iterable[str] | None = None,
     geometry: shapely.Geometry | None = None,
-    observed_at: datetime.datetime | None = None,
+    observed_at: dt.datetime | None = None,
 ) -> peri_scribe.models.FireRecord:
     """Build a fire record for a test.
 

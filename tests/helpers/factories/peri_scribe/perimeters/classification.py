@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import geopandas
 import shapely.affinity
@@ -101,7 +101,7 @@ def overlapping_hole_observation_cases() -> list[list[shapely.Polygon]]:
 def classifiable_record(
     *,
     geometry: shapely.geometry.base.BaseGeometry,
-    observed_at: datetime.datetime | None = None,
+    observed_at: dt.datetime | None = None,
     identifiers: frozenset[str] = frozenset(),
     mission: str | None = None,
     point_of_origin_state: str | None = None,

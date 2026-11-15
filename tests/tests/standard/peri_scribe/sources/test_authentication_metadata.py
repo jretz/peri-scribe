@@ -3,7 +3,7 @@
 import hashlib
 import os
 import pathlib
-import time
+import types
 import unittest.mock
 
 import pytest
@@ -82,15 +82,9 @@ def test_rewrite_with_changed_ctime_waits_for_observed_change_and_restores_times
             selected[1] - int((1 * units.seconds).m_as("nanoseconds")),
         )
     statuses = [original, original, advanced]
-    with (
-        unittest.mock.patch.object(
-            pathlib.Path,
-            "stat",
-            side_effect=statuses,
-        ) as observed,
-        unittest.mock.patch.object(
-            time,
-            "monotonic",
+    pause = unittest.mock.Mock()
+    clock = types.SimpleNamespace(
+        monotonic=unittest.mock.Mock(
             side_effect=[
                 0,
                 (
@@ -99,7 +93,19 @@ def test_rewrite_with_changed_ctime_waits_for_observed_change_and_restores_times
                 ).m_as("seconds"),
             ],
         ),
-        unittest.mock.patch.object(time, "sleep") as pause,
+        sleep=pause,
+    )
+    with (
+        unittest.mock.patch.object(
+            pathlib.Path,
+            "stat",
+            side_effect=statuses,
+        ) as observed,
+        unittest.mock.patch.object(
+            tests.helpers.factories.peri_scribe.sources.authentication,
+            "time",
+            clock,
+        ),
         unittest.mock.patch.object(os, "utime", wraps=os.utime) as restore,
     ):
         if explicit_timestamps:
@@ -135,11 +141,9 @@ def test_rewrite_with_changed_ctime_timeout_reports_complete_identity(
     source = tmp_path / "snapshot"
     source.write_bytes(b"first")
     original = source.stat()
-    with (
-        unittest.mock.patch.object(pathlib.Path, "stat", return_value=original),
-        unittest.mock.patch.object(
-            time,
-            "monotonic",
+    pause = unittest.mock.Mock()
+    clock = types.SimpleNamespace(
+        monotonic=unittest.mock.Mock(
             side_effect=[
                 0,
                 (
@@ -148,7 +152,15 @@ def test_rewrite_with_changed_ctime_timeout_reports_complete_identity(
                 ).m_as("seconds"),
             ],
         ),
-        unittest.mock.patch.object(time, "sleep") as pause,
+        sleep=pause,
+    )
+    with (
+        unittest.mock.patch.object(pathlib.Path, "stat", return_value=original),
+        unittest.mock.patch.object(
+            tests.helpers.factories.peri_scribe.sources.authentication,
+            "time",
+            clock,
+        ),
         pytest.raises(
             AssertionError,
             match=r"File ctime did not change.*before/after identity",

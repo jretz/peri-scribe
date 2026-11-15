@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import functools
 import threading
@@ -52,7 +52,7 @@ class BorderClassificationConfig:
     near_border_buffer: pint.Quantity[float] = 10.0 * units.km
     extent_ratio_threshold: float = 1.05
     symmetric_difference_fraction_threshold: float = 0.05
-    contemporaneous_tolerance: datetime.timedelta = datetime.timedelta(hours=24)
+    contemporaneous_tolerance: dt.timedelta = dt.timedelta(hours=24)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -101,7 +101,7 @@ class FireObservation:
 
     source: FireSourceKind
     geometry: shapely.Geometry | None
-    observed_at: datetime.datetime | None
+    observed_at: dt.datetime | None
     serial_number: int
     identifiers: frozenset[str] = dataclasses.field(default_factory=frozenset)
     mission: str | None = None

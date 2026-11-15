@@ -1,6 +1,6 @@
 """Connect checked backward selections to actual JSONL context recovery."""
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 import re
@@ -31,7 +31,7 @@ def replay(state: dict[str, str], directory: pathlib.Path) -> None:
             if start == "TRUE"
             else ("Starting phase" if important == "TRUE" else "Progress"),
             run_id=str(run),
-            when=now - datetime.timedelta(seconds=len(parsed) - index),
+            when=now - dt.timedelta(seconds=len(parsed) - index),
             record=index,
         )
         for index, (run, important, start) in enumerate(parsed, 1)
@@ -39,7 +39,7 @@ def replay(state: dict[str, str], directory: pathlib.Path) -> None:
     path = directory / "2026-09.jsonl"
     path.write_text("".join(json.dumps(record) + "\n" for record in values))
     cutoffs = {
-        str(run): now + datetime.timedelta(seconds=1)
+        str(run): now + dt.timedelta(seconds=1)
         for run in tests.formal.helpers.monitor_context.indices(state["runs"])
     }
     selected = peri_scribe.monitor.history.backward_context(

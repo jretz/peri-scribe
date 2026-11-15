@@ -6,7 +6,7 @@ Design notes:
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import peri_scribe.geo.parsing
@@ -19,10 +19,10 @@ if typing.TYPE_CHECKING:
     import geopandas
     import shapely
 
-OVERLAP = datetime.timedelta(minutes=5)
+OVERLAP = dt.timedelta(minutes=5)
 
 
-def parse_iso_datetime(text: str) -> datetime.datetime | None:
+def parse_iso_datetime(text: str) -> dt.datetime | None:
     """Parse an ISO-8601 datetime string, or return None when invalid.
 
     Args:
@@ -39,12 +39,12 @@ def parse_iso_datetime(text: str) -> datetime.datetime | None:
         True
     """
     try:
-        return datetime.datetime.fromisoformat(text.strip())
+        return dt.datetime.fromisoformat(text.strip())
     except ValueError:
         return None
 
 
-def modified_datetime_from(value: object) -> datetime.datetime | None:
+def modified_datetime_from(value: object) -> dt.datetime | None:
     """Parse a modified timestamp value into an aware UTC datetime.
 
     ArcGIS date fields arrive as epoch milliseconds in query responses and as ISO-8601
@@ -69,9 +69,9 @@ def modified_datetime_from(value: object) -> datetime.datetime | None:
 
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         try:
-            return datetime.datetime.fromtimestamp(
+            return dt.datetime.fromtimestamp(
                 (value * units.milliseconds).m_as("seconds"),
-                tz=datetime.UTC,
+                tz=dt.UTC,
             )
         except OverflowError, ValueError, OSError:
             return None
@@ -83,7 +83,7 @@ def modified_datetime_from(value: object) -> datetime.datetime | None:
 def latest_modified_datetime(
     existing: geopandas.GeoDataFrame | None,
     feed: peri_scribe.sources.feed_types.Feed,
-) -> datetime.datetime | None:
+) -> dt.datetime | None:
     """Return the latest change timestamp across the stored features.
 
     Every change column the feed declares is considered, since a source may update one
@@ -99,7 +99,7 @@ def latest_modified_datetime(
     """
     if existing is None or existing.empty:
         return None
-    latest: list[datetime.datetime] = []
+    latest: list[dt.datetime] = []
     for column in feed.change_columns:
         if column not in existing.columns:
             continue
@@ -115,7 +115,7 @@ def latest_modified_datetime(
 def incremental_cutoff(
     existing: geopandas.GeoDataFrame | None,
     feed: peri_scribe.sources.feed_types.Feed,
-) -> datetime.datetime:
+) -> dt.datetime:
     """Return the cutoff for an incremental fetch.
 
     The cutoff is the latest stored change timestamp minus ``OVERLAP``. When no stored
@@ -130,7 +130,7 @@ def incremental_cutoff(
     """
     latest = latest_modified_datetime(existing, feed)
     if latest is None:
-        return datetime.datetime.fromtimestamp(0, tz=datetime.UTC)
+        return dt.datetime.fromtimestamp(0, tz=dt.UTC)
     return latest - OVERLAP
 
 
@@ -149,7 +149,7 @@ def normalized_attribute_value(value: object) -> object:
     """
     if peri_scribe.geo.parsing.is_missing(value):
         return None
-    if isinstance(value, datetime.datetime):
+    if isinstance(value, dt.datetime):
         return value.replace(microsecond=0)
     return value
 

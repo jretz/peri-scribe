@@ -1,7 +1,7 @@
 """Exercise real quantity decisions against integer binary64 arithmetic in Lean."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 
@@ -17,7 +17,7 @@ from measurement_units import units
 
 
 SCALE = 1 << 1074
-BASE = datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)
+BASE = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
 AREA_UNITS = ("meter ** 2", "acre", "hectare", "foot ** 2", "mile ** 2")
 
 
@@ -155,7 +155,7 @@ class Publication:
         previous = current.model_copy(update={"area_square_meters": self.previous})
         threshold = peri_scribe.publication.Threshold(
             area=self.threshold * units(self.unit),
-            interval=datetime.timedelta(minutes=5),
+            interval=dt.timedelta(minutes=5),
         )
         result = peri_scribe.publication.mapping_decision(
             {
@@ -229,7 +229,7 @@ def report(
     Returns:
         A real reconciled update for the production policy entry point.
     """
-    time = BASE + datetime.timedelta(seconds=offset)
+    time = BASE + dt.timedelta(seconds=offset)
     return peri_scribe.incidents.IncidentUpdate(
         observation_time=time,
         report_time=time if confirmed else None,
@@ -307,7 +307,7 @@ class Takeover:
         return peri_scribe.areas.report_can_take_over(
             mapping,
             records,
-            BASE + datetime.timedelta(seconds=self.age),
+            BASE + dt.timedelta(seconds=self.age),
             self.baseline,
             peri_scribe.areas.DEFAULT_POLICY,
         )

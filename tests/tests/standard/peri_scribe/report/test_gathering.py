@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import geopandas
@@ -38,7 +38,7 @@ def test_located_entries_keeps_a_fire_from_a_single_use_iterator(
         iter([fire]),
         {},
         {},
-        datetime.datetime(2026, 8, 2, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 2, tzinfo=dt.UTC),
         tmp_path,
     )
     assert len(entries) == 1
@@ -107,7 +107,7 @@ def test_report_entry_captures_fire_facts(monkeypatch: pytest.MonkeyPatch) -> No
         fire,
         {},
         {},
-        datetime.datetime(2026, 8, 2, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 2, tzinfo=dt.UTC),
     )
 
     description = entry.description
@@ -118,11 +118,11 @@ def test_report_entry_captures_fire_facts(monkeypatch: pytest.MonkeyPatch) -> No
     assert entry.status is peri_scribe.models.FireStatus.ACTIVE
     assert description.area.m_as("acres") == pytest.approx(100.0)
     assert description.percent_contained == pytest.approx(50.0)
-    assert description.discovery_time == datetime.datetime(
+    assert description.discovery_time == dt.datetime(
         2026,
         8,
         1,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )
     assert entry.growth is not None
     assert entry.growth_percent is not None
@@ -159,7 +159,7 @@ def test_report_entry_prefers_unique_fire_identifier(
         fire,
         {},
         {},
-        datetime.datetime(2026, 8, 2, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 2, tzinfo=dt.UTC),
     )
 
     assert entry.identifier == "2026-casnd-150541"
@@ -356,7 +356,7 @@ def test_report_entry_captures_location() -> None:
         fire,
         {},
         {},
-        datetime.datetime(2026, 8, 2, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 2, tzinfo=dt.UTC),
         location="15 mi ESE of Portland, OR",
     )
 
@@ -603,7 +603,7 @@ def test_located_entries_attach_location_phrases(
         (fire,),
         {},
         {},
-        datetime.datetime(2026, 8, 2, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 2, tzinfo=dt.UTC),
         pathlib.Path("data/2026"),
     )
 

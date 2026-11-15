@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import typing
 
@@ -39,8 +39,7 @@ def test_json_native_value_normalizes_nested_numpy_and_date_values() -> None:
         == tests.helpers.factories.peri_scribe.geo.parsing.ITEM_VALUE
     )
     assert (
-        peri_scribe.geo.parsing.json_native_value(datetime.date(2026, 5, 4))
-        == "2026-05-04"
+        peri_scribe.geo.parsing.json_native_value(dt.date(2026, 5, 4)) == "2026-05-04"
     )
 
 
@@ -259,12 +258,12 @@ def test_fire_record_from_row_retains_recorded_name_and_mission_alias() -> None:
 
 
 def test_observation_time_from_parses_datetime_and_iso() -> None:
-    naive = datetime.datetime(2026, 8, 9, 1, 28, 25)
+    naive = dt.datetime(2026, 8, 9, 1, 28, 25)
     assert peri_scribe.geo.parsing.observation_time_from(naive) == (
-        datetime.datetime(2026, 8, 9, 1, 28, 25, tzinfo=datetime.UTC)
+        dt.datetime(2026, 8, 9, 1, 28, 25, tzinfo=dt.UTC)
     )
     assert peri_scribe.geo.parsing.observation_time_from("2026-08-09T01:28:25") == (
-        datetime.datetime(2026, 8, 9, 1, 28, 25, tzinfo=datetime.UTC)
+        dt.datetime(2026, 8, 9, 1, 28, 25, tzinfo=dt.UTC)
     )
 
 
@@ -399,17 +398,17 @@ def test_row_attributes_excludes_geometry_column() -> None:
 
 
 def test_observation_time_from_preserves_aware_datetime() -> None:
-    aware = datetime.datetime(
+    aware = dt.datetime(
         2026,
         8,
         16,
         0,
         10,
         45,
-        tzinfo=datetime.timezone(datetime.timedelta(hours=1)),
+        tzinfo=dt.timezone(dt.timedelta(hours=1)),
     )
     assert peri_scribe.geo.parsing.observation_time_from(aware) == aware.astimezone(
-        datetime.UTC,
+        dt.UTC,
     )
 
 
@@ -422,7 +421,7 @@ def test_record_cache_row_values_are_json_safe() -> None:
         object_id=None,
         source_name="sources",
         attributes={
-            "when": datetime.datetime(2026, 8, 29, tzinfo=datetime.UTC),
+            "when": dt.datetime(2026, 8, 29, tzinfo=dt.UTC),
             "count": 5,
             "odd": object(),
         },
@@ -450,7 +449,7 @@ def test_complex_memberships_from_row_ignores_unknown_relationship_flags(
 
 
 def test_complex_memberships_from_row_preserves_parent_without_label() -> None:
-    time = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC)
+    time = dt.datetime(2026, 7, 1, tzinfo=dt.UTC)
     row = pd.Series({
         "IrwinID": "child",
         "IsCpxChild": True,
@@ -490,7 +489,7 @@ def test_complex_memberships_from_row_preserves_each_distinct_child_identifier(
     *,
     assigned: bool,
 ) -> None:
-    time = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC)
+    time = dt.datetime(2026, 7, 1, tzinfo=dt.UTC)
     row = pd.Series({
         "IrwinID": primary,
         "UniqueFireIdentifier": secondary,

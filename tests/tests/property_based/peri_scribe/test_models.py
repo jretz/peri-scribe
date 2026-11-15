@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis
 import hypothesis.strategies
@@ -26,12 +26,12 @@ def test_canonical_fire_identifier_accepts_single_pass_iterators(
     scenario=tests.helpers.strategies.peri_scribe.models.clock_change_comparisons(),
 )
 def test_times_are_contemporaneous_is_independent_of_time_zone_representation(
-    scenario: tuple[datetime.datetime, datetime.datetime, datetime.timedelta],
+    scenario: tuple[dt.datetime, dt.datetime, dt.timedelta],
 ) -> None:
     left, right, tolerance = scenario
     expected = peri_scribe.models.times_are_contemporaneous(
-        left.astimezone(datetime.UTC),
-        right.astimezone(datetime.UTC),
+        left.astimezone(dt.UTC),
+        right.astimezone(dt.UTC),
         tolerance,
     )
     assert (

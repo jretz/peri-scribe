@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 import re
@@ -51,8 +51,8 @@ def includes_evidence(line: bytes) -> bool:
 class Window:
     """Both bounds use the same clock reading and include their endpoints."""
 
-    start: datetime.datetime
-    end: datetime.datetime
+    start: dt.datetime
+    end: dt.datetime
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -60,10 +60,10 @@ class Run:
     """A completed invocation includes gate stops and failures after writing KMZ."""
 
     identifier: str
-    started: datetime.datetime
-    finished: datetime.datetime
+    started: dt.datetime
+    finished: dt.datetime
     duration: pint.Quantity
-    geography: datetime.datetime | None
+    geography: dt.datetime | None
     produced_kmz: bool
 
 
@@ -71,9 +71,9 @@ class Run:
 class KmzWrite:
     """Successful output consumes its inputs even if the command never finishes."""
 
-    written: datetime.datetime
-    geography: datetime.datetime | None
-    finished: datetime.datetime | None = None
+    written: dt.datetime
+    geography: dt.datetime | None
+    finished: dt.datetime | None = None
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -81,7 +81,7 @@ class Evidence:
     """Source collection times connect retained snapshots to individual publications."""
 
     runs: tuple[Run, ...]
-    snapshots: dict[str, datetime.datetime]
+    snapshots: dict[str, dt.datetime]
     kmz_writes: tuple[KmzWrite, ...] = ()
 
 
@@ -91,15 +91,15 @@ class Collection:
 
     window: Window
     year: str | None
-    starts: dict[str, datetime.datetime] = dataclasses.field(default_factory=dict)
-    geography: dict[str | None, datetime.datetime] = dataclasses.field(
+    starts: dict[str, dt.datetime] = dataclasses.field(default_factory=dict)
+    geography: dict[str | None, dt.datetime] = dataclasses.field(
         default_factory=dict,
     )
     pending_writes: dict[str, list[int]] = dataclasses.field(default_factory=dict)
     kmz_writes: list[KmzWrite] = dataclasses.field(default_factory=list)
-    snapshots: dict[str, datetime.datetime] = dataclasses.field(default_factory=dict)
+    snapshots: dict[str, dt.datetime] = dataclasses.field(default_factory=dict)
     runs: list[Run] = dataclasses.field(default_factory=list)
-    missing_starts: list[datetime.datetime] = dataclasses.field(default_factory=list)
+    missing_starts: list[dt.datetime] = dataclasses.field(default_factory=list)
 
 
 def records(
@@ -116,8 +116,8 @@ def records(
         Small command and phase records in chronological order.
     """
     # A copied production directory may use a different timezone from this machine.
-    first_month = (window.start - datetime.timedelta(days=1)).strftime("%Y-%m")
-    last_month = (window.end + datetime.timedelta(days=1)).strftime("%Y-%m")
+    first_month = (window.start - dt.timedelta(days=1)).strftime("%Y-%m")
+    last_month = (window.end + dt.timedelta(days=1)).strftime("%Y-%m")
     paths = [
         path
         for path in peri_scribe.log_reading.log_paths(directory)
@@ -172,7 +172,7 @@ def relative_snapshot(fields: dict[str, object], year: str | None) -> str | None
 def complete_phase(
     state: Collection,
     fields: dict[str, object],
-    timestamp: datetime.datetime,
+    timestamp: dt.datetime,
     identifier: str,
 ) -> None:
     """Capture consumed inputs when KMZ writing succeeds, before reports can fail.
@@ -202,7 +202,7 @@ def complete_phase(
 def complete_command(
     state: Collection,
     fields: dict[str, object],
-    timestamp: datetime.datetime,
+    timestamp: dt.datetime,
     identifier: str,
 ) -> None:
     """Attach an observed command endpoint only to writes from that invocation.
@@ -224,7 +224,7 @@ def complete_command(
         return
     elapsed = units.Quantity(duration["value"], duration["units"]).to("seconds")
     recorded_start = state.starts.pop(identifier, None)
-    started = recorded_start or timestamp - datetime.timedelta(
+    started = recorded_start or timestamp - dt.timedelta(
         seconds=float(elapsed.magnitude),
     )
     if elapsed.magnitude < 0 or not state.window.start <= timestamp <= state.window.end:
@@ -248,7 +248,7 @@ def collect(
     window: Window,
     *,
     year: str | None = None,
-) -> tuple[Evidence, datetime.datetime | None]:
+) -> tuple[Evidence, dt.datetime | None]:
     """Keep completed runs and independent successful-write consumption evidence.
 
     Args:
@@ -307,7 +307,7 @@ def read(directory: pathlib.Path, window: Window) -> Evidence:
     if missing_start is None:
         return evidence
     context = Window(
-        start=min(window.start, missing_start) - datetime.timedelta(seconds=2),
+        start=min(window.start, missing_start) - dt.timedelta(seconds=2),
         end=window.end,
     )
     return collect(records(directory, context), window, year=year)[0]

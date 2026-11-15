@@ -2,7 +2,7 @@
 
 import compression.zstd
 import contextlib
-import datetime
+import datetime as dt
 import json
 import pathlib
 import re
@@ -49,7 +49,7 @@ def records(value: str) -> tuple[dict[str, object], ...]:
             "Starting phase" if important == "TRUE" else "Progress",
             phase="fetch",
             run_id=str(run),
-            when=base + datetime.timedelta(hours=int(when)),
+            when=base + dt.timedelta(hours=int(when)),
             record=index,
         )
         for index, (when, run, important) in enumerate(parsed, 1)
@@ -63,7 +63,7 @@ def replay_partition(state: dict[str, str]) -> None:
         state: One checked recent/context partition.
     """
     values = records(state["records"])
-    since = tests.helpers.factories.peri_scribe.monitor.status.NOW + datetime.timedelta(
+    since = tests.helpers.factories.peri_scribe.monitor.status.NOW + dt.timedelta(
         hours=RECENT_START,
     )
     recent = tuple(peri_scribe.monitor.history.recent_records(values, since))
@@ -122,7 +122,7 @@ def replay_reader(
     )
     now = (
         tests.helpers.factories.peri_scribe.monitor.status.NOW
-        + datetime.timedelta(
+        + dt.timedelta(
             hours=RECENT_START,
         )
         + peri_scribe.monitor.history.WINDOW

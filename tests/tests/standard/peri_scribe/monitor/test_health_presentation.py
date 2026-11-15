@@ -1,7 +1,7 @@
 """Presentation preserves health explanations, ages, and evidence links."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import unittest.mock
 
 import pytest
@@ -18,14 +18,14 @@ import tests.helpers.factories.peri_scribe.monitor.status
     ("elapsed", "expected"),
     [
         (None, "unknown"),
-        (datetime.timedelta(seconds=30), "<1m"),
-        (datetime.timedelta(minutes=12), "12m"),
-        (datetime.timedelta(hours=2, minutes=3), "2h 3m"),
-        (datetime.timedelta(days=3, hours=2), "3d 2h"),
+        (dt.timedelta(seconds=30), "<1m"),
+        (dt.timedelta(minutes=12), "12m"),
+        (dt.timedelta(hours=2, minutes=3), "2h 3m"),
+        (dt.timedelta(days=3, hours=2), "3d 2h"),
     ],
 )
 def test_age_compact_elapsed_values(
-    elapsed: datetime.timedelta | None,
+    elapsed: dt.timedelta | None,
     expected: str,
 ) -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
@@ -89,7 +89,7 @@ def test_coverage_metric_errors_without_entries_in_the_last_48_hours(
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Outside window",
-            when=now - datetime.timedelta(hours=hours),
+            when=now - dt.timedelta(hours=hours),
         ),
     )
     metric = peri_scribe.monitor.health_presentation.coverage_metric(
@@ -133,7 +133,7 @@ def test_present_report_behind_latest_kmz_is_warning() -> None:
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.finished(
             "reports",
-            when=now - datetime.timedelta(minutes=1),
+            when=now - dt.timedelta(minutes=1),
         ),
         tests.helpers.factories.peri_scribe.monitor.status.finished("kmz"),
     )
@@ -172,7 +172,7 @@ def test_present_fresh_complete_system_is_green() -> None:
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting command",
             command="run",
-            when=now - datetime.timedelta(days=3),
+            when=now - dt.timedelta(days=3),
         ),
         tests.helpers.factories.peri_scribe.monitor.status.finished("fetch"),
         tests.helpers.factories.peri_scribe.monitor.status.record(
@@ -277,7 +277,7 @@ def test_transition_metrics_format_only_the_eight_selected_rows(
             tests.helpers.factories.peri_scribe.monitor.status.finished(
                 "kmz",
                 run_id=str(index),
-                when=now if same_time else now - datetime.timedelta(minutes=20 - index),
+                when=now if same_time else now - dt.timedelta(minutes=20 - index),
             )
             for index in range(20)
         ),
@@ -316,11 +316,11 @@ def test_deadline_updates_elapsed_text_without_rebuilding_health(
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
     history = peri_scribe.monitor.history.History()
     output = peri_scribe.monitor.status.Output(
-        modified=now - datetime.timedelta(seconds=elapsed),
+        modified=now - dt.timedelta(seconds=elapsed),
     )
     files = peri_scribe.monitor.status.Files(kmz=output, report=output)
     snapshot = peri_scribe.monitor.projection.refresh(history, files, now)
-    deadline = now + datetime.timedelta(seconds=remaining)
+    deadline = now + dt.timedelta(seconds=remaining)
     assert peri_scribe.monitor.health_presentation.deadline(snapshot, now) == deadline
     before = peri_scribe.monitor.health_presentation.prepare(snapshot, now)
     after = peri_scribe.monitor.health_presentation.prepare(snapshot, deadline)
@@ -344,7 +344,7 @@ def test_deadline_without_ages_needs_no_clock_refresh() -> None:
 
 def test_deadline_handles_clock_moving_before_activity() -> None:
     now = tests.helpers.factories.peri_scribe.monitor.status.NOW
-    future = now + datetime.timedelta(seconds=30)
+    future = now + dt.timedelta(seconds=30)
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting command",
@@ -366,7 +366,7 @@ def test_deadline_tracks_elapsed_command_time_before_latest_progress_age() -> No
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         tests.helpers.factories.peri_scribe.monitor.status.record(
             "Starting command",
-            when=now - datetime.timedelta(seconds=50),
+            when=now - dt.timedelta(seconds=50),
             command="run",
         ),
         tests.helpers.factories.peri_scribe.monitor.status.record("Working"),
@@ -379,7 +379,7 @@ def test_deadline_tracks_elapsed_command_time_before_latest_progress_age() -> No
     assert peri_scribe.monitor.health_presentation.deadline(
         snapshot,
         now,
-    ) == now + datetime.timedelta(seconds=10)
+    ) == now + dt.timedelta(seconds=10)
 
 
 @pytest.mark.parametrize(

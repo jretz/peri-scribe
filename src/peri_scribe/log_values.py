@@ -2,7 +2,7 @@
 
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import json
 import pathlib
@@ -39,14 +39,14 @@ def log_value(value: object) -> object:
             value = sorted(value)
     if isinstance(value, (list, tuple)):
         return [log_value(item) for item in value]
-    if isinstance(value, datetime.timedelta):
+    if isinstance(value, dt.timedelta):
         value = value.total_seconds() * units.seconds
     if isinstance(value, pint.Quantity):
         unit_name = str(value.units)
         return {"value": float(value.magnitude), "units": unit_name}
     if isinstance(value, (enum.StrEnum, pathlib.PurePath, pyproj.CRS)):
         return str(value)
-    if isinstance(value, (datetime.date, datetime.time)):
+    if isinstance(value, (dt.date, dt.time)):
         return value.isoformat()
     return value
 

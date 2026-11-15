@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import zoneinfo
 
 import pytest
@@ -26,24 +26,24 @@ def test_canonical_fire_identifier_preserves_iterator_fallbacks(
     ("left", "right", "tolerance", "expected"),
     [
         (
-            datetime.datetime(2026, 3, 8, 9, 5, tzinfo=datetime.UTC),
-            datetime.datetime(2026, 3, 8, 10, tzinfo=datetime.UTC),
-            datetime.timedelta(minutes=55),
+            dt.datetime(2026, 3, 8, 9, 5, tzinfo=dt.UTC),
+            dt.datetime(2026, 3, 8, 10, tzinfo=dt.UTC),
+            dt.timedelta(minutes=55),
             True,
         ),
         (
-            datetime.datetime(2026, 11, 1, 8, tzinfo=datetime.UTC),
-            datetime.datetime(2026, 11, 1, 9, tzinfo=datetime.UTC),
-            datetime.timedelta(0),
+            dt.datetime(2026, 11, 1, 8, tzinfo=dt.UTC),
+            dt.datetime(2026, 11, 1, 9, tzinfo=dt.UTC),
+            dt.timedelta(0),
             False,
         ),
     ],
     ids=["skipped-hour", "repeated-hour"],
 )
 def test_times_are_contemporaneous_uses_elapsed_time_across_clock_changes(
-    left: datetime.datetime,
-    right: datetime.datetime,
-    tolerance: datetime.timedelta,
+    left: dt.datetime,
+    right: dt.datetime,
+    tolerance: dt.timedelta,
     *,
     expected: bool,
 ) -> None:
@@ -59,12 +59,12 @@ def test_times_are_contemporaneous_uses_elapsed_time_across_clock_changes(
 
 
 def test_times_are_contemporaneous_accepts_naive_times() -> None:
-    left = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC).replace(tzinfo=None)
-    right = left + datetime.timedelta(hours=1)
+    left = dt.datetime(2026, 7, 1, tzinfo=dt.UTC).replace(tzinfo=None)
+    right = left + dt.timedelta(hours=1)
     assert peri_scribe.models.times_are_contemporaneous(
         left,
         right,
-        datetime.timedelta(hours=1),
+        dt.timedelta(hours=1),
     )
 
 
@@ -73,11 +73,11 @@ def test_times_are_contemporaneous_rejects_mixed_naive_and_aware_times(
     *,
     reverse: bool,
 ) -> None:
-    aware = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC)
+    aware = dt.datetime(2026, 7, 1, tzinfo=dt.UTC)
     naive = aware.replace(tzinfo=None)
     left, right = (aware, naive) if reverse else (naive, aware)
     with pytest.raises(TypeError, match="offset-naive and offset-aware"):
-        peri_scribe.models.times_are_contemporaneous(left, right, datetime.timedelta(0))
+        peri_scribe.models.times_are_contemporaneous(left, right, dt.timedelta(0))
 
 
 def test_fire_complex_links_fires_circularly() -> None:

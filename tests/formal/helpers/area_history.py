@@ -1,7 +1,7 @@
 """Dated evidence exercises the complete area selector against its proved fold."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 
 import numpy as np
@@ -154,7 +154,7 @@ def implementation(
     geometry = shapely.box(-120.01, 40, -120, 40.01)
     perimeters = pd.DataFrame([
         {
-            "observation_time": origin + datetime.timedelta(seconds=item.time),
+            "observation_time": origin + dt.timedelta(seconds=item.time),
             "source_file": str(item.provenance),
             "source_subsource": "FIRIS" if item.surveyed else "WFIGS",
             "geometry": geometry,
@@ -166,9 +166,9 @@ def implementation(
     ])
     updates = tuple(
         peri_scribe.incidents.IncidentUpdate(
-            observation_time=origin + datetime.timedelta(seconds=item.time),
+            observation_time=origin + dt.timedelta(seconds=item.time),
             report_time=(
-                origin + datetime.timedelta(seconds=item.confirmation)
+                origin + dt.timedelta(seconds=item.confirmation)
                 if item.confirmation >= 0
                 else None
             ),

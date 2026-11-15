@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import tempfile
 
@@ -48,7 +48,7 @@ def test_located_entries_accepts_an_iterator_like_a_list(names: list[str]) -> No
         )
         for index, name in enumerate(names)
     ]
-    now = datetime.datetime(2026, 8, 2, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 8, 2, tzinfo=dt.UTC)
     with tempfile.TemporaryDirectory() as directory:
         year_directory = pathlib.Path(directory)
         expected = peri_scribe.report.gathering.located_entries(

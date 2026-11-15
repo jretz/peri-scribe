@@ -18,7 +18,8 @@ npm_config_cache = '{{env.npm_config_cache | default(value=config_root ~ "/.cach
 lockfile = true
 minimum_release_age = "3d"
 quiet = true
-java.shorthand_vendor = "temurin"
+java.shorthand_vendor = "corretto"
+task.run_auto_install = false
 
 [tools]
 "cargo:gitnr" = "latest"

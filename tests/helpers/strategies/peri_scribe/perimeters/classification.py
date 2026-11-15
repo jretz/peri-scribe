@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis.strategies
 import shapely.affinity
@@ -78,7 +78,7 @@ def extent_histories(
     Returns:
         The latest perimeter pair and a permuted history with older and unusable rows.
     """
-    base = datetime.datetime(2026, 7, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 7, 1, tzinfo=dt.UTC)
     sources = (
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
@@ -88,7 +88,7 @@ def extent_histories(
             source,
             draw(tests.helpers.strategies.geometry.rectangles()),
             observed_at=base
-            + datetime.timedelta(
+            + dt.timedelta(
                 hours=draw(hypothesis.strategies.integers(-24, 24)),
             ),
         )
@@ -100,7 +100,7 @@ def extent_histories(
             draw(hypothesis.strategies.sampled_from(sources)),
             draw(tests.helpers.strategies.geometry.rectangles()),
             observed_at=base
-            - datetime.timedelta(
+            - dt.timedelta(
                 hours=draw(hypothesis.strategies.integers(25, 100)),
             ),
             serial_number=serial + 1,
@@ -111,7 +111,7 @@ def extent_histories(
         tests.helpers.factories.peri_scribe.perimeters.signals.observation(
             source,
             shapely.Polygon(),
-            observed_at=base + datetime.timedelta(days=2),
+            observed_at=base + dt.timedelta(days=2),
         )
         for source in sources
     )
@@ -119,7 +119,7 @@ def extent_histories(
         tests.helpers.factories.peri_scribe.perimeters.signals.observation(
             tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_LOCATION,
             draw(tests.helpers.strategies.geometry.rectangles()),
-            observed_at=base + datetime.timedelta(days=2),
+            observed_at=base + dt.timedelta(days=2),
         ),
     )
     return latest, list(draw(hypothesis.strategies.permutations(history)))

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import pytest
 import shapely.geometry
@@ -30,9 +30,9 @@ def test_fire_folder_includes_point_perimeters_and_interior(
     style_urls: dict[str, str],
 ) -> None:
     point = shapely.geometry.Point(1.0, 1.0)
-    antepenultimate_time = datetime.datetime(2026, 8, 3, 23, 0, tzinfo=datetime.UTC)
-    penultimate_time = datetime.datetime(2026, 8, 4, 16, 15, tzinfo=datetime.UTC)
-    latest_time = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    antepenultimate_time = dt.datetime(2026, 8, 3, 23, 0, tzinfo=dt.UTC)
+    penultimate_time = dt.datetime(2026, 8, 4, 16, 15, tzinfo=dt.UTC)
+    latest_time = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     fire = peri_scribe.kml.fire_data.FireGeometry(
         name="Bug",
         status=peri_scribe.models.FireStatus.ACTIVE,
@@ -182,8 +182,8 @@ def test_fire_folder_shows_only_available_perimeters(
 def test_fire_folder_draws_interior_from_difference_rings(
     style_urls: dict[str, str],
 ) -> None:
-    first_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 8, 7, 20, 0, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 8, 7, 20, 0, tzinfo=dt.UTC)
     fire = peri_scribe.kml.fire_data.FireGeometry(
         name="Bug",
         status=peri_scribe.models.FireStatus.ACTIVE,
@@ -351,8 +351,8 @@ def test_fire_folder_without_point_or_perimeters_is_empty(
 def test_fire_folder_lists_point_tour_and_interior_in_order(
     style_urls: dict[str, str],
 ) -> None:
-    first_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 8, 7, 20, 0, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 8, 7, 20, 0, tzinfo=dt.UTC)
     fire = peri_scribe.kml.fire_data.FireGeometry(
         name="Bug",
         status=peri_scribe.models.FireStatus.ACTIVE,
@@ -541,37 +541,37 @@ def test_fire_folder_holds_point_and_ring_folders(style_urls: dict[str, str]) ->
         progression_rings=(
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(1.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     13,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
                 area=100.0 * units.Unit("meters ** 2"),
             ),
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(2.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     14,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
                 area=100.0 * units.Unit("meters ** 2"),
             ),
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(3.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     15,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
                 area=100.0 * units.Unit("meters ** 2"),
             ),
@@ -688,7 +688,7 @@ def test_fire_folder_holds_point_and_ring_folders(style_urls: dict[str, str]) ->
 
 def test_fire_folder_falls_back_to_latest_perimeter(style_urls: dict[str, str]) -> None:
     point = shapely.geometry.Point(1.0, 1.0)
-    latest_time = datetime.datetime(2026, 8, 15, 20, 0, tzinfo=datetime.UTC)
+    latest_time = dt.datetime(2026, 8, 15, 20, 0, tzinfo=dt.UTC)
     fire = peri_scribe.kml.fire_data.FireGeometry(
         name="Bug",
         status=peri_scribe.models.FireStatus.ACTIVE,
@@ -748,35 +748,35 @@ def test_fire_folder_lists_point_tour_and_rings_in_order(
         progression_rings=(
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(1.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     13,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
             ),
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(2.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     14,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
             ),
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(3.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     15,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
             ),
         ),
@@ -873,13 +873,13 @@ def test_fire_folder_hides_its_tree(style_urls: dict[str, str]) -> None:
         progression_rings=(
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(1.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     15,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
             ),
         ),
@@ -909,13 +909,13 @@ def test_fire_folder_can_load_visible(style_urls: dict[str, str]) -> None:
         progression_rings=(
             peri_scribe.perimeters.progression.Ring(
                 geometry=tests.helpers.factories.geometry.square(1.0),
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     8,
                     15,
                     20,
                     0,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
             ),
         ),
@@ -1099,8 +1099,8 @@ def test_status_folder_can_load_hidden(style_urls: dict[str, str]) -> None:
 
 
 def test_status_folder_holds_every_fire(style_urls: dict[str, str]) -> None:
-    first_time = datetime.datetime(2026, 8, 13, 20, 0, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 8, 14, 20, 0, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 8, 13, 20, 0, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 8, 14, 20, 0, tzinfo=dt.UTC)
     with_rings = peri_scribe.kml.fire_data.FireGeometry(
         name="Rings",
         status=peri_scribe.models.FireStatus.ACTIVE,
@@ -1205,8 +1205,8 @@ def test_fire_folder_interior_ring_balloons_lead_with_added_area(
     description = peri_scribe.presentation.descriptions.FireDescription(
         identifier="2026-cabug-000001",
     )
-    first_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 8, 7, 20, 0, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 8, 7, 20, 0, tzinfo=dt.UTC)
     first_ring = tests.helpers.factories.geometry.square(1.0)
     second_ring = tests.helpers.factories.geometry.square(2.0)
     fire = peri_scribe.kml.fire_data.FireGeometry(

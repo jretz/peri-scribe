@@ -16,6 +16,7 @@ PERI_SCRIBE_TLA_JAR="$(mise where github:tlaplus/tlaplus)/tla2tools.jar" \
 
 [formal-lean]
 description = "Build and check Lean proofs and the executable policy oracle"
+depends = ["install-tools"]
 dir = "tests/formal/lean"
 run = "lake build"
 

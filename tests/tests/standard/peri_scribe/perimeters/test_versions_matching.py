@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import pytest
 import shapely
@@ -30,16 +30,16 @@ def test_identical_observation_index_retains_first_match_in_input_order() -> Non
     versions = [
         dataclasses.replace(
             observation,
-            observation_time=time - datetime.timedelta(days=1),
+            observation_time=time - dt.timedelta(days=1),
         ),
         dataclasses.replace(
             observation,
             geometry=shapely.MultiPolygon([shapely.reverse(shapely.box(0, 0, 1, 1))]),
-            observation_time=time + datetime.timedelta(hours=4),
+            observation_time=time + dt.timedelta(hours=4),
         ),
         dataclasses.replace(
             observation,
-            observation_time=time - datetime.timedelta(hours=4),
+            observation_time=time - dt.timedelta(hours=4),
         ),
     ]
     assert (
@@ -61,7 +61,7 @@ def test_identical_observation_index_skips_distant_geometry_comparisons(
     )
     existing = dataclasses.replace(
         observation,
-        observation_time=time + datetime.timedelta(hours=4, microseconds=1),
+        observation_time=time + dt.timedelta(hours=4, microseconds=1),
     )
     monkeypatch.setattr(
         peri_scribe.perimeters.versions,

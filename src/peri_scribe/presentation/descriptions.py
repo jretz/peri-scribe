@@ -7,7 +7,7 @@ Design notes:
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import math
 import typing
 
@@ -270,7 +270,7 @@ def format_personnel_count(value: float | None) -> str | None:
     return format_number(value)
 
 
-def format_pacific_time(value: datetime.datetime | None) -> str | None:
+def format_pacific_time(value: dt.datetime | None) -> str | None:
     """Format *value* in America/Los_Angeles time with its PDT or PST marker.
 
     Maps and reports are organized by year, so this compact timestamp leaves the year
@@ -283,9 +283,7 @@ def format_pacific_time(value: datetime.datetime | None) -> str | None:
         The formatted timestamp, like ``08/02 22:30 PDT``, or None.
 
     Examples:
-        >>> format_pacific_time(
-        ...     datetime.datetime(2025, 8, 2, 5, 30, tzinfo=datetime.UTC)
-        ... )
+        >>> format_pacific_time(dt.datetime(2025, 8, 2, 5, 30, tzinfo=dt.UTC))
         '08/01 22:30 PDT'
     """
     if value is None:
@@ -309,9 +307,9 @@ class FireDescription:
     estimated_final_cost: pint.Quantity[float] | None = None
     total_personnel: float | None = None
     protecting_unit: str | None = None
-    discovery_time: datetime.datetime | None = None
-    observation_time: datetime.datetime | None = None
-    initial_response_time: datetime.datetime | None = None
+    discovery_time: dt.datetime | None = None
+    observation_time: dt.datetime | None = None
+    initial_response_time: dt.datetime | None = None
     incident_type: str | None = None
     incident_complexity: str | None = None
     fuel_model: str | None = None

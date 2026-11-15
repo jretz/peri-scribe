@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import math
 import operator
 import typing
@@ -24,7 +24,7 @@ if typing.TYPE_CHECKING:
 
 TOP_FIRE_COUNT = 50
 
-NEW_NOTABLE_DISCOVERY_LOOKBACK = datetime.timedelta(days=5)
+NEW_NOTABLE_DISCOVERY_LOOKBACK = dt.timedelta(days=5)
 
 NEW_NOTABLE_MINIMUM_AREA_ACRES = 100.0
 
@@ -32,13 +32,13 @@ NEW_NOTABLE_SIZE_AREA_ACRES = 1_000.0
 
 NEW_NOTABLE_MINIMUM_BUILDINGS = 100
 
-FAST_GROWTH_LOOKBACK = datetime.timedelta(hours=48)
+FAST_GROWTH_LOOKBACK = dt.timedelta(hours=48)
 
 MINIMUM_FAST_GROWTH = 1_000.0 * units.acres
 
 MINIMUM_FAST_GROWTH_PERCENT = 10.0 * units.percent
 
-MOST_PERSONNEL_UPDATE_LOOKBACK = datetime.timedelta(days=7)
+MOST_PERSONNEL_UPDATE_LOOKBACK = dt.timedelta(days=7)
 
 NOTABLE_SCORE_FRACTION = 0.20
 
@@ -243,7 +243,7 @@ def new_notable_signals_qualify(entry: peri_scribe.models.FireScoreEntry) -> boo
 def new_notable_fires[Fire: peri_scribe.presentation.fire_data.FireSummary](
     fires: list[Fire],
     scores: peri_scribe.models.FireScores,
-    reference_time: datetime.datetime | None,
+    reference_time: dt.datetime | None,
 ) -> list[Fire]:
     """Return newly discovered fires that meet the notable-fire criteria.
 
@@ -311,7 +311,7 @@ def type_one_fires[Fire: peri_scribe.presentation.fire_data.FireSummary](
 
 def fire_growth(
     fire: peri_scribe.presentation.fire_data.FireSummary,
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
 ) -> tuple[pint.Quantity[float] | None, pint.Quantity[float] | None]:
     """Return *fire*'s mapped growth over the fast-growth window.
 
@@ -328,7 +328,7 @@ def fire_growth(
         The growth and growth percent, or None for each when it cannot be measured.
     """
     timed_perimeters: list[
-        tuple[datetime.datetime, peri_scribe.presentation.perimeters.Perimeter],
+        tuple[dt.datetime, peri_scribe.presentation.perimeters.Perimeter],
     ] = []
     for perimeter in fire.perimeters:
         observation_time = perimeter.observation_time
@@ -359,7 +359,7 @@ def fire_growth(
 
 def fast_growing_fires_by_acres[Fire: peri_scribe.presentation.fire_data.FireSummary](
     fires: list[Fire],
-    reference_time: datetime.datetime | None,
+    reference_time: dt.datetime | None,
 ) -> list[Fire]:
     """Return the fires that grew most in area over the fast-growth window.
 
@@ -388,7 +388,7 @@ def fast_growing_fires_by_acres[Fire: peri_scribe.presentation.fire_data.FireSum
 
 def fast_growing_fires_by_percent[Fire: peri_scribe.presentation.fire_data.FireSummary](
     fires: list[Fire],
-    reference_time: datetime.datetime | None,
+    reference_time: dt.datetime | None,
 ) -> list[Fire]:
     """Return the fires that grew most by percent over the fast-growth window.
 
@@ -417,7 +417,7 @@ def fast_growing_fires_by_percent[Fire: peri_scribe.presentation.fire_data.FireS
 
 def most_personnel_fires[Fire: peri_scribe.presentation.fire_data.FireSummary](
     fires: list[Fire],
-    reference_time: datetime.datetime | None,
+    reference_time: dt.datetime | None,
 ) -> list[Fire]:
     """Return the fires with the most known personnel, updated recently.
 

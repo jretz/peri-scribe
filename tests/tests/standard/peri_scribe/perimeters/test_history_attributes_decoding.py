@@ -1,6 +1,6 @@
 """Regression tests for typed field priority in perimeter history."""
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -38,4 +38,4 @@ def test_datetime_attribute_invalid_edit_date_does_not_hide_modified_date(
         {"EditDate": value, "attr_ModifiedOnDateTime_dt": "2026-08-20T12:00:00Z"},
         "EditDate",
         "attr_ModifiedOnDateTime_dt",
-    ) == datetime.datetime(2026, 8, 20, 12, tzinfo=datetime.UTC)
+    ) == dt.datetime(2026, 8, 20, 12, tzinfo=dt.UTC)

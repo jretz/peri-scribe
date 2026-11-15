@@ -1,7 +1,7 @@
 """Corrections transfer saved history without overwriting its mapping evidence."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -123,7 +123,7 @@ def test_prepare_updates_keeps_a_losing_claimants_route_to_reclaim_history(
                 tmp_path,
                 [first, second],
                 tests.helpers.factories.peri_scribe.fire_updates_transfer.EPOCH
-                + datetime.timedelta(minutes=step),
+                + dt.timedelta(minutes=step),
             )
         )
         winner = "a" if first_time > second_time else "b"
@@ -185,7 +185,7 @@ def test_mapping_priority_uses_latest_nonempty_mapping_anywhere_in_history() -> 
         geometry=shapely.Polygon(),
         observation_time=(
             tests.helpers.factories.peri_scribe.fire_updates_transfer.EPOCH
-            + datetime.timedelta(days=1)
+            + dt.timedelta(days=1)
         ),
     )
     reordered = dataclasses.replace(

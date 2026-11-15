@@ -9,7 +9,7 @@ and retains point versions when their attributes change.
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -27,8 +27,8 @@ from measurement_units import units
 if typing.TYPE_CHECKING:
     import shapely
 
-CONTEMPORANEOUS_TOLERANCE = datetime.timedelta(hours=4)
-MAXIMUM_CAPTURE_AGE = datetime.timedelta(days=2)
+CONTEMPORANEOUS_TOLERANCE = dt.timedelta(hours=4)
+MAXIMUM_CAPTURE_AGE = dt.timedelta(days=2)
 SUPERSEDED_FOOTPRINT_OVERLAP = 0.95
 
 
@@ -60,8 +60,8 @@ class SourceObservation:
 
     source_kind: peri_scribe.perimeters.classification_data.FireSourceKind
     geometry: shapely.Geometry | None
-    observation_time: datetime.datetime | None
-    snapshot_time: datetime.datetime | None
+    observation_time: dt.datetime | None
+    snapshot_time: dt.datetime | None
     serial_number: int
     object_id: int | None
     source_file: str
@@ -69,7 +69,7 @@ class SourceObservation:
     superseded_sources: tuple[str, ...] = ()
 
 
-def last_edit_time_from(path: pathlib.Path) -> datetime.datetime | None:
+def last_edit_time_from(path: pathlib.Path) -> dt.datetime | None:
     """Return the snapshot's last-edit time encoded in *path*, or None.
 
     Args:
@@ -84,9 +84,9 @@ def last_edit_time_from(path: pathlib.Path) -> datetime.datetime | None:
         ).last_edit_timestamp
     except ValueError:
         return None
-    return datetime.datetime.fromtimestamp(
+    return dt.datetime.fromtimestamp(
         (last_edit_timestamp * units.milliseconds).m_as("seconds"),
-        tz=datetime.UTC,
+        tz=dt.UTC,
     )
 
 
@@ -123,7 +123,7 @@ def source_observation_from_row(
     )
 
 
-def effective_time(observation: SourceObservation) -> datetime.datetime | None:
+def effective_time(observation: SourceObservation) -> dt.datetime | None:
     """Return the observation's as-of time, falling back to its own edit time.
 
     Both perimeter feeds use ``poly_DateCurrent`` for the date a version became current.
@@ -154,7 +154,7 @@ def effective_time(observation: SourceObservation) -> datetime.datetime | None:
 
 def perimeter_sort_key(
     observation: SourceObservation,
-) -> tuple[datetime.datetime, int, int]:
+) -> tuple[dt.datetime, int, int]:
     """Return the ordering key for a perimeter observation.
 
     Args:
@@ -365,7 +365,7 @@ def merge_identical_observations(
     return versions
 
 
-def credible_capture_time(observation: SourceObservation) -> datetime.datetime | None:
+def credible_capture_time(observation: SourceObservation) -> dt.datetime | None:
     """Old or malformed capture fields cannot establish a mapping's freshness.
 
     Args:
@@ -383,7 +383,7 @@ def credible_capture_time(observation: SourceObservation) -> datetime.datetime |
         published is not None
         and captured is not None
         and captured.year == published.year
-        and datetime.timedelta(0) <= published - captured <= MAXIMUM_CAPTURE_AGE
+        and dt.timedelta(0) <= published - captured <= MAXIMUM_CAPTURE_AGE
     ):
         return captured
     return None
@@ -566,7 +566,7 @@ def point_versions(observations: list[SourceObservation]) -> list[SourceObservat
     return versions
 
 
-REVISION_WINDOW = datetime.timedelta(minutes=5)
+REVISION_WINDOW = dt.timedelta(minutes=5)
 REVISION_OVERLAP = 0.99
 
 
@@ -587,7 +587,7 @@ def revision_pair(left: SourceObservation, right: SourceObservation) -> bool:
     if (
         left_time is None
         or right_time is None
-        or not datetime.timedelta(0) <= right_time - left_time <= REVISION_WINDOW
+        or not dt.timedelta(0) <= right_time - left_time <= REVISION_WINDOW
     ):
         return False
     if left.source_kind is not right.source_kind:

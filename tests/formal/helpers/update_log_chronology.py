@@ -2,7 +2,7 @@
 
 import concurrent.futures
 import dataclasses
-import datetime
+import datetime as dt
 import fcntl
 import itertools
 import json
@@ -27,7 +27,7 @@ import tests.helpers.factories.peri_scribe.updates
 
 
 NOW = tests.formal.helpers.update_viewer.NOW
-OLD = -int(datetime.timedelta(days=23).total_seconds() * 1000)
+OLD = -int(dt.timedelta(days=23).total_seconds() * 1000)
 PHYSICAL_STATES = 20
 COMPOSED_CASES = 240
 type Key = tuple[int, int]

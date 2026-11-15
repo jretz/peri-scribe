@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import json
 import pathlib
@@ -146,7 +146,7 @@ class Reference:
             ),
         )
 
-    def mapped_time(self, identity: AreaKey) -> datetime.datetime | None:
+    def mapped_time(self, identity: AreaKey) -> dt.datetime | None:
         """A timestamp belongs to a claim only when its geometry supplies mapping.
 
         Args:
@@ -490,8 +490,8 @@ def observation(
                 observation_time=None
                 if survey is None
                 else (
-                    datetime.datetime(1970, 1, 1, tzinfo=datetime.UTC)
-                    + datetime.timedelta(seconds=survey)
+                    dt.datetime(1970, 1, 1, tzinfo=dt.UTC)
+                    + dt.timedelta(seconds=survey)
                 ),
                 area=(1000 + (survey or 0)) * units.acres,
                 source_references=frozenset({f"source-{survey}"}),
@@ -964,7 +964,7 @@ def publish_round(
     retained_bytes = {
         path: path.read_bytes() for path in (directory / "logs").glob("*.jsonl")
     }
-    with time_machine.travel(EPOCH + datetime.timedelta(hours=round_index), tick=False):
+    with time_machine.travel(EPOCH + dt.timedelta(hours=round_index), tick=False):
         peri_scribe.fire_updates.write_updates(directory, prepared)
         entries = peri_scribe.updates.read_entries(directory)
         peri_scribe.fire_updates.write_updates(directory, prepared)

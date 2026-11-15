@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis.strategies
 
@@ -45,15 +45,15 @@ def plot_series(
         ),
     )
     zone = draw(TIMEZONES)
-    base = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
     return tuple(
         svg_charts.models.PlotSeries(
             label=f"Series {index}",
             points=tuple(
                 svg_charts.models.SeriesPoint(
-                    observation_time=(
-                        base + datetime.timedelta(minutes=minute)
-                    ).astimezone(zone),
+                    observation_time=(base + dt.timedelta(minutes=minute)).astimezone(
+                        zone,
+                    ),
                     value=measurement,
                 )
                 for minute, measurement in history

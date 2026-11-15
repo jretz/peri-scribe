@@ -1,6 +1,6 @@
 """Record normalization preserves useful evidence even in incomplete logs."""
 
-import datetime
+import datetime as dt
 import json
 import typing
 
@@ -29,7 +29,7 @@ def test_timestamp_ignores_unusable_values(value: object) -> None:
 def test_timestamp_assumes_utc_for_naive_values() -> None:
     assert peri_scribe.monitor.events.timestamp(
         "2026-09-16T08:00:00",
-    ) == datetime.datetime(2026, 9, 16, 8, tzinfo=datetime.UTC)
+    ) == dt.datetime(2026, 9, 16, 8, tzinfo=dt.UTC)
 
 
 def test_event_path_retains_inherited_source_identity() -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 
@@ -13,7 +13,7 @@ if typing.TYPE_CHECKING:
 def earliest_linked_capture(
     target: peri_scribe.publication.Mapping,
     measurements: list[peri_scribe.publication.Mapping],
-) -> datetime.datetime:
+) -> dt.datetime:
     """Find the earliest same-shape capture by following overlapping alias sets.
 
     Args:

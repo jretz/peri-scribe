@@ -1,6 +1,6 @@
 """Keep numeric oracle provenance attached to real incident source rows."""
 
-import datetime
+import datetime as dt
 
 import peri_scribe.incidents
 import tests.formal.helpers.areas
@@ -30,11 +30,9 @@ def measurement(
     """
     epoch = tests.formal.helpers.areas.TIME
     return peri_scribe.incidents.IncidentUpdate(
-        observation_time=epoch + datetime.timedelta(seconds=observed),
+        observation_time=epoch + dt.timedelta(seconds=observed),
         report_time=(
-            None
-            if confirmation < 0
-            else epoch + datetime.timedelta(seconds=confirmation)
+            None if confirmation < 0 else epoch + dt.timedelta(seconds=confirmation)
         ),
         confirmed=confirmation >= 0 if confirmed is None else confirmed,
         source=str(source),

@@ -1,7 +1,7 @@
 """Monthly readers compose legacy archives, sealed components, and active tails."""
 
 import compression.zstd
-import datetime
+import datetime as dt
 import pathlib
 
 import peri_scribe.log_reading
@@ -41,7 +41,7 @@ def test_log_paths_discovers_months_represented_only_by_segments(
     )
     assert peri_scribe.log_reading.log_paths(
         tmp_path,
-        since=datetime.datetime(2026, 10, 1).astimezone(),
+        since=dt.datetime(2026, 10, 1).astimezone(),
     ) == (tmp_path / "2026-10.jsonl",)
 
 

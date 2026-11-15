@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import pint
@@ -27,8 +27,7 @@ def test_prepare_histories_retains_guards_only_for_qualifying_evidence(
         {
             "fire_identifier": ["unknown", "small", "boundary", "large"],
             "fire_name": ["Unknown", "Small", "Boundary", "Large"],
-            "observation_time": [datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)]
-            * 4,
+            "observation_time": [dt.datetime(2026, 9, 1, tzinfo=dt.UTC)] * 4,
             "incident_size": [None, 24.0, 25.0, 40.0],
         },
         [None] * 4,

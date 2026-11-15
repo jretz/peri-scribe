@@ -1,7 +1,7 @@
 """Preserve real builder persistence across independent interpreter lifetimes."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import importlib
 import json
@@ -66,14 +66,14 @@ def run(request: tests.formal.helpers.crash_worker.Request) -> None:
             for key, value in payload["states"].items()
         }
         scenario.timestamps = {
-            int(key): datetime.datetime.fromisoformat(value)
+            int(key): dt.datetime.fromisoformat(value)
             for key, value in payload["timestamps"].items()
         }
         scenario.batch_ids = {
             int(key): value for key, value in payload["batch_ids"].items()
         }
         scenario.viewer_times = {
-            datetime.datetime.fromisoformat(value): key
+            dt.datetime.fromisoformat(value): key
             for value, key in payload["viewer_times"].items()
         }
     directory = request.directory
@@ -116,7 +116,7 @@ def run(request: tests.formal.helpers.crash_worker.Request) -> None:
                 targets[request.boundary],
                 deletion=request.boundary.startswith("unlink"),
             )
-        now = tests.formal.helpers.journal.EPOCH + datetime.timedelta(
+        now = tests.formal.helpers.journal.EPOCH + dt.timedelta(
             seconds={"seed": 1, "crash": 2, "recover": 3}[request.phase],
         )
         with peri_scribe.pipeline_state.run_lock(directory) as acquired:

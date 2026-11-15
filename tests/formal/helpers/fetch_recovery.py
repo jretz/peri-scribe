@@ -1,7 +1,7 @@
 """Replay checked fetch outcomes and interruptions against durable run state."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import importlib
 import json
 import pathlib
@@ -138,7 +138,7 @@ def replay_outcome(outcome: Outcome, directory: pathlib.Path) -> None:
         )
         result = peri_scribe.pipeline.run_fetch_stage(
             directory,
-            full_fetch_interval=datetime.timedelta(0) if outcome.full else None,
+            full_fetch_interval=dt.timedelta(0) if outcome.full else None,
             unconditional=outcome.unconditional,
         )
     assert result == outcome.proceed, outcome
@@ -238,7 +238,7 @@ def replay_interruption(interrupted: Interrupted, directory: pathlib.Path) -> No
         ):
             peri_scribe.pipeline.run_fetch_stage(
                 directory,
-                full_fetch_interval=datetime.timedelta(0) if interrupted.full else None,
+                full_fetch_interval=dt.timedelta(0) if interrupted.full else None,
                 unconditional=False,
             )
         assert scenario.path(interrupted.mutation).is_file()

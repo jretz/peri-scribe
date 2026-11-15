@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 
 import pandas as pd
@@ -38,7 +38,7 @@ def test_text_value_returns_none_for_blank() -> None:
 
 
 def test_as_datetime_parses_strings_and_timestamps() -> None:
-    expected = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    expected = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     assert peri_scribe.presentation.row_values.as_datetime(None) is None
     assert (
         peri_scribe.presentation.row_values.as_datetime("2026-08-05T20:30:00Z")
@@ -54,7 +54,7 @@ def test_as_datetime_parses_strings_and_timestamps() -> None:
 
 
 def test_datetime_value_reads_a_column() -> None:
-    expected = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    expected = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     frame = tests.helpers.factories.peri_scribe.kml.parsing.geometry_frame(
         [("id-a", "Bug", tests.helpers.factories.geometry.square(1.0))],
         observation_times=[expected],

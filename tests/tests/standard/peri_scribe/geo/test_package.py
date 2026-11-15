@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import re
 import typing
@@ -174,7 +174,7 @@ def test_read_geopackage_reads_geometry_and_observation_time(
                 "displayStatus": ["Active"],
                 "incident_number": [None],
                 "mission": [None],
-                "poly_DateCurrent": [datetime.datetime(2026, 8, 9, 1, 28, 25)],
+                "poly_DateCurrent": [dt.datetime(2026, 8, 9, 1, 28, 25)],
             },
             geometry=[shapely.geometry.Point(0, 0)],
         ),
@@ -182,14 +182,14 @@ def test_read_geopackage_reads_geometry_and_observation_time(
     contents = peri_scribe.geo.package.read_geopackage(pathlib.Path("fires.gpkg"))
     record = contents.rows[0].record
     assert record.geometry == shapely.geometry.Point(0, 0)
-    assert record.observed_at == datetime.datetime(
+    assert record.observed_at == dt.datetime(
         2026,
         8,
         9,
         1,
         28,
         25,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )
 
 

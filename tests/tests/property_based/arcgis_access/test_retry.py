@@ -7,6 +7,7 @@ import hypothesis.strategies
 import pytest
 
 import arcgis_access.retry
+import tests.helpers.doubles.arcgis_access.retry
 import tests.helpers.factories.arcgis_access.retry
 import tests.helpers.strategies.arcgis_access.retry
 
@@ -60,7 +61,9 @@ def test_run_with_retry_stops_at_success_fatal_error_or_retry_limit(
     last_attempt = min(first_terminal, maximum_retries)
     expected = effects[last_attempt]
     query = unittest.mock.Mock(side_effect=effects)
-    with unittest.mock.patch("time.sleep") as sleep:
+    sleep = unittest.mock.Mock()
+    with pytest.MonkeyPatch.context() as overrides:
+        tests.helpers.doubles.arcgis_access.retry.stub_sleep(overrides, sleep)
         if isinstance(expected, Exception):
             with pytest.raises(type(expected)) as raised:
                 arcgis_access.retry.run_with_retry(

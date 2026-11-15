@@ -49,6 +49,7 @@ run = "node tests/helpers/run_test_suite.mjs"
 
 [test-checks]
 description = "Run checks within the coverage session created by test"
+depends = ["install-tools"]
 hide = true
 run = [
     "node tests/helpers/check_coverage_session.mjs",

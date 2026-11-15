@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import peri_scribe.incidents
 
 
-def time(day: int) -> datetime.datetime:
+def time(day: int) -> dt.datetime:
     """Keep incident-reconciliation scenarios on a comparable UTC clock.
 
     Args:
@@ -16,7 +16,7 @@ def time(day: int) -> datetime.datetime:
     Returns:
         Midnight UTC on that day.
     """
-    return datetime.datetime(2026, 9, day, tzinfo=datetime.UTC)
+    return dt.datetime(2026, 9, day, tzinfo=dt.UTC)
 
 
 def update(

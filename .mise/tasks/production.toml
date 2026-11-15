@@ -15,5 +15,6 @@ run = [
 
 [sync-kmz]
 description = "Sync maps and viewer files to public download storage"
+depends = ["install-tools"]
 raw_args = true
 run = 'rclone sync "data/$(date +%Y)/maps/" PeriScribe:peri-scribe'

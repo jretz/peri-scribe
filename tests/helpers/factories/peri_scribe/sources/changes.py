@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import geopandas
@@ -32,7 +32,7 @@ def change_dataframe(
     )
 
 
-UTC = datetime.UTC
+UTC = dt.UTC
 
 
 SAMPLE_FEATURE_ROW = (1, "a", (0.0, 0.0))

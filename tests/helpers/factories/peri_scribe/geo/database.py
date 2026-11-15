@@ -1,6 +1,6 @@
 """Distinct parsed records for snapshot transaction and visibility checks."""
 
-import datetime
+import datetime as dt
 import sqlite3
 
 import shapely.geometry
@@ -29,11 +29,11 @@ def contents(revision: int) -> peri_scribe.geo.package.GeopackageContents:
                     identifiers=frozenset({f"fire-{revision}-{index}"}),
                     names=frozenset({f"FIRE {revision}-{index}"}),
                     geometry=shapely.geometry.Point(revision, index),
-                    observed_at=datetime.datetime(
+                    observed_at=dt.datetime(
                         2026,
                         1,
                         revision,
-                        tzinfo=datetime.UTC,
+                        tzinfo=dt.UTC,
                     ),
                     mission=f"mission-{revision}",
                     point_of_origin_state="US-CA",
@@ -50,11 +50,11 @@ def contents(revision: int) -> peri_scribe.geo.package.GeopackageContents:
                 fire_identifier=f"fire-{revision}-{index}",
                 complex_identifier=None if index == 1 else f"complex-{revision}",
                 complex_name=None if index == 1 else f"Complex {revision}",
-                observation_time=datetime.datetime(
+                observation_time=dt.datetime(
                     2026,
                     1,
                     revision,
-                    tzinfo=datetime.UTC,
+                    tzinfo=dt.UTC,
                 ),
             )
             for index in (2, 1)

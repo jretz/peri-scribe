@@ -2,7 +2,7 @@
 
 import asyncio
 import dataclasses
-import datetime
+import datetime as dt
 
 import rich.json
 import textual.widgets
@@ -133,7 +133,7 @@ def show_activity(app: peri_scribe.monitor.terminal_contract.Host) -> None:
     pending = app.controller.snapshot.records.sequence - app.visible_state.sequence
     description = peri_scribe.monitor.presentation.activity(
         app.current_run(),
-        datetime.datetime.now(datetime.UTC),
+        dt.datetime.now(dt.UTC),
     )
     mode = "FOLLOW" if app.following else f"PAUSED · new events: {pending}"
     view = app.query_one("#views", textual.widgets.TabbedContent).active

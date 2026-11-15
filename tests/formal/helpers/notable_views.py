@@ -1,7 +1,7 @@
 """Raw fire and score rows reach the complete executable notable-view policy."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 
 import peri_scribe.models
@@ -12,7 +12,7 @@ import tests.formal.helpers.oracle
 import tests.helpers.factories.peri_scribe.presentation.views
 
 
-EPOCH = datetime.datetime(2026, 8, 20, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 8, 20, tzinfo=dt.UTC)
 MISSING = -99999999
 TIMES = (None, -432001, -432000, -431999, -1, 0, 1)
 AREAS = (None, 0, 99, 100, 999, 1000, 1001)
@@ -74,7 +74,7 @@ class Fire:
         description = peri_scribe.presentation.descriptions.FireDescription(
             discovery_time=None
             if self.discovery is None
-            else EPOCH + datetime.timedelta(seconds=self.discovery),
+            else EPOCH + dt.timedelta(seconds=self.discovery),
         )
         return dataclasses.replace(
             tests.helpers.factories.peri_scribe.presentation.views.active_fire(
@@ -302,7 +302,7 @@ def check_cases(cases: tuple[Case, ...], *, holding: bool = False) -> None:
         actual = peri_scribe.presentation.views.new_notable_fires(
             fires,
             scores,
-            None if case.now is None else EPOCH + datetime.timedelta(seconds=case.now),
+            None if case.now is None else EPOCH + dt.timedelta(seconds=case.now),
         )
         associated = {
             id(fire): entry

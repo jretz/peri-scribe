@@ -4,7 +4,7 @@ import collections
 import compression.zstd
 import concurrent.futures
 import contextlib
-import datetime
+import datetime as dt
 import fcntl
 import hashlib
 import json
@@ -144,7 +144,7 @@ def replay(states: list[dict[str, str]], directory: pathlib.Path) -> int:
                 == expected
             ), "monthly reader disagrees with the checked observation"
         with contextlib.closing(peri_scribe.monitor.history.Reader(root)) as reader:
-            history = reader.poll(datetime.datetime(2026, 1, 15, tzinfo=datetime.UTC))
+            history = reader.poll(dt.datetime(2026, 1, 15, tzinfo=dt.UTC))
             assert not history.errors
             observed = tuple(
                 event.message for run in history.state.runs for event in run.events
@@ -152,7 +152,7 @@ def replay(states: list[dict[str, str]], directory: pathlib.Path) -> int:
             assert observed == tuple(json.loads(line)["event"] for line in expected)
             assert (
                 reader.poll(
-                    datetime.datetime(2026, 1, 15, tzinfo=datetime.UTC),
+                    dt.datetime(2026, 1, 15, tzinfo=dt.UTC),
                 ).state
                 == history.state
             )
@@ -212,7 +212,7 @@ def concurrent_replay(states: list[dict[str, str]], directory: pathlib.Path) -> 
                     peri_scribe.logging.append_monthly_records,
                     directory,
                     (json.loads(LINES[1]),),
-                    timestamp=datetime.datetime(2026, 1, 15, tzinfo=datetime.UTC),
+                    timestamp=dt.datetime(2026, 1, 15, tzinfo=dt.UTC),
                 )
                 assert waiting.wait(5), "writer never reached its actual exclusive lock"
                 assert not future.done(), "writer crossed an active reader lock"
@@ -274,7 +274,7 @@ def successive_replay(
                 expected = install(state, root) if initial is None else initial
                 before = {path.name: path.read_bytes() for path in root.iterdir()}
                 history = reader.catch_up(
-                    datetime.datetime(2026, 1, 15, tzinfo=datetime.UTC),
+                    dt.datetime(2026, 1, 15, tzinfo=dt.UTC),
                 )
                 assert not history.errors
                 observed = tuple(

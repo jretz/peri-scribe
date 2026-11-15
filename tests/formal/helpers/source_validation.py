@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import typing
 
@@ -107,14 +107,14 @@ def scalars() -> tuple[Scalar, ...]:
     Returns:
         Independent raw values with their expected normalized equality classes.
     """
-    now = datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 26, tzinfo=dt.UTC)
     return (
         Scalar(value="a", token=1),
         Scalar(value="b", token=2),
         *(Scalar(value=value, token=3) for value in (None, pd.NA, float("nan"))),
         Scalar(value=now, token=4),
         Scalar(value=now.replace(microsecond=999999), token=4),
-        Scalar(value=now + datetime.timedelta(seconds=1), token=5),
+        Scalar(value=now + dt.timedelta(seconds=1), token=5),
         Scalar(value=1, token=6),
         Scalar(value=1.0, token=6),
     )

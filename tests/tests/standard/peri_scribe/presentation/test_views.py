@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -27,7 +27,7 @@ def test_fire_growth_is_unknown_with_only_future_measurements() -> None:
         perimeters=(
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.01),
-                observation_time=now + datetime.timedelta(hours=1),
+                observation_time=now + dt.timedelta(hours=1),
                 area=0 * units.acres,
             ),
         ),
@@ -47,7 +47,7 @@ def test_fire_growth_ignores_a_future_increase() -> None:
             ),
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.01),
-                observation_time=now + datetime.timedelta(hours=1),
+                observation_time=now + dt.timedelta(hours=1),
                 area=1 * units.acres,
             ),
         ),
@@ -377,7 +377,7 @@ def test_new_notable_fires_includes_recent_high_score_fire() -> None:
     )
     recent = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        - datetime.timedelta(
+        - dt.timedelta(
             days=1,
         )
     )
@@ -425,7 +425,7 @@ def test_new_notable_fires_sorts_by_score_descending() -> None:
     )
     recent = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        - datetime.timedelta(
+        - dt.timedelta(
             days=1,
         )
     )
@@ -487,7 +487,7 @@ def test_new_notable_fires_excludes_stale_discovery() -> None:
     )
     stale = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        - datetime.timedelta(
+        - dt.timedelta(
             days=6,
         )
     )
@@ -538,7 +538,7 @@ def test_new_notable_fires_excludes_future_discovery() -> None:
     )
     future = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        + datetime.timedelta(
+        + dt.timedelta(
             hours=1,
         )
     )
@@ -674,7 +674,7 @@ def test_new_notable_fires_excludes_below_threshold() -> None:
     )
     recent = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        - datetime.timedelta(
+        - dt.timedelta(
             days=1,
         )
     )
@@ -725,7 +725,7 @@ def test_new_notable_fires_excludes_unscored_fire() -> None:
     )
     recent = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        - datetime.timedelta(
+        - dt.timedelta(
             days=1,
         )
     )
@@ -826,7 +826,7 @@ def test_new_notable_fires_includes_fire_qualifying_by_signals() -> None:
     )
     recent = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        - datetime.timedelta(
+        - dt.timedelta(
             days=1,
         )
     )
@@ -875,7 +875,7 @@ def test_new_notable_fires_excludes_below_minimum_area_by_signals() -> None:
     )
     recent = (
         tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-        - datetime.timedelta(
+        - dt.timedelta(
             days=1,
         )
     )
@@ -971,7 +971,7 @@ def test_fire_growth_sorts_perimeters_chronologically() -> None:
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.02),
                 observation_time=tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-                - datetime.timedelta(hours=48),
+                - dt.timedelta(hours=48),
             ),
         ),
     )
@@ -1017,7 +1017,7 @@ def test_fire_growth_without_window_start_counts_whole_area() -> None:
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.03),
                 observation_time=tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-                - datetime.timedelta(hours=24),
+                - dt.timedelta(hours=24),
             ),
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.04),
@@ -1049,7 +1049,7 @@ def test_fire_growth_percent_is_unknown_without_baseline_area() -> None:
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=shapely.geometry.Point(0.0, 0.0),
                 observation_time=tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-                - datetime.timedelta(hours=48),
+                - dt.timedelta(hours=48),
             ),
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(0.03),
@@ -1305,7 +1305,7 @@ def test_most_personnel_fires_excludes_stale_update() -> None:
         description=peri_scribe.presentation.descriptions.FireDescription(
             total_personnel=50.0,
             observation_time=tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-            - datetime.timedelta(days=8),
+            - dt.timedelta(days=8),
         ),
     )
 
@@ -1341,7 +1341,7 @@ def test_most_personnel_fires_excludes_future_update() -> None:
         description=peri_scribe.presentation.descriptions.FireDescription(
             total_personnel=50.0,
             observation_time=tests.helpers.factories.peri_scribe.presentation.views.REFERENCE_TIME
-            + datetime.timedelta(hours=1),
+            + dt.timedelta(hours=1),
         ),
     )
 

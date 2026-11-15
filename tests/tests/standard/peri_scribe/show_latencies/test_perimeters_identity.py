@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -51,8 +51,8 @@ def test_latencies_groups_unidentified_history_with_its_later_indexed_fire(
     evidence = tests.helpers.factories.peri_scribe.show_latencies.evidence.evidence(
         runs=(tests.helpers.factories.peri_scribe.show_latencies.evidence.run(),),
         snapshots={
-            relative[0]: now + datetime.timedelta(seconds=20),
-            relative[1]: now + datetime.timedelta(seconds=40),
+            relative[0]: now + dt.timedelta(seconds=20),
+            relative[1]: now + dt.timedelta(seconds=40),
         },
     )
     assert peri_scribe.show_latencies.perimeters.latencies(
@@ -96,8 +96,8 @@ def test_latencies_keeps_distinct_unidentified_indexed_fires_with_the_same_name(
     evidence = tests.helpers.factories.peri_scribe.show_latencies.evidence.evidence(
         runs=(tests.helpers.factories.peri_scribe.show_latencies.evidence.run(),),
         snapshots={
-            relative[0]: now + datetime.timedelta(seconds=20),
-            relative[1]: now + datetime.timedelta(seconds=40),
+            relative[0]: now + dt.timedelta(seconds=20),
+            relative[1]: now + dt.timedelta(seconds=40),
         },
     )
     assert sorted(

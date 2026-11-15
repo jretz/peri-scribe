@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import shapely.geometry
 
@@ -12,7 +12,7 @@ from measurement_units import units
 
 def ring(
     side: float,
-    observation_time: datetime.datetime | None = None,
+    observation_time: dt.datetime | None = None,
     *,
     area: float = 0.0,
 ) -> peri_scribe.perimeters.progression.Ring:
@@ -34,7 +34,7 @@ def ring(
     )
 
 
-def utc(year: int, month: int, day: int) -> datetime.datetime:
+def utc(year: int, month: int, day: int) -> dt.datetime:
     """Return an aware UTC datetime for the given calendar date.
 
     Args:
@@ -45,4 +45,4 @@ def utc(year: int, month: int, day: int) -> datetime.datetime:
     Returns:
         The datetime at 20:00 UTC.
     """
-    return datetime.datetime(year, month, day, 20, 0, tzinfo=datetime.UTC)
+    return dt.datetime(year, month, day, 20, 0, tzinfo=dt.UTC)

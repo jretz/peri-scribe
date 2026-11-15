@@ -1,6 +1,6 @@
 """The monitoring CLI resolves standard locations without becoming a data writer."""
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 import unittest.mock
@@ -37,7 +37,7 @@ async def test_monitor_starts_without_pipeline_dependencies(
 
 @pytest.mark.parametrize("explicit", [True, False])
 @time_machine.travel(
-    datetime.datetime(2040, 7, 1, tzinfo=datetime.UTC),
+    dt.datetime(2040, 7, 1, tzinfo=dt.UTC),
     tick=False,
 )
 def test_monitor_launches_read_only_observer_with_resolved_paths(

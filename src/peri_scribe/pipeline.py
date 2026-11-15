@@ -7,7 +7,7 @@ Algorithm reasoning and contracts:
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import importlib
 import pathlib
 import textwrap
@@ -176,7 +176,7 @@ def prepare_administrative_boundaries(year_directory: pathlib.Path) -> None:
 def fetch_fire_sources(
     year_directory: pathlib.Path,
     *,
-    full_fetch_interval: datetime.timedelta | None,
+    full_fetch_interval: dt.timedelta | None,
     defer_index: bool = False,
 ) -> tuple[peri_scribe.sources.fetching.FetchResult, bool]:
     """Preserve full-fetch and failure requirements across publication decisions.
@@ -201,7 +201,7 @@ def fetch_fire_sources(
 def run_fetch_stage(
     year_directory: pathlib.Path,
     *,
-    full_fetch_interval: datetime.timedelta | None,
+    full_fetch_interval: dt.timedelta | None,
     unconditional: bool,
     publish_threshold: publication_types.Threshold | None = None,
 ) -> bool:
@@ -240,7 +240,7 @@ def run_fetch_stage(
 def run_gated_fetch_stage(
     year_directory: pathlib.Path,
     *,
-    full_fetch_interval: datetime.timedelta | None,
+    full_fetch_interval: dt.timedelta | None,
     unconditional: bool,
     threshold: publication_types.Threshold,
 ) -> bool:
@@ -317,7 +317,7 @@ def run_gated_fetch_stage(
         if full:
             peri_scribe.sources.full_fetch_state.write_state(
                 peri_scribe.sources.full_fetch_state.state_path(year_directory),
-                last_full_fetch=datetime.datetime.now(datetime.UTC),
+                last_full_fetch=dt.datetime.now(dt.UTC),
             )
         refresh_external_sources(
             year_directory,
@@ -350,7 +350,7 @@ def publication_decision(
         collection,
         published,
         threshold,
-        datetime.datetime.now(datetime.UTC),
+        dt.datetime.now(dt.UTC),
     )
 
 
@@ -483,7 +483,7 @@ def run_pipeline_stage(
     stage: PipelineStage,
     year_directory: pathlib.Path,
     *,
-    full_fetch_interval: datetime.timedelta | None,
+    full_fetch_interval: dt.timedelta | None,
     unconditional: bool,
     publish_threshold: publication_types.Threshold | None = None,
     publication_inputs: publication_types.Collection | None = None,
@@ -557,7 +557,7 @@ def run_selected_stages(
     start: int,
     end: int,
     *,
-    full_fetch_interval: datetime.timedelta | None,
+    full_fetch_interval: dt.timedelta | None,
     unconditional: bool,
     publish_threshold: publication_types.Threshold | None = None,
     initialize: bool = True,

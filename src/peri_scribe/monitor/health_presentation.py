@@ -5,7 +5,7 @@ Algorithm reasoning and contracts:
 """
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import peri_scribe.monitor.model
 import peri_scribe.monitor.projection
@@ -31,7 +31,7 @@ class ExceptionSummary:
     path: str
     occurrences: int
     runs: frozenset[str]
-    first: datetime.datetime
+    first: dt.datetime
     latest: peri_scribe.monitor.status.Target
     health: peri_scribe.monitor.status.Health
     outcome: str
@@ -64,7 +64,7 @@ def path_label(path: peri_scribe.phases.Path) -> str:
     )
 
 
-def age(timestamp: datetime.datetime | None, now: datetime.datetime) -> str:
+def age(timestamp: dt.datetime | None, now: dt.datetime) -> str:
     """Compact ages never round across a freshness boundary.
 
     Args:
@@ -76,19 +76,19 @@ def age(timestamp: datetime.datetime | None, now: datetime.datetime) -> str:
     """
     if timestamp is None:
         return "unknown"
-    minutes = max(0, int((now - timestamp) / datetime.timedelta(minutes=1)))
+    minutes = max(0, int((now - timestamp) / dt.timedelta(minutes=1)))
     if minutes < 1:
         return "<1m"
-    if datetime.timedelta(minutes=minutes) < datetime.timedelta(hours=1):
+    if dt.timedelta(minutes=minutes) < dt.timedelta(hours=1):
         return f"{minutes}m"
     hours, minutes = divmod(minutes, 60)
-    if datetime.timedelta(hours=hours) < datetime.timedelta(days=1):
+    if dt.timedelta(hours=hours) < dt.timedelta(days=1):
         return f"{hours}h {minutes}m"
     days, hours = divmod(hours, 24)
     return f"{days}d {hours}h"
 
 
-def local_time(timestamp: datetime.datetime | None) -> str:
+def local_time(timestamp: dt.datetime | None) -> str:
     """Absolute timestamps make ages independently checkable.
 
     Args:
@@ -105,7 +105,7 @@ def local_time(timestamp: datetime.datetime | None) -> str:
 def output_metric(
     label: str,
     fact: peri_scribe.monitor.status.OutputMetric,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> Metric:
     """Explain the timestamp basis while preserving the domain's freshness policy.
 
@@ -145,7 +145,7 @@ def output_metric(
 
 def activity_metric(
     fact: peri_scribe.monitor.status.ActivityMetric,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> Metric:
     """Explain recorded activity without adding a process-liveness claim.
 
@@ -176,7 +176,7 @@ def activity_metric(
 
 def failure_metric(
     fact: peri_scribe.monitor.status.FailureMetric,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> Metric:
     """Failure age and recovery age refer to their own recorded completions.
 
@@ -329,7 +329,7 @@ def transition_metrics(
 
 def present(
     assessment: peri_scribe.monitor.status.Assessment,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> View:
     """Format the findings and put the most severe current problems in the overview.
 
@@ -417,7 +417,7 @@ def present(
 
 def prepare(
     snapshot: peri_scribe.monitor.projection.Snapshot,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> View:
     """Prepare the current complete assessment without rereading its evidence.
 
@@ -433,8 +433,8 @@ def prepare(
 
 def deadline(
     snapshot: peri_scribe.monitor.projection.Snapshot,
-    now: datetime.datetime,
-) -> datetime.datetime | None:
+    now: dt.datetime,
+) -> dt.datetime | None:
     """Schedule cosmetic age updates without invalidating cached domain evidence.
 
     Args:
@@ -463,9 +463,9 @@ def deadline(
             continue
         elapsed = now - timestamp
         step = (
-            datetime.timedelta(hours=1)
-            if elapsed >= datetime.timedelta(days=1)
-            else datetime.timedelta(minutes=1)
+            dt.timedelta(hours=1)
+            if elapsed >= dt.timedelta(days=1)
+            else dt.timedelta(minutes=1)
         )
         deadlines.append(timestamp + (elapsed // step + 1) * step)
     return min(deadlines, default=None)

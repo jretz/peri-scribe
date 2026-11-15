@@ -12,7 +12,7 @@ Design notes:
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -173,7 +173,7 @@ def report_entry(
         str | tuple[str, str],
         peri_scribe.models.FireScoreEntry,
     ],
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
     *,
     location: str | None = None,
 ) -> FireReportEntry:
@@ -222,7 +222,7 @@ def report_entries(
         str | tuple[str, str],
         peri_scribe.models.FireScoreEntry,
     ],
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
     *,
     locations_by_identity: typing.Mapping[
         peri_scribe.presentation.selection.AreaKey,
@@ -270,7 +270,7 @@ def located_entries(
         str | tuple[str, str],
         peri_scribe.models.FireScoreEntry,
     ],
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
     year_directory: pathlib.Path,
 ) -> tuple[FireReportEntry, ...]:
     """Return the report entries for one fire list, each carrying its location.
@@ -389,7 +389,7 @@ def gather_report(year_directory: pathlib.Path) -> FireReport:
 def associated_report_entries(
     fires: typing.Sequence[peri_scribe.presentation.fire_data.FireSummary],
     scores: peri_scribe.models.FireScores,
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
     year_directory: pathlib.Path,
     *,
     selected_fires: typing.Sequence[peri_scribe.presentation.fire_data.FireSummary],

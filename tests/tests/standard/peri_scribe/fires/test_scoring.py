@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 
 import pytest
@@ -280,7 +280,7 @@ def test_fire_score_for_combines_all_signals() -> None:
                 "fire_identifier": "2026-a",
                 "area_acres": 120_000.0,
                 "area_acres_differential": 60_000.0,
-                "observation_time": datetime.datetime(2026, 8, 1),
+                "observation_time": dt.datetime(2026, 8, 1),
             },
         ],
         [tests.helpers.factories.geometry.square(0.01)],

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import compression.zstd
 import concurrent.futures
-import datetime
+import datetime as dt
 import functools
 import json
 import logging
@@ -193,14 +193,14 @@ def test_log_execution_omits_handled_exceptions_from_successful_events(
             ),
             {"path": "fires.json", "status": "skipped"},
         ),
-        (datetime.timedelta(hours=6), {"value": 21600.0, "units": units.seconds}),
+        (dt.timedelta(hours=6), {"value": 21600.0, "units": units.seconds}),
         (pyproj.CRS.from_epsg(4326), "EPSG:4326"),
         (
-            datetime.datetime(2026, 9, 13, tzinfo=datetime.UTC),
+            dt.datetime(2026, 9, 13, tzinfo=dt.UTC),
             "2026-09-13T00:00:00+00:00",
         ),
-        (datetime.date(2026, 9, 13), "2026-09-13"),
-        (datetime.time(12, 30), "12:30:00"),
+        (dt.date(2026, 9, 13), "2026-09-13"),
+        (dt.time(12, 30), "12:30:00"),
         (123.45 * units.seconds, {"value": 123.45, "units": units.seconds}),
         (25.0 * units.acres, {"value": 25.0, "units": units.acres}),
         (2.0 * units.kilometers, {"value": 2.0, "units": units.kilometers}),
@@ -343,16 +343,16 @@ def test_configure_logging_preserves_exception_details_in_both_destinations(
 @pytest.mark.parametrize(
     ("before", "after"),
     [
-        (datetime.datetime(2026, 7, 31, 23, 59, 59), datetime.datetime(2026, 8, 1)),
-        (datetime.datetime(2026, 10, 31, 23, 59, 59), datetime.datetime(2026, 11, 1)),
-        (datetime.datetime(2026, 12, 31, 23, 59, 59), datetime.datetime(2027, 1, 1)),
-        (datetime.datetime(2028, 2, 29, 23, 59, 59), datetime.datetime(2028, 3, 1)),
+        (dt.datetime(2026, 7, 31, 23, 59, 59), dt.datetime(2026, 8, 1)),
+        (dt.datetime(2026, 10, 31, 23, 59, 59), dt.datetime(2026, 11, 1)),
+        (dt.datetime(2026, 12, 31, 23, 59, 59), dt.datetime(2027, 1, 1)),
+        (dt.datetime(2028, 2, 29, 23, 59, 59), dt.datetime(2028, 3, 1)),
     ],
 )
 def test_configure_logging_rotates_at_the_local_month_boundary(
     tmp_path: pathlib.Path,
-    before: datetime.datetime,
-    after: datetime.datetime,
+    before: dt.datetime,
+    after: dt.datetime,
 ) -> None:
     local_zone = zoneinfo.ZoneInfo("America/Los_Angeles")
     peri_scribe.logging.configure_logging(year_directory=tmp_path)
@@ -377,9 +377,9 @@ def test_configure_logging_rotates_at_the_local_month_boundary(
     assert entry["timestamp"] == after.replace(tzinfo=local_zone).strftime(
         "%Y-%m-%dT%H:%M:%S%z",
     )
-    compression_time = after.replace(tzinfo=local_zone) + datetime.timedelta(days=7)
+    compression_time = after.replace(tzinfo=local_zone) + dt.timedelta(days=7)
     with time_machine.travel(
-        compression_time - datetime.timedelta(seconds=1),
+        compression_time - dt.timedelta(seconds=1),
         tick=False,
     ):
         logger.info("Within the first week")
@@ -408,7 +408,7 @@ def test_configure_logging_rotates_older_months_after_a_restart(
     }
     for name, content in {**older, **untouched}.items():
         (directory / name).write_text(content)
-    with time_machine.travel(datetime.datetime(2026, 4, 15, tzinfo=datetime.UTC)):
+    with time_machine.travel(dt.datetime(2026, 4, 15, tzinfo=dt.UTC)):
         peri_scribe.logging.configure_logging(year_directory=tmp_path)
         structlog.get_logger().info("Restarted")
     for name, content in older.items():
@@ -421,15 +421,15 @@ def test_configure_logging_rotates_older_months_after_a_restart(
 
 @pytest.mark.parametrize(
     "before",
-    [datetime.datetime(2026, 9, 18, 12), datetime.datetime(2026, 9, 30, 23, 59, 59)],
+    [dt.datetime(2026, 9, 18, 12), dt.datetime(2026, 9, 30, 23, 59, 59)],
 )
 def test_configure_logging_timestamps_follow_writer_lock_order(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
-    before: datetime.datetime,
+    before: dt.datetime,
 ) -> None:
     before = before.replace(tzinfo=zoneinfo.ZoneInfo("America/Los_Angeles"))
-    later = before + datetime.timedelta(seconds=2)
+    later = before + dt.timedelta(seconds=2)
     peri_scribe.logging.configure_logging(year_directory=tmp_path)
     with time_machine.travel(before, tick=False) as clock:
         tests.helpers.doubles.peri_scribe.logging.overtake_first_writer(
@@ -502,7 +502,7 @@ def test_append_monthly_log_serializes_overlapping_writes_and_rotation(
     entries = [
         {"event": f"Writer {index}", "details": "🔥\n" * 5000} for index in range(12)
     ]
-    when = datetime.datetime(2026, 9, 18, 12, tzinfo=datetime.UTC)
+    when = dt.datetime(2026, 9, 18, 12, tzinfo=dt.UTC)
     with (
         time_machine.travel(when, tick=False),
         concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor,
@@ -539,8 +539,8 @@ def test_append_monthly_records_rotates_only_its_own_series(
     *,
     empty_batch: bool,
 ) -> None:
-    before = datetime.datetime(2026, 12, 31, 23, 59, tzinfo=datetime.UTC)
-    after = datetime.datetime(2027, 1, 8, tzinfo=datetime.UTC)
+    before = dt.datetime(2026, 12, 31, 23, 59, tzinfo=dt.UTC)
+    after = dt.datetime(2027, 1, 8, tzinfo=dt.UTC)
     with time_machine.travel(before, tick=False):
         peri_scribe.logging.append_monthly_records(
             tmp_path,
@@ -554,7 +554,7 @@ def test_append_monthly_records_rotates_only_its_own_series(
         "Timber",
         "Cedar",
     ]
-    with time_machine.travel(after - datetime.timedelta(seconds=1), tick=False):
+    with time_machine.travel(after - dt.timedelta(seconds=1), tick=False):
         peri_scribe.logging.append_monthly_records(
             tmp_path,
             (),
@@ -584,7 +584,7 @@ def test_append_monthly_records_rotates_only_its_own_series(
 def test_append_monthly_records_publishes_a_complete_batch_once(
     tmp_path: pathlib.Path,
 ) -> None:
-    when = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    when = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     path = tmp_path / "2026-09-fire-updates.jsonl"
     path.write_text('{"name":"Previous"}\n\n')
     records = ({"name": "Timber"}, {"name": "Cedar"})
@@ -614,7 +614,7 @@ def test_append_monthly_records_publishes_a_complete_batch_once(
 def test_append_monthly_records_preserves_custom_json_keys_and_order(
     tmp_path: pathlib.Path,
 ) -> None:
-    when = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    when = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     custom = tests.helpers.factories.peri_scribe.logging.structured_log_value(
         {1: "first", "1": "second"},
     )
@@ -641,7 +641,7 @@ def test_append_monthly_records_preserves_custom_json_keys_and_order(
 def test_append_monthly_records_preserves_log_when_custom_value_is_nonfinite(
     tmp_path: pathlib.Path,
 ) -> None:
-    when = datetime.datetime(2026, 9, 22, tzinfo=datetime.UTC)
+    when = dt.datetime(2026, 9, 22, tzinfo=dt.UTC)
     path = tmp_path / "2026-09-fire-updates.jsonl"
     original = '{"name":"Previous"}\n'
     path.write_text(original)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import decimal
 import functools
 import pathlib
@@ -70,7 +70,7 @@ def geometries(counts: tuple[int, ...]) -> list[peri_scribe.kml.fire_data.FireGe
                     points=tuple(
                         svg_charts.models.SeriesPoint(
                             observation_time=tests.formal.helpers.ranked_views.ORIGIN
-                            + datetime.timedelta(days=index),
+                            + dt.timedelta(days=index),
                             value=100 * (owner + 1) + index,
                         )
                         for index in range(2)
@@ -85,8 +85,7 @@ def geometries(counts: tuple[int, ...]) -> list[peri_scribe.kml.fire_data.FireGe
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=shapely.box(owner, 0, owner + 0.01 * (index + 1), 0.01),
                 observation_time=(
-                    tests.formal.helpers.ranked_views.ORIGIN
-                    + datetime.timedelta(days=index)
+                    tests.formal.helpers.ranked_views.ORIGIN + dt.timedelta(days=index)
                     if count
                     else None
                 ),

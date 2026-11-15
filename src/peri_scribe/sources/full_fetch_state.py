@@ -7,7 +7,7 @@ Design notes:
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import importlib
 import json
 import pathlib
@@ -24,7 +24,7 @@ STATE_VERSION = "2026-09-06"
 class FullFetchState:
     """The completion time of the last successful full fire-feed fetch."""
 
-    last_full_fetch: datetime.datetime
+    last_full_fetch: dt.datetime
 
 
 def state_path(year_directory: pathlib.Path) -> pathlib.Path:
@@ -48,9 +48,9 @@ def state_path(year_directory: pathlib.Path) -> pathlib.Path:
 
 def full_fetch_is_due(
     *,
-    interval: datetime.timedelta,
-    current_time: datetime.datetime,
-    last_full_fetch: datetime.datetime | None,
+    interval: dt.timedelta,
+    current_time: dt.datetime,
+    last_full_fetch: dt.datetime | None,
 ) -> bool:
     """Return whether a full fetch is due at *current_time*.
 
@@ -68,21 +68,21 @@ def full_fetch_is_due(
         True when a full fetch is due.
 
     Examples:
-        >>> from datetime import datetime, timedelta, timezone
+        >>> import datetime as dt
         >>> full_fetch_is_due(
-        ...     interval=timedelta(hours=12),
-        ...     current_time=datetime(2026, 9, 6, tzinfo=timezone.utc),
-        ...     last_full_fetch=datetime(2026, 9, 5, tzinfo=timezone.utc),
+        ...     interval=dt.timedelta(hours=12),
+        ...     current_time=dt.datetime(2026, 9, 6, tzinfo=dt.UTC),
+        ...     last_full_fetch=dt.datetime(2026, 9, 5, tzinfo=dt.UTC),
         ... )
         True
     """
-    if interval == datetime.timedelta(0):
+    if interval == dt.timedelta(0):
         return True
     if last_full_fetch is None:
         return True
     if current_time.tzinfo is not None and last_full_fetch.tzinfo is not None:
-        current_time = current_time.astimezone(datetime.UTC)
-        last_full_fetch = last_full_fetch.astimezone(datetime.UTC)
+        current_time = current_time.astimezone(dt.UTC)
+        last_full_fetch = last_full_fetch.astimezone(dt.UTC)
     return current_time - last_full_fetch >= interval
 
 
@@ -122,7 +122,7 @@ def read_state(path: pathlib.Path) -> FullFetchState | None:
     return FullFetchState(last_full_fetch=timestamp)
 
 
-def parsed_timestamp(value: object) -> datetime.datetime:
+def parsed_timestamp(value: object) -> dt.datetime:
     """Return *value* parsed as an ISO 8601 timestamp with a timezone.
 
     Args:
@@ -142,7 +142,7 @@ def parsed_timestamp(value: object) -> datetime.datetime:
         )
         raise TypeError(message)
     try:
-        timestamp = datetime.datetime.fromisoformat(value)
+        timestamp = dt.datetime.fromisoformat(value)
     except ValueError as error:
         message = f"last_full_fetch {value!r} is not an ISO 8601 timestamp"
         raise ValueError(message) from error
@@ -168,7 +168,7 @@ def malformed_state_error(path: pathlib.Path, error: Exception) -> typing.Never:
     raise ValueError(message) from error
 
 
-def write_state(path: pathlib.Path, *, last_full_fetch: datetime.datetime) -> None:
+def write_state(path: pathlib.Path, *, last_full_fetch: dt.datetime) -> None:
     """Atomically store *last_full_fetch* as the fetch state at *path*.
 
     The JSON is written to a temporary file next to *path* and moved into place, so an
@@ -195,7 +195,7 @@ def write_state(path: pathlib.Path, *, last_full_fetch: datetime.datetime) -> No
     temporary_path.replace(path)
 
 
-def utc_timestamp_text(timestamp: datetime.datetime) -> str:
+def utc_timestamp_text(timestamp: dt.datetime) -> str:
     """Return *timestamp* rendered as an ISO 8601 UTC timestamp ending in Z.
 
     The state stores UTC, so an aware timestamp in another timezone is converted.
@@ -206,4 +206,4 @@ def utc_timestamp_text(timestamp: datetime.datetime) -> str:
     Returns:
         The ISO 8601 UTC rendering.
     """
-    return timestamp.astimezone(datetime.UTC).isoformat().replace("+00:00", "Z")
+    return timestamp.astimezone(dt.UTC).isoformat().replace("+00:00", "Z")

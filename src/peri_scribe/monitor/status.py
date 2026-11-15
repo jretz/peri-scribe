@@ -5,7 +5,7 @@ Algorithm reasoning and contracts:
 """
 
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import heapq
 import pathlib
@@ -35,10 +35,10 @@ class Target:
     event: peri_scribe.monitor.events.Event
 
     @property
-    def when(self) -> datetime.datetime:
+    def when(self) -> dt.datetime:
         """Keep undated evidence targets sortable without asserting a known age."""
-        return self.event.timestamp or datetime.datetime.min.replace(
-            tzinfo=datetime.UTC,
+        return self.event.timestamp or dt.datetime.min.replace(
+            tzinfo=dt.UTC,
         )
 
 
@@ -122,7 +122,7 @@ class Metric:
 class OutputMetric(Metric):
     """Artifact freshness preserves its timestamp and the source of uncertainty."""
 
-    timestamp: datetime.datetime | None = None
+    timestamp: dt.datetime | None = None
     issue: OutputIssue = OutputIssue.NONE
     error: str = ""
     alignment: Alignment = Alignment.CURRENT
@@ -132,7 +132,7 @@ class OutputMetric(Metric):
 class ActivityMetric(Metric):
     """Observed command activity does not establish process liveness."""
 
-    started: datetime.datetime | None = None
+    started: dt.datetime | None = None
     path: peri_scribe.phases.Path = ()
     status: peri_scribe.monitor.model.Status | None = None
 
@@ -184,7 +184,7 @@ class Transition(Metric):
 class Output:
     """Filesystem evidence distinguishes unavailable outputs from incomplete history."""
 
-    modified: datetime.datetime | None = None
+    modified: dt.datetime | None = None
     error: str = ""
     missing: bool = False
 
@@ -208,7 +208,7 @@ class ExceptionSummary:
     context: str
     occurrences: int
     runs: frozenset[str]
-    first: datetime.datetime
+    first: dt.datetime
     latest: Target
     health: Health
     outcome: RecoveryState
@@ -247,7 +247,7 @@ def read_output(path: pathlib.Path) -> Output:
         if not metadata.st_size or not path.is_file():
             return Output(error="Output is empty or is not a file", missing=True)
         return Output(
-            modified=datetime.datetime.fromtimestamp(metadata.st_mtime, datetime.UTC),
+            modified=dt.datetime.fromtimestamp(metadata.st_mtime, dt.UTC),
         )
     except FileNotFoundError:
         return Output(error="Missing output", missing=True)
@@ -358,7 +358,7 @@ def output_metric(
     phase: str,
     output: Output,
     observations: tuple[Target, ...],
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> OutputMetric:
     """Starting or failing a build cannot renew the last successful artifact's age.
 
@@ -388,9 +388,9 @@ def output_metric(
     elapsed = now - timestamp
     health = (
         Health.BAD
-        if elapsed > datetime.timedelta(hours=6)
+        if elapsed > dt.timedelta(hours=6)
         else Health.WARNING
-        if elapsed >= datetime.timedelta(hours=5)
+        if elapsed >= dt.timedelta(hours=5)
         else Health.GOOD
     )
     return OutputMetric(timestamp=timestamp, health=health, target=target)
@@ -496,7 +496,7 @@ def signature(exception: object) -> str:
 def exception_groups(
     history: peri_scribe.monitor.history.History,
     observations: tuple[Target, ...],
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> tuple[ExceptionSummary, ...]:
     """Count retry attempts once and suppress repeated exception propagation records.
 
@@ -684,7 +684,7 @@ def publication_metric(
 
 def coverage_metric(
     history: peri_scribe.monitor.history.History,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> CoverageMetric:
     """Missing or unreadable history cannot establish the absence of exceptions.
 
@@ -768,7 +768,7 @@ def recent_metrics(
 def project(
     history: peri_scribe.monitor.history.History,
     files: Files,
-    now: datetime.datetime,
+    now: dt.datetime,
     *,
     observations: tuple[Target, ...] | None = None,
     previous: Assessment | None = None,
@@ -803,7 +803,7 @@ def project(
     )
     source = Metric(
         health=Health.GOOD
-        if check and now - check.when <= datetime.timedelta(hours=6)
+        if check and now - check.when <= dt.timedelta(hours=6)
         else Health.WARNING,
         target=check,
     )
@@ -890,7 +890,7 @@ def transition_metrics(
             key=lambda transition: (
                 transition.target.when
                 if transition.target
-                else datetime.datetime.min.replace(tzinfo=datetime.UTC)
+                else dt.datetime.min.replace(tzinfo=dt.UTC)
             ),
         ),
     )

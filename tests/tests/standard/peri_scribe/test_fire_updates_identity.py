@@ -1,7 +1,7 @@
 """Identifier enrichment preserves proven mapping history without merging namesakes."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -51,7 +51,7 @@ def test_write_updates_preserves_acreage_when_first_identifier_arrives_with_grow
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     original = dataclasses.replace(fire, identifiers=frozenset())
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     with time_machine.travel(now, tick=False):
         peri_scribe.fire_updates.write_updates(
             tmp_path,
@@ -68,7 +68,7 @@ def test_write_updates_preserves_acreage_when_first_identifier_arrives_with_grow
             ),
         ),
     )
-    later = now + datetime.timedelta(minutes=5)
+    later = now + dt.timedelta(minutes=5)
     with time_machine.travel(later, tick=False):
         peri_scribe.fire_updates.write_updates(
             tmp_path,
@@ -97,7 +97,7 @@ def test_write_updates_preserves_acreage_after_identifier_enrichment_and_rename(
     fire = tests.helpers.factories.peri_scribe.fire_updates.mapped_fire()
     original = dataclasses.replace(fire, identifiers=frozenset())
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     renamed = dataclasses.replace(
         fire,
         name="Timber Complex",
@@ -111,7 +111,7 @@ def test_write_updates_preserves_acreage_after_identifier_enrichment_and_rename(
         ),
     )
     for offset, current in enumerate((original, fire, renamed)):
-        with time_machine.travel(now + datetime.timedelta(minutes=offset), tick=False):
+        with time_machine.travel(now + dt.timedelta(minutes=offset), tick=False):
             peri_scribe.fire_updates.write_updates(
                 tmp_path,
                 peri_scribe.fire_updates.prepare_updates(tmp_path, [current], scores),
@@ -124,7 +124,7 @@ def test_write_updates_preserves_acreage_after_identifier_enrichment_and_rename(
 
     snapshot = peri_scribe.updates.snapshot_from_entries(
         peri_scribe.updates.read_entries(tmp_path),
-        now + datetime.timedelta(minutes=2),
+        now + dt.timedelta(minutes=2),
     )
 
     assert [entry.name for entry in snapshot.updates] == ["Timber", "Timber Complex"]

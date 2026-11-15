@@ -49,19 +49,23 @@ linear sequences and lists directly in Markdown rather than drawing them as SVGs
 ## Import Style
 
 In general, avoid using `from <module> import <name>`. Instead, use `import <module>`
-and qualify the use of things that come from that module. Where there is a well
-established convention for renaming something on import (e.g., `import numpy as np` or
-`import pandas as pd`), that is acceptable, otherwise stick to original names. Do not
-use `import *`. Avoid circular imports.
+and qualify references with the module name. Use the conventional aliases enforced by
+Ruff's [unconventional-import-alias rule][import-aliases], including `import datetime as
+dt`, `import numpy as np`, and `import pandas as pd`. Qualify references with that alias,
+such as `dt.datetime` and `pd.DataFrame`. Otherwise, keep the module's original name.
+Do not use `import *`. Avoid circular imports.
+
+[import-aliases]: https://docs.astral.sh/ruff/rules/unconventional-import-alias/
 
 ## Naming Conventions
 
 Abbreviations are not used in this codebase. All variable names, function names, and
 constants are written out in full. Exceptions are reserved for universally understood
 abbreviations (e.g., KML, ID, URL, args, kwargs) and conventional single-letter loop
-variables (`i`, `j` for indices; `a`, `b` for sort comparators). Terms like longitude,
-latitude, minimum, and maximum are written out in full, rather than abbreviated to
-`lon`, `lat`, `min`, and `max`.
+variables (`i`, `j` for indices; `a`, `b` for sort comparators). Conventional import
+aliases enforced by Ruff are also exceptions. Terms like longitude, latitude, minimum,
+and maximum are written out in full, rather than abbreviated to `lon`, `lat`, `min`, and
+`max`.
 
 ## Real World Units
 

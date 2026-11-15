@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import geopandas
@@ -17,7 +17,7 @@ if typing.TYPE_CHECKING:
 
 def perimeter_with_time(
     geometry: shapely.Geometry,
-    observation_time: datetime.datetime | None = None,
+    observation_time: dt.datetime | None = None,
 ) -> peri_scribe.presentation.perimeters.Perimeter:
     """Build a perimeter with *geometry* and *observation_time*.
 
@@ -36,7 +36,7 @@ def perimeter_with_time(
 
 def geometry_frame(
     rows: list[tuple[str | None, str, shapely.geometry.base.BaseGeometry]],
-    observation_times: list[datetime.datetime | None] | None = None,
+    observation_times: list[dt.datetime | None] | None = None,
     area_acres: list[float | None] | None = None,
 ) -> geopandas.GeoDataFrame:
     """Build a history GeoDataFrame from (identifier, name, geometry) rows.

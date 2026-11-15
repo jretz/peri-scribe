@@ -1,6 +1,6 @@
 """Cached status agrees with fresh results across varied evidence and clocks."""
 
-import datetime
+import datetime as dt
 
 import hypothesis
 import hypothesis.strategies
@@ -33,12 +33,12 @@ def test_refresh_matches_uncached_status_for_arbitrary_clock_sequences(
         for record in (
             *tests.helpers.factories.peri_scribe.monitor.status.failed_run(
                 run_id=str(index),
-                when=now + datetime.timedelta(seconds=offset),
+                when=now + dt.timedelta(seconds=offset),
             ),
             tests.helpers.factories.peri_scribe.monitor.status.finished(
                 "reports",
                 run_id=f"recovery-{index}",
-                when=now + datetime.timedelta(seconds=offset + 20),
+                when=now + dt.timedelta(seconds=offset + 20),
             ),
         )
     )
@@ -46,7 +46,7 @@ def test_refresh_matches_uncached_status_for_arbitrary_clock_sequences(
     files = tests.helpers.factories.peri_scribe.monitor.status.files()
     snapshot = None
     for offset in times:
-        observed = now + datetime.timedelta(seconds=offset)
+        observed = now + dt.timedelta(seconds=offset)
         snapshot = peri_scribe.monitor.projection.refresh(
             history,
             files,

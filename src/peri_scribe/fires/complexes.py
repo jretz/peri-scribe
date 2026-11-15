@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -29,13 +29,13 @@ class MembershipObservation:
     fire_identifier: str
     complex_identifier: str | None
     complex_name: str | None
-    observation_time: datetime.datetime | None = None
-    snapshot_time: datetime.datetime | None = None
+    observation_time: dt.datetime | None = None
+    snapshot_time: dt.datetime | None = None
     serial: int = 0
     incident_location: bool = False
 
     @property
-    def order(self) -> tuple[datetime.datetime, bool, int]:
+    def order(self) -> tuple[dt.datetime, bool, int]:
         """Prioritize incident time, location evidence, and source snapshot order.
 
         Returns:
@@ -50,7 +50,7 @@ class MembershipObservation:
         )
 
 
-def snapshot_clock(path: pathlib.Path) -> tuple[datetime.datetime | None, int]:
+def snapshot_clock(path: pathlib.Path) -> tuple[dt.datetime | None, int]:
     """Retain source collection order when an incident's own timestamp is unavailable.
 
     Args:
@@ -64,9 +64,9 @@ def snapshot_clock(path: pathlib.Path) -> tuple[datetime.datetime | None, int]:
     except ValueError:
         return None, 0
     try:
-        time = datetime.datetime.fromtimestamp(
+        time = dt.datetime.fromtimestamp(
             source.last_edit_timestamp / 1000,
-            tz=datetime.UTC,
+            tz=dt.UTC,
         )
     except OverflowError, OSError, ValueError:
         time = None
@@ -180,9 +180,9 @@ def complete_observations(
         Row declarations followed by uncovered membership observations.
     """
     result: list[MembershipObservation] = []
-    covered: set[
-        tuple[str, str | None, pathlib.Path | None, datetime.datetime | None]
-    ] = set()
+    covered: set[tuple[str, str | None, pathlib.Path | None, dt.datetime | None]] = (
+        set()
+    )
     for observation, identifiers, path in declarations:
         result.append(observation)
         covered.update(
@@ -285,7 +285,7 @@ def resolve(
     if any(fire.complex is not None for fire in fires_by_identifier.values()):
         message = "Complex ownership must be constructed from unassigned fire objects"
         raise ValueError(message)
-    latest: dict[peri_scribe.models.Fire, tuple[datetime.datetime, bool, int]] = {}
+    latest: dict[peri_scribe.models.Fire, tuple[dt.datetime, bool, int]] = {}
     candidates: dict[peri_scribe.models.Fire, set[str | None]] = {}
     names: dict[str, str] = {}
     for declaration in declarations:

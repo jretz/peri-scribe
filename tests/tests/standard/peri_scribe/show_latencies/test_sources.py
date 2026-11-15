@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
 import json
 import pathlib
 import sqlite3
@@ -311,12 +311,12 @@ def test_snapshot_versions_normalizes_equivalent_timezone_spellings(
         [row],
     )
     result = tuple(peri_scribe.show_latencies.sources.snapshot_versions(path, feed, {}))
-    assert result[0][0].surveyed == datetime.datetime(
+    assert result[0][0].surveyed == dt.datetime(
         2026,
         9,
         1,
         12,
-        tzinfo=datetime.UTC,
+        tzinfo=dt.UTC,
     )
 
 

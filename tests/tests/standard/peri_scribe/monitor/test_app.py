@@ -2,7 +2,7 @@
 
 import asyncio
 import compression.zstd
-import datetime
+import datetime as dt
 import functools
 import json
 import threading
@@ -206,9 +206,9 @@ async def assert_report_uses_current_file_and_mtime(
     assert await tests.helpers.textual.invoke(viewer.document.goto_anchor, "moonshine")
     assert (
         monitor_session.app.controller.snapshot.report.modified
-        == datetime.datetime.fromtimestamp(
+        == dt.datetime.fromtimestamp(
             path.stat().st_mtime,
-            datetime.UTC,
+            dt.UTC,
         ).astimezone()
     )
     assert "Report written" in str(

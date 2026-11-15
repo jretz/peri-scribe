@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -84,7 +84,7 @@ def test_float_attribute_returns_number_or_none() -> None:
 
 def test_datetime_attribute_returns_datetime_or_none() -> None:
     value = "2026-08-16T00:10:45"
-    expected = datetime.datetime(2026, 8, 16, 0, 10, 45, tzinfo=datetime.UTC)
+    expected = dt.datetime(2026, 8, 16, 0, 10, 45, tzinfo=dt.UTC)
     assert (
         peri_scribe.perimeters.history_attributes.datetime_attribute({"t": value}, "t")
         == expected

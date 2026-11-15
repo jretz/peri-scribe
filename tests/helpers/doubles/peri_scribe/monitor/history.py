@@ -3,7 +3,7 @@
 import collections.abc
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import threading
 
 import peri_scribe.monitor.storage
@@ -38,7 +38,7 @@ class BlockedPoll:
     def __call__(
         self,
         *,
-        since: datetime.datetime,
+        since: dt.datetime,
         retained: object,
     ) -> peri_scribe.monitor.storage.Batch:
         """Leave more history pending so shutdown must stop the catch-up loop.

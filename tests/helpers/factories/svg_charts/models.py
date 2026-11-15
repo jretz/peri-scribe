@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import svg_charts.models
 
 
-def observation_time(day: int, hour: int = 0) -> datetime.datetime:
+def observation_time(day: int, hour: int = 0) -> dt.datetime:
     """Return an aware UTC observation time on August *day*.
 
     Args:
@@ -17,7 +17,7 @@ def observation_time(day: int, hour: int = 0) -> datetime.datetime:
     Returns:
         The observation time.
     """
-    return datetime.datetime(2026, 8, day, hour, tzinfo=datetime.UTC)
+    return dt.datetime(2026, 8, day, hour, tzinfo=dt.UTC)
 
 
 def series_point(

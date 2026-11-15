@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import itertools
 import typing
@@ -50,10 +50,10 @@ def scalars() -> tuple[Scalar, ...]:
         Scalar(value=-0.0, fragment=b"n-0.0"),
         Scalar(value=float("inf"), fragment=b"ninf"),
         Scalar(value=b"\x00s\xff", fragment=b"x\x00s\xff"),
-        Scalar(value=datetime.date(2026, 9, 26), fragment=b"d2026-09-26"),
-        Scalar(value=datetime.time(1, 2, 3), fragment=b"d01:02:03"),
+        Scalar(value=dt.date(2026, 9, 26), fragment=b"d2026-09-26"),
+        Scalar(value=dt.time(1, 2, 3), fragment=b"d01:02:03"),
         Scalar(
-            value=datetime.datetime(2026, 9, 26, tzinfo=datetime.UTC),
+            value=dt.datetime(2026, 9, 26, tzinfo=dt.UTC),
             fragment=b"d2026-09-26T00:00:00+00:00",
         ),
         *(

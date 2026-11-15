@@ -1,6 +1,6 @@
 """Independent timestamped scenarios for health and historical navigation."""
 
-import datetime
+import datetime as dt
 
 import peri_scribe.monitor.health_presentation
 import peri_scribe.monitor.history
@@ -9,14 +9,14 @@ import peri_scribe.phases
 import tests.helpers.factories.peri_scribe.monitor.events
 
 
-NOW = datetime.datetime(2026, 9, 16, 9, tzinfo=datetime.UTC)
+NOW = dt.datetime(2026, 9, 16, 9, tzinfo=dt.UTC)
 
 
 def record(
     message: str,
     *,
     phase: str = "",
-    when: datetime.datetime = NOW,
+    when: dt.datetime = NOW,
     run_id: str = "run-1",
     **fields: object,
 ) -> dict[str, object]:
@@ -83,7 +83,7 @@ def finished(
     phase: str,
     *,
     run_id: str = "run-1",
-    when: datetime.datetime = NOW,
+    when: dt.datetime = NOW,
 ) -> dict[str, object]:
     """A completed phase supplies evidence that the work actually succeeded.
 
@@ -106,7 +106,7 @@ def finished(
 
 def failed_run(
     *,
-    when: datetime.datetime = NOW,
+    when: dt.datetime = NOW,
     run_id: str = "failed",
     phase: str = "reports.prepare-fire-histories",
 ) -> tuple[dict[str, object], ...]:
@@ -166,7 +166,7 @@ def files() -> peri_scribe.monitor.status.Files:
 def report_build(
     *,
     phase: str = "reports",
-    report_age: datetime.timedelta = datetime.timedelta(minutes=2),
+    report_age: dt.timedelta = dt.timedelta(minutes=2),
 ) -> peri_scribe.monitor.history.History:
     """Represent the normal interval between publishing a KMZ and its new report.
 
@@ -181,7 +181,7 @@ def report_build(
         record(
             "Starting command",
             command="run",
-            when=NOW - datetime.timedelta(days=3),
+            when=NOW - dt.timedelta(days=3),
         ),
         finished("reports", when=NOW - report_age),
         record(
@@ -194,17 +194,17 @@ def report_build(
             "Starting command",
             command="run",
             run_id="building",
-            when=NOW - datetime.timedelta(minutes=1),
+            when=NOW - dt.timedelta(minutes=1),
         ),
         finished(
             "fetch",
             run_id="building",
-            when=NOW - datetime.timedelta(minutes=1),
+            when=NOW - dt.timedelta(minutes=1),
         ),
         finished(
             "kmz",
             run_id="building",
-            when=NOW - datetime.timedelta(seconds=30),
+            when=NOW - dt.timedelta(seconds=30),
         ),
         *((record("Starting phase", phase=phase, run_id="building"),) if phase else ()),
     )

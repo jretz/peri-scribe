@@ -9,7 +9,7 @@ from __future__ import annotations
 import collections
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import json
 import pathlib
@@ -63,7 +63,7 @@ class RecordDocument(pydantic.BaseModel):
     status: peri_scribe.models.FireStatus
     identifiers: frozenset[str]
     names: frozenset[str]
-    observed_at: datetime.datetime | None
+    observed_at: dt.datetime | None
     mission: str | None
     point_of_origin_state: str | None
     point_of_origin_fips: str | None

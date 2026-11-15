@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -570,8 +570,8 @@ def test_fire_summaries_includes_progression_rings() -> None:
             identifier="id-bug",
         ),
     ])
-    first_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
-    second_time = datetime.datetime(2026, 8, 7, 20, 0, tzinfo=datetime.UTC)
+    first_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
+    second_time = dt.datetime(2026, 8, 7, 20, 0, tzinfo=dt.UTC)
     rings = tests.helpers.factories.peri_scribe.kml.parsing.geometry_frame(
         [
             ("id-bug", "Bug", tests.helpers.factories.geometry.square(1.0)),
@@ -623,7 +623,7 @@ def test_fire_summaries_drops_tiny_rings() -> None:
             identifier="id-bug",
         ),
     ])
-    observation_time = datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC)
     rings = tests.helpers.factories.peri_scribe.kml.parsing.geometry_frame(
         [
             ("id-bug", "Bug", tests.helpers.factories.geometry.square(1.0)),
@@ -690,7 +690,7 @@ def test_prepare_fire_data_preserves_component_alias_location_priority() -> None
             "fire_name": ["Example", "Example"],
             "fire_component_id": ["component", "component"],
             "observation_time": [
-                datetime.datetime(2026, 9, day, tzinfo=datetime.UTC) for day in (1, 2)
+                dt.datetime(2026, 9, day, tzinfo=dt.UTC) for day in (1, 2)
             ],
             "incident_size": [100, 200],
             "source_attributes": [{}, {}],

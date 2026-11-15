@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis
 import hypothesis.strategies
@@ -31,7 +31,7 @@ def test_mapping_decision_matches_the_largest_eligible_absolute_change(
         tests.helpers.factories.peri_scribe.publication.mapping_candidates(comparisons),
         peri_scribe.publication.Threshold(
             area=(threshold_acres * units.acres).to(area_unit),
-            interval=datetime.timedelta(minutes=5),
+            interval=dt.timedelta(minutes=5),
         ),
     )
     eligible = {

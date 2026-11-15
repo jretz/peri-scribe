@@ -9,7 +9,7 @@ from __future__ import annotations
 import collections.abc
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 import sqlite3
@@ -32,7 +32,7 @@ class Publication:
 
     identifier: str
     source_file: str
-    published: datetime.datetime
+    published: dt.datetime
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -40,8 +40,8 @@ class Version:
     """Source records and polygon dates distinguish mapping from incident edits."""
 
     object_id: int | str
-    surveyed: datetime.datetime | None
-    created: datetime.datetime | None
+    surveyed: dt.datetime | None
+    created: dt.datetime | None
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -275,9 +275,9 @@ def read_versions(
             key=lambda source: (source.last_edit_timestamp, source.serial_number),
         )
         for source in snapshots:
-            published = datetime.datetime.fromtimestamp(
+            published = dt.datetime.fromtimestamp(
                 (source.last_edit_timestamp * units.milliseconds).m_as("seconds"),
-                tz=datetime.UTC,
+                tz=dt.UTC,
             )
             if published > window.end:
                 break

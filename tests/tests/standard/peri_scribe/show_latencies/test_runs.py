@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 import unittest.mock
@@ -124,7 +124,7 @@ def test_read_uses_archives_when_the_window_reaches_before_plain_logs(
     )
     window = peri_scribe.show_latencies.runs.Window(
         start=tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(days=2),
+        - dt.timedelta(days=2),
         end=tests.helpers.factories.peri_scribe.show_latencies.evidence.WINDOW.end,
     )
     result = peri_scribe.show_latencies.runs.read(tmp_path, window)
@@ -207,19 +207,19 @@ def test_read_tracks_source_capture_and_kmz_through_report_failure(
     assert all(
         run.geography
         == tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        + datetime.timedelta(seconds=20)
+        + dt.timedelta(seconds=20)
         for run in result.runs
     )
     assert result.snapshots == {
         "feed/snapshot.gpkg": (
             tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-            + datetime.timedelta(seconds=10)
+            + dt.timedelta(seconds=10)
         ),
     }
     assert (
         result.runs[0].finished
         == tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        + datetime.timedelta(seconds=50)
+        + dt.timedelta(seconds=50)
     )
 
 
@@ -294,7 +294,7 @@ def test_read_retains_crossing_start_but_excludes_unfinished_and_unusable_record
     assert result.runs[0].duration == 12 * units.seconds
     assert result.runs[0].started == (
         tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(seconds=10)
+        - dt.timedelta(seconds=10)
     )
 
 
@@ -424,12 +424,12 @@ def test_read_recovers_crossing_command_phases_from_the_previous_month(
     assert run.produced_kmz
     assert run.geography == (
         tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(seconds=43205)
+        - dt.timedelta(seconds=43205)
     )
     assert evidence.snapshots == {
         "feed/snapshot.gpkg": (
             tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-            - datetime.timedelta(seconds=43209)
+            - dt.timedelta(seconds=43209)
         ),
     }
 
@@ -462,11 +462,11 @@ def test_read_recovers_precise_start_despite_rounded_completion_duration(
     )
     assert evidence.runs[0].started == (
         tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(seconds=10)
+        - dt.timedelta(seconds=10)
     )
     assert evidence.runs[0].geography == (
         tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(seconds=9.75)
+        - dt.timedelta(seconds=9.75)
     )
 
 
@@ -505,11 +505,11 @@ def test_read_recovers_missing_start_when_rounded_duration_places_it_in_window(
     assert len(evidence.runs) == 1
     assert evidence.runs[0].started == (
         tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(seconds=0.4)
+        - dt.timedelta(seconds=0.4)
     )
     assert evidence.runs[0].geography == (
         tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-        - datetime.timedelta(seconds=0.3)
+        - dt.timedelta(seconds=0.3)
     )
     assert evidence.runs[0].produced_kmz
 
@@ -571,6 +571,6 @@ def test_read_identifies_year_source_directory_after_an_ancestor_named_sources(
     assert evidence.snapshots == {
         "feed/snapshot.gpkg": (
             tests.helpers.factories.peri_scribe.show_latencies.evidence.NOW
-            + datetime.timedelta(seconds=1)
+            + dt.timedelta(seconds=1)
         ),
     }

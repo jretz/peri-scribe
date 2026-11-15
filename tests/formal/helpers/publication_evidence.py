@@ -1,7 +1,7 @@
 """Bind publication alias components, candidates, and comparisons to real models."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 
 import geopandas
@@ -14,7 +14,7 @@ import tests.helpers.factories.peri_scribe.publication
 from measurement_units import units
 
 
-BASE = datetime.datetime(2026, 6, 1, tzinfo=datetime.UTC)
+BASE = dt.datetime(2026, 6, 1, tzinfo=dt.UTC)
 ORDER_TIE_RANKS = 4
 
 
@@ -64,8 +64,8 @@ class Mapping:
             name=str(self.identity),
             observed_at=None
             if self.order < ORDER_TIE_RANKS
-            else BASE + datetime.timedelta(seconds=self.order // 4),
-            captured_at=BASE + datetime.timedelta(seconds=self.captured),
+            else BASE + dt.timedelta(seconds=self.order // 4),
+            captured_at=BASE + dt.timedelta(seconds=self.captured),
             serial=self.order % 4 // 2,
             shape=str(self.shape),
             area_square_meters=self.area,
@@ -259,7 +259,7 @@ def comparison_result(values: list[Comparison], threshold: int) -> tuple[int, ..
         },
         peri_scribe.publication.Threshold(
             area=threshold * units.Unit("meters ** 2"),
-            interval=datetime.timedelta(minutes=5),
+            interval=dt.timedelta(minutes=5),
         ),
     )
     return (

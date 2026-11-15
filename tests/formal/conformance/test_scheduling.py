@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 import itertools
 import zoneinfo
 
@@ -18,12 +18,12 @@ def test_full_fetch_is_due_matches_lean_at_cadence_boundaries() -> None:
         f"due {interval} {int(previous)} {elapsed}"
         for interval, previous, elapsed in cases
     ])
-    clock = datetime.datetime(2026, 11, 1, 9, tzinfo=datetime.UTC)
+    clock = dt.datetime(2026, 11, 1, 9, tzinfo=dt.UTC)
     pacific = zoneinfo.ZoneInfo("America/Los_Angeles")
     for (interval, previous, elapsed), result in zip(cases, expected, strict=True):
-        last = clock - datetime.timedelta(seconds=elapsed)
+        last = clock - dt.timedelta(seconds=elapsed)
         assert peri_scribe.sources.full_fetch_state.full_fetch_is_due(
-            interval=datetime.timedelta(seconds=interval),
+            interval=dt.timedelta(seconds=interval),
             current_time=clock.astimezone(pacific),
             last_full_fetch=last.astimezone(pacific) if previous else None,
         ) == bool(result[0]), (interval, previous, elapsed)

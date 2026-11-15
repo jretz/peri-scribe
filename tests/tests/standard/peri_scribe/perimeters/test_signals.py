@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import pytest
 import shapely.geometry
@@ -217,12 +217,12 @@ def test_freshest_observation_prefers_later_observation_time() -> None:
     earlier = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     later = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 17, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 17, tzinfo=dt.UTC),
     )
     assert (
         peri_scribe.perimeters.signals.freshest_observation([earlier, later]) is later
@@ -233,13 +233,13 @@ def test_freshest_observation_breaks_time_ties_by_serial_number() -> None:
     older_snapshot = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
         serial_number=1,
     )
     newer_snapshot = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
         serial_number=2,
     )
     assert (
@@ -259,7 +259,7 @@ def test_freshest_observation_treats_missing_time_as_oldest() -> None:
     timed = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     assert (
         peri_scribe.perimeters.signals.freshest_observation([untimed, timed]) is timed
@@ -291,7 +291,7 @@ def test_are_contemporaneous_false_when_one_time_missing() -> None:
     left = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     right = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
@@ -308,12 +308,12 @@ def test_are_contemporaneous_true_within_tolerance() -> None:
     left = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, 0, 0, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, 0, 0, tzinfo=dt.UTC),
     )
     right = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, 12, 0, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, 12, 0, tzinfo=dt.UTC),
     )
     assert peri_scribe.perimeters.signals.are_contemporaneous(
         left,
@@ -326,12 +326,12 @@ def test_are_contemporaneous_false_beyond_tolerance() -> None:
     left = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     right = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.Point(-120.0, 39.0),
-        observed_at=datetime.datetime(2026, 8, 17, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 17, tzinfo=dt.UTC),
     )
     assert not peri_scribe.perimeters.signals.are_contemporaneous(
         left,
@@ -345,7 +345,7 @@ def test_extent_signal_returns_none_without_both_sources() -> None:
         tests.helpers.factories.peri_scribe.perimeters.signals.observation(
             tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
             shapely.geometry.box(-120.5, 39.0, -120.0, 39.1),
-            observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+            observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
         ),
     ]
     result = peri_scribe.perimeters.signals.extent_signal(
@@ -360,12 +360,12 @@ def test_extent_signal_skips_non_contemporaneous_perimeters() -> None:
     firis = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.box(-120.5, 39.0, -120.0, 39.1),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     wfigs = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.box(-120.5, 39.0, -119.0, 39.2),
-        observed_at=datetime.datetime(2026, 8, 17, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 17, tzinfo=dt.UTC),
     )
     result = peri_scribe.perimeters.signals.extent_signal(
         [firis, wfigs],
@@ -379,12 +379,12 @@ def test_extent_signal_disagrees_when_wfigs_is_larger() -> None:
     firis = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.box(-120.5, 39.0, -120.0, 39.1),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     wfigs = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.box(-120.5, 39.0, -118.5, 39.2),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     result = peri_scribe.perimeters.signals.extent_signal(
         [firis, wfigs],
@@ -404,12 +404,12 @@ def test_extent_signal_disagrees_when_symmetric_difference_is_large() -> None:
     firis = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.box(-120.5, 39.0, -120.0, 39.1),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     wfigs = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.box(-120.0, 40.0, -119.5, 40.102),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     result = peri_scribe.perimeters.signals.extent_signal(
         [firis, wfigs],
@@ -423,12 +423,12 @@ def test_extent_signal_agrees_when_perimeters_match() -> None:
     firis = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         geometry,
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     wfigs = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         geometry,
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     result = peri_scribe.perimeters.signals.extent_signal(
         [firis, wfigs],
@@ -442,12 +442,12 @@ def test_extent_signal_ignores_zero_area_firis_perimeter() -> None:
     firis = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.FIRIS,
         shapely.geometry.LineString([(-120.5, 39.0), (-120.0, 39.1)]),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     wfigs = tests.helpers.factories.peri_scribe.perimeters.signals.observation(
         tests.helpers.factories.peri_scribe.perimeters.signals.WFIGS_PERIMETER,
         shapely.geometry.box(-120.5, 39.0, -120.0, 39.1),
-        observed_at=datetime.datetime(2026, 8, 13, tzinfo=datetime.UTC),
+        observed_at=dt.datetime(2026, 8, 13, tzinfo=dt.UTC),
     )
     result = peri_scribe.perimeters.signals.extent_signal(
         [firis, wfigs],

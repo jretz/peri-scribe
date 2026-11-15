@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -41,7 +41,7 @@ def sources(directory: pathlib.Path) -> peri_scribe.fires.sources.ReadFireSource
                     names=frozenset({"canyon"}),
                     status=peri_scribe.models.FireStatus.ACTIVE,
                     geometry=geometry,
-                    observed_at=datetime.datetime(2026, 9, 25, tzinfo=datetime.UTC),
+                    observed_at=dt.datetime(2026, 9, 25, tzinfo=dt.UTC),
                 ),
                 object_id=number,
                 source_name=feed.name,

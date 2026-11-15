@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import typing
 
@@ -158,7 +158,7 @@ def test_fire_plots_reuses_supplied_history_without_reconciliation(
 
 def test_scaled_points_preserves_reported_measurement_provenance() -> None:
     point = svg_charts.models.SeriesPoint(
-        observation_time=datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC),
+        observation_time=dt.datetime(2026, 8, 1, tzinfo=dt.UTC),
         value=1000,
         style=svg_charts.models.StrokeStyle.DASHED,
     )
@@ -548,7 +548,7 @@ def test_fire_plots_measures_each_exterior_perimeter_once(
 ) -> None:
     observations: list[
         tuple[
-            datetime.datetime | None,
+            dt.datetime | None,
             shapely.Geometry,
             float | None,
             float | None,

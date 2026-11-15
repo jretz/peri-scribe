@@ -1,7 +1,7 @@
 """Prepare terminal content independently of widget lifetimes and mutation."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import typing
 
 import peri_scribe.monitor.events
@@ -50,7 +50,7 @@ class Records:
     logs: tuple[EventRow, ...]
     runs: tuple[RunRow, ...]
     performance: tuple[peri_scribe.monitor.performance.Series, ...]
-    observed_at: datetime.datetime
+    observed_at: dt.datetime
 
 
 def event_rows(
@@ -85,7 +85,7 @@ def prepare(
     logs: Filter,
     *,
     history: peri_scribe.monitor.model.State,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> Records:
     """Prepare diagnostic content while the terminal can continue processing input.
 

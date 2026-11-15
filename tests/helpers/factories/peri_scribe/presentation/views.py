@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import peri_scribe.models
 import peri_scribe.presentation.descriptions
@@ -46,7 +46,7 @@ def score_entry(
     )
 
 
-REFERENCE_TIME = datetime.datetime(2026, 8, 20, 12, 0, tzinfo=datetime.UTC)
+REFERENCE_TIME = dt.datetime(2026, 8, 20, 12, 0, tzinfo=dt.UTC)
 
 
 def active_fire(
@@ -81,7 +81,7 @@ def growing_fire(
     name: str,
     baseline_side: float,
     latest_side: float,
-    reference_time: datetime.datetime,
+    reference_time: dt.datetime,
 ) -> peri_scribe.presentation.fire_data.FireSummary:
     """Return an active fire growing from *baseline_side* to *latest_side*.
 
@@ -102,7 +102,7 @@ def growing_fire(
         perimeters=(
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(baseline_side),
-                observation_time=reference_time - datetime.timedelta(hours=48),
+                observation_time=reference_time - dt.timedelta(hours=48),
             ),
             peri_scribe.presentation.perimeters.Perimeter(
                 geometry=tests.helpers.factories.geometry.square(latest_side),

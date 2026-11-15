@@ -1,7 +1,7 @@
 """Decorate visible updates without changing immutable logged occurrences."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 
 import geopandas
@@ -60,7 +60,7 @@ def test_write_updates_page_uses_current_bucket_owner_after_a_split(
         name="Older",
     )
     fires = [older, latest] if reverse_order else [latest, older]
-    now += datetime.timedelta(minutes=1)
+    now += dt.timedelta(minutes=1)
     tests.helpers.factories.peri_scribe.fire_updates_ownership.publish_updates(
         tmp_path,
         fires,
@@ -94,7 +94,7 @@ def test_write_updates_page_keeps_preview_when_name_history_gains_an_identifier(
             now,
         )
     )
-    with time_machine.travel(now + datetime.timedelta(minutes=3), tick=False):
+    with time_machine.travel(now + dt.timedelta(minutes=3), tick=False):
         peri_scribe.updates.write_updates_page(tmp_path, fires=[renamed])
     snapshot = peri_scribe.updates.Snapshot.model_validate_json(
         (tmp_path / "maps" / "updates.json").read_bytes(),
@@ -104,11 +104,11 @@ def test_write_updates_page_keeps_preview_when_name_history_gains_an_identifier(
 
 
 def test_with_previews_omits_legacy_rows_without_matching_acreage() -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     fire = tests.helpers.factories.peri_scribe.previews.fire()
     entries = [
         tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(hours=index),
+            now - dt.timedelta(hours=index),
             (100 + index) * units.acres,
             identifier="alias",
             name="Old name",
@@ -136,7 +136,7 @@ def test_with_previews_omits_legacy_rows_without_matching_acreage() -> None:
 
 
 def test_with_previews_omits_missing_geometry_without_conflating_namesakes() -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     fire = dataclasses.replace(
         tests.helpers.factories.peri_scribe.previews.fire(),
         perimeters=(),
@@ -162,7 +162,7 @@ def test_write_updates_page_reconstructs_legacy_previews_from_each_mapping(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    now = datetime.datetime(2026, 9, 22, 12, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 22, 12, tzinfo=dt.UTC)
     fire = tests.helpers.factories.peri_scribe.previews.fire()
     correction = dataclasses.replace(
         fire.perimeters[-1],
@@ -191,7 +191,7 @@ def test_write_updates_page_reconstructs_legacy_previews_from_each_mapping(
     monkeypatch.setattr(peri_scribe.previews, "fire_preview", capture)
     entries = (
         tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(days=1),
+            now - dt.timedelta(days=1),
             2 * units.acres,
             identifier="alias",
         ),
@@ -222,7 +222,7 @@ def test_write_updates_page_reconstructs_legacy_previews_from_each_mapping(
 
 
 def test_with_previews_omits_legacy_preview_when_latest_observation_is_tied() -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     fire = tests.helpers.factories.peri_scribe.previews.fire()
     tied = dataclasses.replace(
         fire.perimeters[0],
@@ -248,7 +248,7 @@ def test_with_previews_omits_legacy_preview_when_latest_observation_is_tied() ->
 
 
 def test_with_previews_keeps_recorded_absence_when_geometry_is_available() -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     fire = tests.helpers.factories.peri_scribe.previews.fire()
     entry = tests.helpers.factories.peri_scribe.updates.entry(
         now,
@@ -269,10 +269,10 @@ def test_write_updates_page_refreshes_locations_without_rewriting_history(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     entries = tuple(
         tests.helpers.factories.peri_scribe.updates.entry(
-            now - datetime.timedelta(hours=index),
+            now - dt.timedelta(hours=index),
             (100 + index) * units.acres,
             identifier="alias",
             location=f"Recorded location {index}",
@@ -317,7 +317,7 @@ def test_write_updates_page_refreshes_locations_without_rewriting_history(
 def test_with_previews_preserves_location_when_current_location_is_unavailable(
     missing: str,
 ) -> None:
-    now = datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, tzinfo=dt.UTC)
     fire = tests.helpers.factories.peri_scribe.previews.fire()
     cities = tests.helpers.factories.peri_scribe.report.locations.city_frame([
         ("Current city", "CA", (-121.005, 36.003)),
@@ -348,7 +348,7 @@ def test_with_previews_preserves_location_when_current_location_is_unavailable(
 )
 def test_update_rejects_non_webp_or_non_base64_preview(preview: str) -> None:
     entry = tests.helpers.factories.peri_scribe.updates.entry(
-        datetime.datetime(2026, 9, 23, tzinfo=datetime.UTC),
+        dt.datetime(2026, 9, 23, tzinfo=dt.UTC),
         100 * units.acres,
     )
     with pytest.raises(pydantic.ValidationError):

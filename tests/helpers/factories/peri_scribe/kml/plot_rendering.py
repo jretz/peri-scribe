@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import peri_scribe.kml.plot_rendering
 import svg_charts.models
@@ -18,11 +18,11 @@ def two_point_series() -> svg_charts.models.PlotSeries:
         label="Area",
         points=(
             svg_charts.models.SeriesPoint(
-                observation_time=datetime.datetime(2026, 7, 8, tzinfo=datetime.UTC),
+                observation_time=dt.datetime(2026, 7, 8, tzinfo=dt.UTC),
                 value=1.0,
             ),
             svg_charts.models.SeriesPoint(
-                observation_time=datetime.datetime(2026, 7, 10, tzinfo=datetime.UTC),
+                observation_time=dt.datetime(2026, 7, 10, tzinfo=dt.UTC),
                 value=2.0,
             ),
         ),

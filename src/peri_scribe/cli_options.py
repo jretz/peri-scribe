@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import importlib
 import math
 import pathlib
@@ -25,7 +25,7 @@ class PublicationThreshold:
     """Keep parsed physical thresholds independent of the pipeline's heavy imports."""
 
     area: pint.Quantity[float]
-    interval: datetime.timedelta
+    interval: dt.timedelta
 
 
 def default_year_directory() -> pathlib.Path:
@@ -36,7 +36,7 @@ def default_year_directory() -> pathlib.Path:
     """
     return peri_scribe.paths.year_directory_path(
         pathlib.Path.cwd(),
-        datetime.date.today().year,
+        dt.date.today().year,
     )
 
 
@@ -69,7 +69,7 @@ def year_directory_default_help() -> str:
     return (
         f"YEAR_DIRECTORY defaults to "
         f"{peri_scribe.paths.DATA_DIRECTORY}/"
-        f"{datetime.date.today().year}."
+        f"{dt.date.today().year}."
     )
 
 
@@ -87,7 +87,7 @@ class Duration(click.ParamType):
         value: object,
         param: click.Parameter | None,
         ctx: click.Context | None,
-    ) -> datetime.timedelta:
+    ) -> dt.timedelta:
         """Return *value* converted to a ``datetime.timedelta``.
 
         Strings use the duration syntax described above. An already-converted
@@ -102,7 +102,7 @@ class Duration(click.ParamType):
         Returns:
             The parsed duration.
         """
-        if isinstance(value, datetime.timedelta):
+        if isinstance(value, dt.timedelta):
             return value
         message = (
             f"{value!r} is not a duration of whole minutes, hours or days "
@@ -116,10 +116,10 @@ class Duration(click.ParamType):
         count = int(duration_match.group(1))
         try:
             if duration_match.group(2) == "m":
-                return datetime.timedelta(minutes=count)
+                return dt.timedelta(minutes=count)
             if duration_match.group(2) == "h":
-                return datetime.timedelta(hours=count)
-            return datetime.timedelta(days=count)
+                return dt.timedelta(hours=count)
+            return dt.timedelta(days=count)
         except OverflowError:
             self.fail(f"{value!r} is too large to be a duration", param, ctx)
 
@@ -162,7 +162,7 @@ class Area(click.ParamType):
 def publication_threshold(
     _context: click.Context,
     _parameter: click.Parameter,
-    value: tuple[pint.Quantity[float], datetime.timedelta] | None,
+    value: tuple[pint.Quantity[float], dt.timedelta] | None,
 ) -> PublicationThreshold | None:
     """Validate the area and time settings as one publication policy.
 
@@ -180,7 +180,7 @@ def publication_threshold(
     if value is None:
         return None
     area, interval = value
-    if interval <= datetime.timedelta(0):
+    if interval <= dt.timedelta(0):
         message = "The publication interval must be positive"
         raise click.BadParameter(message)
     return PublicationThreshold(area=area, interval=interval)

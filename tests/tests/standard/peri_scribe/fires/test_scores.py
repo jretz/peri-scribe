@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 import tempfile
@@ -112,7 +112,7 @@ def test_score_fires_writes_current_scores(
                     "meters**2",
                 ),
                 "area_acres_differential": 0.0,
-                "observation_time": datetime.datetime(2026, 8, 1),
+                "observation_time": dt.datetime(2026, 8, 1),
             },
         ],
         [tests.helpers.factories.geometry.square(0.01)],
@@ -163,7 +163,7 @@ def test_score_fires_streams_external_signals(
                     "meters**2",
                 ),
                 "area_acres_differential": 0.0,
-                "observation_time": datetime.datetime(2026, 8, 1),
+                "observation_time": dt.datetime(2026, 8, 1),
             },
         ],
         [tests.helpers.factories.geometry.square(0.01)],
@@ -246,14 +246,14 @@ def test_score_fires_sorts_entries_by_score_descending(
                     "meters**2",
                 ),
                 "area_acres_differential": 0.0,
-                "observation_time": datetime.datetime(2026, 8, 1),
+                "observation_time": dt.datetime(2026, 8, 1),
             },
             {
                 "fire_name": "Small",
                 "fire_identifier": "2026-b",
                 "area_acres": 100.0,
                 "area_acres_differential": 0.0,
-                "observation_time": datetime.datetime(2026, 8, 1),
+                "observation_time": dt.datetime(2026, 8, 1),
             },
         ],
         [
@@ -302,8 +302,8 @@ def test_fire_metrics_prefers_geometry_for_growth_and_first_mapping() -> None:
             "area_acres_from_geometry": [2939.0, 3039.0],
             "area_acres_from_geometry_differential": [2939.0, 100.0],
             "observation_time": [
-                datetime.datetime(2026, 9, 3, 1, 0),
-                datetime.datetime(2026, 9, 4, 1, 0),
+                dt.datetime(2026, 9, 3, 1, 0),
+                dt.datetime(2026, 9, 4, 1, 0),
             ],
         },
         [
@@ -329,7 +329,7 @@ def test_fire_metrics_uses_geometry_when_measurements_agree() -> None:
             "area_acres_differential": [1100.0],
             "area_acres_from_geometry": [1110.0],
             "area_acres_from_geometry_differential": [1110.0],
-            "observation_time": [datetime.datetime(2026, 9, 3, 1, 0)],
+            "observation_time": [dt.datetime(2026, 9, 3, 1, 0)],
         },
         [tests.helpers.factories.geometry.square(0.01)],
     )
@@ -349,8 +349,8 @@ def test_displayed_areas_prefers_latest_perimeter_measured_area() -> None:
             "fire_identifier": ["2026-a", "2026-a"],
             "area_acres": [100.0, 100.0],
             "observation_time": [
-                datetime.datetime(2026, 9, 3, 1, 0),
-                datetime.datetime(2026, 9, 4, 1, 0),
+                dt.datetime(2026, 9, 3, 1, 0),
+                dt.datetime(2026, 9, 4, 1, 0),
             ],
         },
         [

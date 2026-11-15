@@ -1,7 +1,7 @@
 """Interrupted compression preserves diagnostic occurrence counts across retries."""
 
 import compression.zstd
-import datetime
+import datetime as dt
 import json
 import pathlib
 import unittest.mock
@@ -102,7 +102,7 @@ def test_append_monthly_records_recovers_removed_source_before_late_append(
         peri_scribe.logging.append_monthly_records(
             tmp_path,
             ({"event": "identical diagnostic"},),
-            timestamp=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+            timestamp=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         )
     assert not peri_scribe.logging.rotation_receipt_path(path).exists()
     assert path.read_text(encoding="utf-8").count("identical diagnostic") == 1

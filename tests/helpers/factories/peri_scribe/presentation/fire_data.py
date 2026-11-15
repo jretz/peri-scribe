@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import typing
 
@@ -151,7 +151,7 @@ def type_one_point_frame(complexity_level: str | None) -> geopandas.GeoDataFrame
 
 def dated_ring(
     side: float,
-    observation_time: datetime.datetime,
+    observation_time: dt.datetime,
 ) -> peri_scribe.perimeters.progression.Ring:
     """Return a dated growth ring over a square of *side*.
 
@@ -191,12 +191,12 @@ def description_perimeter_frame() -> geopandas.GeoDataFrame:
             "estimated_cost_to_date": [1_000.0, 2_000.0],
             "estimated_final_cost": [1_500.0, 2_500.0],
             "discovery_time": [
-                datetime.datetime(2026, 6, 29, 12, 4, 46, tzinfo=datetime.UTC),
-                datetime.datetime(2026, 6, 29, 12, 4, 46, tzinfo=datetime.UTC),
+                dt.datetime(2026, 6, 29, 12, 4, 46, tzinfo=dt.UTC),
+                dt.datetime(2026, 6, 29, 12, 4, 46, tzinfo=dt.UTC),
             ],
             "observation_time": [
-                datetime.datetime(2026, 8, 5, 20, 0, tzinfo=datetime.UTC),
-                datetime.datetime(2026, 8, 6, 20, 0, tzinfo=datetime.UTC),
+                dt.datetime(2026, 8, 5, 20, 0, tzinfo=dt.UTC),
+                dt.datetime(2026, 8, 6, 20, 0, tzinfo=dt.UTC),
             ],
             "source_attributes": [
                 json.dumps({
@@ -245,10 +245,10 @@ def description_point_frame() -> geopandas.GeoDataFrame:
             "estimated_cost_to_date": [3_000.0],
             "estimated_final_cost": [3_500.0],
             "discovery_time": [
-                datetime.datetime(2026, 6, 29, 12, 4, 46, tzinfo=datetime.UTC),
+                dt.datetime(2026, 6, 29, 12, 4, 46, tzinfo=dt.UTC),
             ],
             "observation_time": [
-                datetime.datetime(2026, 8, 6, 20, 0, tzinfo=datetime.UTC),
+                dt.datetime(2026, 8, 6, 20, 0, tzinfo=dt.UTC),
             ],
             "source_attributes": [
                 json.dumps({

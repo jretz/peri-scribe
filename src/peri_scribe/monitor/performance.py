@@ -9,7 +9,7 @@ Algorithm reasoning and contracts:
 
 import bisect
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 import operator
@@ -38,7 +38,7 @@ LINE_CHARACTERS = " ╵╶└╷│┌├╴┘─┴┐┤┬┼"
 class Sample:
     """One successful command completion supplies its recorded elapsed duration."""
 
-    finished: datetime.datetime
+    finished: dt.datetime
     duration: pint.Quantity
 
 
@@ -86,7 +86,7 @@ def duration(fields: object) -> pint.Quantity | None:
 
 def prepare(
     state: peri_scribe.monitor.model.State,
-    now: datetime.datetime,
+    now: dt.datetime,
 ) -> tuple[Series, ...]:
     """Group successful completions in the inclusive rolling observation window.
 
@@ -285,7 +285,7 @@ def connect(
         vertical_line(canvas, column + 1, row, next_row)
 
 
-def time_series(series: Series, now: datetime.datetime, width: int) -> tuple[str, ...]:
+def time_series(series: Series, now: dt.datetime, width: int) -> tuple[str, ...]:
     """Draw duration against the same fixed 48-hour interval for every execution mode.
 
     Args:
@@ -378,7 +378,7 @@ def histogram_lines(samples: tuple[Sample, ...], width: int) -> tuple[str, ...]:
     )
 
 
-def render(series: tuple[Series, ...], now: datetime.datetime, width: int) -> str:
+def render(series: tuple[Series, ...], now: dt.datetime, width: int) -> str:
     """Prepare all performance charts without consulting or mutating terminal widgets.
 
     Args:

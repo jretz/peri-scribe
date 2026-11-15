@@ -2,7 +2,7 @@
 
 import collections.abc
 import compression.zstd
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -15,7 +15,7 @@ if typing.TYPE_CHECKING:
 
 
 def entry(
-    timestamp: datetime.datetime,
+    timestamp: dt.datetime,
     area: pint.Quantity,
     *,
     identifier: str | None = "2026-calpf-002271",

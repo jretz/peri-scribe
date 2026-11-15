@@ -1,7 +1,7 @@
 """Complex ownership preserves partial, dated source evidence."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 
 import pytest
@@ -75,7 +75,7 @@ def test_observations_uses_snapshot_clock_without_an_incident_date() -> None:
     assert len(declarations) == 1
     assert declarations[0].incident_location
     assert declarations[0].order == (
-        datetime.datetime(1970, 1, 1, 0, 0, 1, tzinfo=datetime.UTC),
+        dt.datetime(1970, 1, 1, 0, 0, 1, tzinfo=dt.UTC),
         True,
         2,
     )
@@ -95,11 +95,11 @@ def test_observations_does_not_duplicate_renamed_membership() -> None:
 
 @pytest.mark.parametrize(
     "time",
-    [None, datetime.datetime(2026, 1, 3, tzinfo=datetime.UTC)],
+    [None, dt.datetime(2026, 1, 3, tzinfo=dt.UTC)],
     ids=["undated", "newer"],
 )
 def test_observations_preserves_distinct_incident_clocks_in_one_snapshot(
-    time: datetime.datetime | None,
+    time: dt.datetime | None,
 ) -> None:
     read = tests.helpers.factories.peri_scribe.fires.complexes.history([(0, 1, 1)])
     membership = dataclasses.replace(read.memberships[0], observation_time=time)
@@ -110,7 +110,7 @@ def test_observations_preserves_distinct_incident_clocks_in_one_snapshot(
         (read.paths[-1],),
     )
     assert [declaration.observation_time for declaration in declarations] == [
-        datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+        dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         time,
     ]
 

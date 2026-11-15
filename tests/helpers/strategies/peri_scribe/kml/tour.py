@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import hypothesis.strategies
 
@@ -10,7 +10,7 @@ import hypothesis.strategies
 @hypothesis.strategies.composite
 def ring_times(
     draw: hypothesis.strategies.DrawFn,
-) -> list[datetime.datetime | None]:
+) -> list[dt.datetime | None]:
     """Exercise repeated times, uneven gaps, undated rings, and long-running fires.
 
     Args:
@@ -28,9 +28,9 @@ def ring_times(
             max_size=20,
         ),
     )
-    base = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
     return [
-        None if seconds is None else base + datetime.timedelta(seconds=seconds)
+        None if seconds is None else base + dt.timedelta(seconds=seconds)
         for seconds in sorted(
             observations,
             key=lambda value: -1 if value is None else value,

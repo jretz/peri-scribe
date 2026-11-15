@@ -1,6 +1,6 @@
 """Publish corrected mapping through the same provenance path as a KMZ build."""
 
-import datetime
+import datetime as dt
 
 import geopandas
 import shapely
@@ -20,12 +20,12 @@ def observations() -> list[peri_scribe.perimeters.versions.SourceObservation]:
     Returns:
         Mapping publications five minutes apart with 99.5 percent footprint overlap.
     """
-    timestamp = datetime.datetime(2026, 9, 23, 18, tzinfo=datetime.UTC)
+    timestamp = dt.datetime(2026, 9, 23, 18, tzinfo=dt.UTC)
     return [
         tests.helpers.factories.peri_scribe.perimeters.versions.observation(
             geometry=shapely.box(-121.5, 36.2, -121.4 - number * 0.0005, 36.3),
-            observation_time=timestamp + datetime.timedelta(minutes=5 * number),
-            snapshot_time=timestamp + datetime.timedelta(minutes=5 * number),
+            observation_time=timestamp + dt.timedelta(minutes=5 * number),
+            snapshot_time=timestamp + dt.timedelta(minutes=5 * number),
             serial_number=number + 1,
             object_id=number + 10,
             source_file=f"mapping-{number}.gpkg",

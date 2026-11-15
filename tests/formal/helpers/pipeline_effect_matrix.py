@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import collections.abc
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import functools
 import hashlib
@@ -925,7 +925,7 @@ def invalid_publications() -> tuple[bytes, ...]:
         Raw corrupt, legacy, and unknown-field documents that cannot authorize a skip.
     """
     valid = peri_scribe.publication.Publication(
-        created_at=datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+        created_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         output=peri_scribe.publication.FileStamp(
             size=1,
             modified_nanoseconds=SENTINEL_STAMP,

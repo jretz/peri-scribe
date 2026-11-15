@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
-import datetime
+import datetime as dt
 import importlib
 import os
 import pathlib
@@ -50,13 +50,13 @@ class Request(pydantic.BaseModel):
     year_directory: pathlib.Path
     start: int = pydantic.Field(ge=0, le=4)
     end: int = pydantic.Field(ge=0, le=4)
-    full_fetch_interval: datetime.timedelta | None = None
+    full_fetch_interval: dt.timedelta | None = None
     area_square_meters: float | None = pydantic.Field(
         default=None,
         gt=0,
         allow_inf_nan=False,
     )
-    publication_interval: datetime.timedelta | None = None
+    publication_interval: dt.timedelta | None = None
     unconditional: bool = False
     initialize: bool = True
     stop_after_geography: bool = False
@@ -81,7 +81,7 @@ class Request(pydantic.BaseModel):
             )
             or (
                 self.publication_interval is not None
-                and self.publication_interval <= datetime.timedelta(0)
+                and self.publication_interval <= dt.timedelta(0)
             )
         ):
             message = "Invalid stage range or publication threshold"
@@ -203,7 +203,7 @@ def logging_levels() -> tuple[str, str]:
 def run(
     year_directory: pathlib.Path,
     *,
-    full_fetch_interval: datetime.timedelta | None = None,
+    full_fetch_interval: dt.timedelta | None = None,
     publish_threshold: peri_scribe.cli_options.PublicationThreshold | None = None,
     unconditional: bool = False,
     only_stage: str | None = None,
@@ -288,7 +288,7 @@ def execute_request(request: Request) -> SegmentResult:
         if request.area_square_meters is None
         else publication.Threshold(
             area=request.area_square_meters * units.Unit("meters ** 2"),
-            interval=typing.cast("datetime.timedelta", request.publication_interval),
+            interval=typing.cast("dt.timedelta", request.publication_interval),
         )
     )
     inputs = (

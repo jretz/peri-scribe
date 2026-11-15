@@ -1,7 +1,7 @@
 """Sparse and dated DataFrames exercise the proved fallback and visibility contract."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 
@@ -18,7 +18,7 @@ from measurement_units import units
 
 
 MISSING = -99999999
-ORIGIN = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
+ORIGIN = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -194,7 +194,7 @@ def frames(case: Case) -> tuple[geopandas.GeoDataFrame, ...]:
         {
             "fire_identifier": "fire",
             "fire_name": "Fire",
-            "observation_time": ORIGIN + datetime.timedelta(seconds=index + 1),
+            "observation_time": ORIGIN + dt.timedelta(seconds=index + 1),
             "geometry": shapely.box(-120.01, 40, -120, 40.01),
             peri_scribe.geo.measurements.AREA_COLUMN: (value * units.acres).m_as(
                 "meters ** 2",

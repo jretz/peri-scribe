@@ -2,7 +2,7 @@
 
 import ast
 import asyncio
-import datetime
+import datetime as dt
 import functools
 import hashlib
 import itertools
@@ -117,7 +117,7 @@ LIVE = (
                 ),
             ),
             (functools, ("partial",)),
-            (datetime, ("datetime", "UTC")),
+            (dt, ("datetime", "UTC")),
             (json, ("loads", "dumps")),
             (pathlib.Path, ("read_text",)),
         )

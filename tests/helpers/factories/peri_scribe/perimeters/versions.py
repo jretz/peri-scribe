@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import shapely
 import shapely.geometry
@@ -18,8 +18,8 @@ def observation(
         tests.helpers.factories.peri_scribe.perimeters.classification_data.FIRIS_PERIMETER
     ),
     geometry: shapely.geometry.base.BaseGeometry | None = None,
-    observation_time: datetime.datetime | None = None,
-    snapshot_time: datetime.datetime | None = None,
+    observation_time: dt.datetime | None = None,
+    snapshot_time: dt.datetime | None = None,
     serial_number: int = 0,
     object_id: int | None = 1,
     source_file: str = "source.gpkg",
@@ -63,13 +63,13 @@ def point_observations(
     Returns:
         Distinct source rows with varied geometry, timing, and provenance.
     """
-    base = datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 8, 1, tzinfo=dt.UTC)
     return [
         observation(
             source_kind=tests.helpers.factories.peri_scribe.perimeters.classification_data.WFIGS_LOCATION,
             geometry=shapely.Point(index, index / 10),
-            observation_time=base + datetime.timedelta(minutes=index),
-            snapshot_time=base + datetime.timedelta(hours=index),
+            observation_time=base + dt.timedelta(minutes=index),
+            snapshot_time=base + dt.timedelta(hours=index),
             serial_number=index,
             object_id=index,
             source_file=f"{index}.gpkg",
@@ -94,7 +94,7 @@ def perimeter_observations(
         Mappings without new survey evidence, carrying distinct publication metadata.
     """
     observations = []
-    base = datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 8, 1, tzinfo=dt.UTC)
     for index, shape in enumerate(shapes):
         polygon = shapely.box(0, 0, shape, shape)
         geometry = (
@@ -107,8 +107,8 @@ def perimeter_observations(
         observations.append(
             observation(
                 geometry=geometry,
-                observation_time=base + datetime.timedelta(hours=index),
-                snapshot_time=base + datetime.timedelta(days=index),
+                observation_time=base + dt.timedelta(hours=index),
+                snapshot_time=base + dt.timedelta(days=index),
                 serial_number=index,
                 object_id=index,
                 source_file=f"{index}.gpkg",

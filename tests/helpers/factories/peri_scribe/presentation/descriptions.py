@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import peri_scribe.presentation.descriptions
 from measurement_units import units
@@ -25,15 +25,15 @@ def full_description() -> peri_scribe.presentation.descriptions.FireDescription:
         estimated_final_cost=120_000_000.0 * units.dollars,
         total_personnel=1_234.0,
         protecting_unit="CALMU",
-        discovery_time=datetime.datetime(2026, 6, 29, 12, 4, 46, tzinfo=datetime.UTC),
-        observation_time=datetime.datetime(2026, 8, 2, 5, 30, tzinfo=datetime.UTC),
-        initial_response_time=datetime.datetime(
+        discovery_time=dt.datetime(2026, 6, 29, 12, 4, 46, tzinfo=dt.UTC),
+        observation_time=dt.datetime(2026, 8, 2, 5, 30, tzinfo=dt.UTC),
+        initial_response_time=dt.datetime(
             2026,
             7,
             27,
             19,
             24,
-            tzinfo=datetime.UTC,
+            tzinfo=dt.UTC,
         ),
         incident_type="Wildfire",
         incident_complexity="Type 3 Incident; Type 4 Incident; Type 3 Team",

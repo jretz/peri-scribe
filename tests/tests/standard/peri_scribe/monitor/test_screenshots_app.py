@@ -1,6 +1,6 @@
 """Exercise screenshot creation through the monitor's real command palette."""
 
-import datetime
+import datetime as dt
 import typing
 import unittest.mock
 
@@ -41,7 +41,7 @@ async def test_snapshot_app_save_snapshot_captures_monitor_after_palette_closes(
     monitor_session: tests.helpers.fixtures.peri_scribe.monitor.application.Session,
 ) -> None:
     session = monitor_session
-    before = datetime.datetime.now().astimezone().replace(microsecond=0)
+    before = dt.datetime.now().astimezone().replace(microsecond=0)
     await session.pilot.press("ctrl+p")
     assert isinstance(session.app.screen, textual.command.CommandPalette)
     await session.pilot.press(*"Take screenshot")
@@ -49,15 +49,11 @@ async def test_snapshot_app_save_snapshot_captures_monitor_after_palette_closes(
     with unittest.mock.patch.object(session.app, "notify") as notify:
         await session.pilot.press("enter")
         await session.refresh()
-    after = datetime.datetime.now().astimezone()
+    after = dt.datetime.now().astimezone()
     assert not isinstance(session.app.screen, textual.command.CommandPalette)
     paths = list((session.directory / "screenshots").glob("*.txt"))
     assert len(paths) == 1
-    assert (
-        before
-        <= datetime.datetime.strptime(paths[0].stem, "%Y-%m-%d_%H-%M-%S%z")
-        <= after
-    )
+    assert before <= dt.datetime.strptime(paths[0].stem, "%Y-%m-%d_%H-%M-%S%z") <= after
     content = paths[0].read_text(encoding="utf-8")
     assert "PeriScribe monitor" in rich.text.Text.from_ansi(content).plain
     assert "Take screenshot" not in content

@@ -1,7 +1,7 @@
 """Exercise retained version lineage and survey clocks with real source observations."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 
@@ -18,7 +18,7 @@ import tests.helpers.factories.peri_scribe.perimeters.versions
 from measurement_units import units
 
 
-BASE = datetime.datetime(2026, 6, 1, tzinfo=datetime.UTC)
+BASE = dt.datetime(2026, 6, 1, tzinfo=dt.UTC)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -91,8 +91,8 @@ class Observation:
                 else peri_scribe.perimeters.versions.WFIGS_PERIMETER
             ),
             geometry=shapely.box(self.start, 0, self.start + self.width, 1),
-            observation_time=BASE + datetime.timedelta(seconds=self.time),
-            snapshot_time=BASE + datetime.timedelta(seconds=self.published),
+            observation_time=BASE + dt.timedelta(seconds=self.time),
+            snapshot_time=BASE + dt.timedelta(seconds=self.published),
             serial_number=self.serial,
             object_id=self.object_id,
             source_file=f"{self.identity}.gpkg",
@@ -104,7 +104,7 @@ class Observation:
         )
 
 
-def capture_time(value: int, *, same_year: bool) -> datetime.datetime | None:
+def capture_time(value: int, *, same_year: bool) -> dt.datetime | None:
     """Year validity is varied independently of elapsed capture time.
 
     Args:
@@ -116,7 +116,7 @@ def capture_time(value: int, *, same_year: bool) -> datetime.datetime | None:
     """
     if value < 0:
         return None
-    result = BASE + datetime.timedelta(seconds=value)
+    result = BASE + dt.timedelta(seconds=value)
     return result if same_year else result.replace(year=2025)
 
 
@@ -342,7 +342,7 @@ def survey_result(
     """
     frame = pd.DataFrame([
         {
-            "observation_time": BASE + datetime.timedelta(seconds=value.time),
+            "observation_time": BASE + dt.timedelta(seconds=value.time),
             "geometry": geometries[value.shape],
             peri_scribe.geo.measurements.AREA_COLUMN: (value.area * units.acres).m_as(
                 "meters ** 2",

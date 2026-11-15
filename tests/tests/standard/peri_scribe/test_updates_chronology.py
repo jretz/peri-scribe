@@ -1,6 +1,6 @@
 """Physical monthly representations must preserve the historical acreage baseline."""
 
-import datetime
+import datetime as dt
 import pathlib
 
 import pydantic
@@ -16,7 +16,7 @@ from measurement_units import units
 def test_read_entries_preserves_archive_then_late_tail_at_equal_times(
     tmp_path: pathlib.Path,
 ) -> None:
-    timestamp = datetime.datetime(2026, 8, 31, 23, 59, 59, tzinfo=datetime.UTC)
+    timestamp = dt.datetime(2026, 8, 31, 23, 59, 59, tzinfo=dt.UTC)
     records = tuple(
         tests.helpers.factories.peri_scribe.updates.entry(timestamp, area * units.acres)
         for area in (100, 200)
@@ -33,8 +33,8 @@ def test_read_entries_preserves_archive_then_late_tail_at_equal_times(
 def test_read_entries_preserves_historical_late_tail_as_current_baseline(
     tmp_path: pathlib.Path,
 ) -> None:
-    old = datetime.datetime(2026, 8, 31, 23, 59, 59, tzinfo=datetime.UTC)
-    now = datetime.datetime(2026, 9, 26, 12, tzinfo=datetime.UTC)
+    old = dt.datetime(2026, 8, 31, 23, 59, 59, tzinfo=dt.UTC)
+    now = dt.datetime(2026, 9, 26, 12, tzinfo=dt.UTC)
     for filename, timestamp, area in (
         ("2026-08-fire-updates.jsonl.zst", old, 100),
         ("2026-08-fire-updates.jsonl", old, 200),
@@ -68,7 +68,7 @@ def test_read_entries_authenticates_interrupted_rotation_without_replaying_sourc
     *,
     after: bool,
 ) -> None:
-    timestamp = datetime.datetime(2026, 8, 31, 23, 59, 59, tzinfo=datetime.UTC)
+    timestamp = dt.datetime(2026, 8, 31, 23, 59, 59, tzinfo=dt.UTC)
     records = tuple(
         tests.helpers.factories.peri_scribe.updates.entry(timestamp, area * units.acres)
         for area in (100, 200)
@@ -96,7 +96,7 @@ def test_read_entries_authenticates_interrupted_rotation_without_replaying_sourc
 def test_read_entries_rejects_unauthenticated_rotation(tmp_path: pathlib.Path) -> None:
     plain = tmp_path / "logs" / "2026-08-fire-updates.jsonl"
     record = tests.helpers.factories.peri_scribe.updates.entry(
-        datetime.datetime(2026, 8, 31, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 31, tzinfo=dt.UTC),
         100 * units.acres,
     )
     tests.helpers.factories.peri_scribe.updates.write_log(plain, [record])
@@ -115,7 +115,7 @@ def test_read_entries_rejects_unauthenticated_rotation(tmp_path: pathlib.Path) -
 
 def test_read_entries_preserves_equal_late_occurrences(tmp_path: pathlib.Path) -> None:
     record = tests.helpers.factories.peri_scribe.updates.entry(
-        datetime.datetime(2026, 8, 31, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 31, tzinfo=dt.UTC),
         100 * units.acres,
     )
     for suffix in ("", ".zst"):
@@ -144,7 +144,7 @@ def test_read_entries_accepts_complete_legacy_record_without_final_newline(
     tmp_path: pathlib.Path,
 ) -> None:
     record = tests.helpers.factories.peri_scribe.updates.entry(
-        datetime.datetime(2026, 8, 31, tzinfo=datetime.UTC),
+        dt.datetime(2026, 8, 31, tzinfo=dt.UTC),
         100 * units.acres,
     )
     logs = tmp_path / "logs"

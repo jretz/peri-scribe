@@ -2,7 +2,7 @@
 
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import pathlib
 import typing
 
@@ -89,7 +89,7 @@ def keep_snapshot(
 
 def publish_fixture(
     scenario: tests.formal.helpers.journal_wire_observer.Scenario,
-    now: datetime.datetime,
+    now: dt.datetime,
     catalogue_path: pathlib.Path,
 ) -> None:
     """Run the actual persistence command against inputs prepared in this run.

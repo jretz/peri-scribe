@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 import typing
@@ -161,7 +161,7 @@ def frame(case: Case) -> geopandas.GeoDataFrame:
             "fire_name": [case.records[row.vertex].name for row in case.rows],
             "observation_time": [
                 tests.formal.helpers.sparse_evidence.ORIGIN
-                + datetime.timedelta(seconds=row.time)
+                + dt.timedelta(seconds=row.time)
                 for row in case.rows
             ],
             "source_subsource": ["FIRIS"] * len(case.rows),

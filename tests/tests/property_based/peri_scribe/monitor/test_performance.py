@@ -1,6 +1,6 @@
 """Quantized charts retain sample counts and equal-width duration intervals."""
 
-import datetime
+import datetime as dt
 
 import hypothesis
 import hypothesis.strategies
@@ -25,7 +25,7 @@ from measurement_units import units
 def test_histogram_conserves_samples_with_adjacent_equal_width_bins(
     elapsed: list[float],
 ) -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     bins = peri_scribe.monitor.performance.histogram(
         tuple(
             peri_scribe.monitor.performance.Sample(
@@ -64,12 +64,12 @@ def test_render_fits_available_width_and_preserves_command_name(
     observations: list[tuple[int, float]],
     width: int,
 ) -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     series = peri_scribe.monitor.performance.Series(
         command="run",
         samples=tuple(
             peri_scribe.monitor.performance.Sample(
-                finished=now - datetime.timedelta(minutes=minutes),
+                finished=now - dt.timedelta(minutes=minutes),
                 duration=elapsed * units.seconds,
             )
             for minutes, elapsed in sorted(observations, reverse=True)
@@ -95,7 +95,7 @@ def test_render_fits_available_width_and_preserves_command_name(
 def test_histogram_counts_samples_according_to_its_published_intervals(
     maximum: float,
 ) -> None:
-    now = datetime.datetime(2026, 10, 22, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 10, 22, tzinfo=dt.UTC)
     original = tuple(
         peri_scribe.monitor.performance.Sample(
             finished=now,

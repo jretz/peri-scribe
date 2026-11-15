@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 
 import hypothesis
 import hypothesis.strategies
@@ -54,14 +54,14 @@ def test_progression_ring_colors_preserves_colors_under_affine_time_changes(
     shift: int,
     stretch: int,
 ) -> None:
-    base = datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 8, 1, tzinfo=dt.UTC)
     transformed = [
         dataclasses.replace(
             ring,
             observation_time=None
             if ring.observation_time is None
             else base
-            + datetime.timedelta(days=shift)
+            + dt.timedelta(days=shift)
             + (ring.observation_time - base) * stretch,
         )
         for ring in rings

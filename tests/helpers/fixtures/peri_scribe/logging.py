@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import pytest
@@ -23,7 +23,7 @@ def fixed_log_month() -> typing.Iterator[None]:
         Control while all events belong to the same month.
     """
     with time_machine.travel(
-        datetime.datetime(2026, 9, 15, 12, tzinfo=datetime.UTC),
+        dt.datetime(2026, 9, 15, 12, tzinfo=dt.UTC),
         tick=False,
     ):
         yield

@@ -9,7 +9,7 @@ Algorithm reasoning and contracts:
 
 import asyncio
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 
 import peri_scribe.monitor.display
@@ -119,14 +119,14 @@ class Controller:
             ),
         )
         if snapshot.health is not previous.health:
-            self.show_health(datetime.datetime.now(datetime.UTC))
+            self.show_health(dt.datetime.now(dt.UTC))
             self.cosmetic_changed.set()
         self.presentation.activity(app)
         self.presentation.errors(app, snapshot.errors)
         if self.presented and snapshot.report != previous.report:
             await self.render_report()
 
-    def show_health(self, now: datetime.datetime) -> None:
+    def show_health(self, now: dt.datetime) -> None:
         """Redraw elapsed ages without changing the session's evidence or version.
 
         Args:
@@ -145,7 +145,7 @@ class Controller:
         """Keep cosmetic durations current without scheduling evidence collection."""
         while not self.stopped:
             self.cosmetic_changed.clear()
-            now = datetime.datetime.now(datetime.UTC)
+            now = dt.datetime.now(dt.UTC)
             deadline = (
                 peri_scribe.monitor.health_presentation.deadline(
                     self.snapshot.health,
@@ -163,7 +163,7 @@ class Controller:
                 )
             except TimeoutError:
                 if self.available():
-                    self.show_health(datetime.datetime.now(datetime.UTC))
+                    self.show_health(dt.datetime.now(dt.UTC))
                     self.presentation.activity(self.app)
                     self.schedule_display()
 
@@ -261,7 +261,7 @@ class Controller:
                 app.branches,
                 *filters,
                 history=self.snapshot.history.state,
-                now=datetime.datetime.now(datetime.UTC),
+                now=dt.datetime.now(dt.UTC),
             )
             if not self.available():
                 return

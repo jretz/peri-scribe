@@ -1,6 +1,6 @@
 """Fit terminal performance charts to the available reading area."""
 
-import datetime
+import datetime as dt
 import typing
 
 import textual.app
@@ -23,7 +23,7 @@ class PerformancePane(textual.containers.VerticalScroll):
         """Retain prepared samples so resizing needs no additional evidence read."""
         super().__init__(id="performance-pane")
         self.series: tuple[peri_scribe.monitor.performance.Series, ...] = ()
-        self.observed_at = datetime.datetime.now(datetime.UTC)
+        self.observed_at = dt.datetime.now(dt.UTC)
 
     @typing.override
     def compose(self) -> textual.app.ComposeResult:
@@ -41,7 +41,7 @@ class PerformancePane(textual.containers.VerticalScroll):
     def show_view(
         self,
         series: tuple[peri_scribe.monitor.performance.Series, ...],
-        now: datetime.datetime,
+        now: dt.datetime,
     ) -> None:
         """Replace chart data without resetting the reader's scroll position.
 

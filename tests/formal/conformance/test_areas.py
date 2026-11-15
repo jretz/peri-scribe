@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 import itertools
 
 import peri_scribe.areas
@@ -25,7 +25,7 @@ def test_accepted_reports_matches_lean_decrease_and_confirmation_policy() -> Non
     for (previous, current, confirmed), result in zip(cases, expected, strict=True):
         latest = tests.formal.helpers.areas.report(
             current,
-            time + datetime.timedelta(seconds=1),
+            time + dt.timedelta(seconds=1),
             confirmed=confirmed,
         )
         reports = (

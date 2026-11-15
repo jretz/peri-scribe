@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import geopandas.testing
 import shapely.geometry
@@ -15,7 +15,7 @@ import tests.helpers.factories.peri_scribe.sources.feed_types
 def test_parse_iso_datetime_returns_datetime() -> None:
     assert peri_scribe.sources.changes.parse_iso_datetime(
         "2026-01-01T00:00:00",
-    ) == datetime.datetime(2026, 1, 1, 0, 0, 0)
+    ) == dt.datetime(2026, 1, 1, 0, 0, 0)
 
 
 def test_parse_iso_datetime_returns_none_for_invalid() -> None:
@@ -40,9 +40,9 @@ def test_modified_datetime_from_returns_none_for_unknown() -> None:
 
 def test_modified_datetime_from_makes_naive_datetime_utc_aware() -> None:
     result = peri_scribe.sources.changes.modified_datetime_from(
-        datetime.datetime(2026, 1, 1, 0, 0, 0),
+        dt.datetime(2026, 1, 1, 0, 0, 0),
     )
-    assert result == datetime.datetime(
+    assert result == dt.datetime(
         2026,
         1,
         1,
@@ -54,16 +54,16 @@ def test_modified_datetime_from_makes_naive_datetime_utc_aware() -> None:
 
 
 def test_modified_datetime_from_converts_aware_datetime_to_utc() -> None:
-    aware = datetime.datetime(
+    aware = dt.datetime(
         2026,
         1,
         1,
         12,
         0,
-        tzinfo=datetime.timezone(datetime.timedelta(hours=2)),
+        tzinfo=dt.timezone(dt.timedelta(hours=2)),
     )
     result = peri_scribe.sources.changes.modified_datetime_from(aware)
-    assert result == datetime.datetime(
+    assert result == dt.datetime(
         2026,
         1,
         1,
@@ -76,7 +76,7 @@ def test_modified_datetime_from_converts_aware_datetime_to_utc() -> None:
 
 def test_modified_datetime_from_parses_iso_string() -> None:
     result = peri_scribe.sources.changes.modified_datetime_from("2026-01-01T00:00:00Z")
-    assert result == datetime.datetime(
+    assert result == dt.datetime(
         2026,
         1,
         1,
@@ -93,7 +93,7 @@ def test_modified_datetime_from_returns_none_for_invalid_string() -> None:
 
 def test_modified_datetime_from_parses_epoch_milliseconds() -> None:
     result = peri_scribe.sources.changes.modified_datetime_from(0)
-    assert result == datetime.datetime(
+    assert result == dt.datetime(
         1970,
         1,
         1,
@@ -132,7 +132,7 @@ def test_latest_modified_datetime_returns_maximum() -> None:
         (2, "2026-02-01T00:00:00Z", (1.0, 1.0)),
     ])
     result = peri_scribe.sources.changes.latest_modified_datetime(existing, feed)
-    assert result == datetime.datetime(
+    assert result == dt.datetime(
         2026,
         2,
         1,
@@ -153,7 +153,7 @@ def test_latest_modified_datetime_returns_maximum_across_change_columns() -> Non
     ])
     existing["poly_DateCurrent"] = ["2026-03-01T00:00:00Z", "2026-01-15T00:00:00Z"]
     result = peri_scribe.sources.changes.latest_modified_datetime(existing, feed)
-    assert result == datetime.datetime(
+    assert result == dt.datetime(
         2026,
         3,
         1,
@@ -178,7 +178,7 @@ def test_incremental_cutoff_returns_epoch_without_existing() -> None:
     assert peri_scribe.sources.changes.incremental_cutoff(
         None,
         feed,
-    ) == datetime.datetime(
+    ) == dt.datetime(
         1970,
         1,
         1,
@@ -195,7 +195,7 @@ def test_incremental_cutoff_subtracts_overlap() -> None:
         (1, "2026-01-01T00:10:00Z", (0.0, 0.0)),
     ])
     result = peri_scribe.sources.changes.incremental_cutoff(existing, feed)
-    assert result == datetime.datetime(
+    assert result == dt.datetime(
         2026,
         1,
         1,
@@ -216,9 +216,9 @@ def test_normalized_attribute_value_returns_none_for_nan() -> None:
 
 def test_normalized_attribute_value_truncates_datetime() -> None:
     result = peri_scribe.sources.changes.normalized_attribute_value(
-        datetime.datetime(2026, 1, 1, 0, 0, 0, 123456),
+        dt.datetime(2026, 1, 1, 0, 0, 0, 123456),
     )
-    assert result == datetime.datetime(2026, 1, 1, 0, 0, 0)
+    assert result == dt.datetime(2026, 1, 1, 0, 0, 0)
 
 
 def test_normalized_attribute_value_passes_through_other_values() -> None:

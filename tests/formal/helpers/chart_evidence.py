@@ -1,7 +1,7 @@
 """Independent source streams and actual SVG paths retain the proved evidence."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import itertools
 import math
 
@@ -21,13 +21,13 @@ import tests.helpers.factories.geography
 from measurement_units import units
 
 
-EPOCH = datetime.datetime(2026, 8, 20, tzinfo=datetime.UTC)
+EPOCH = dt.datetime(2026, 8, 20, tzinfo=dt.UTC)
 SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
 HISTORY_CASE_COUNT = 1849
 SEGMENT_CASE_COUNT = 1019
 
 
-def moment(time: int) -> datetime.datetime:
+def moment(time: int) -> dt.datetime:
     """Integral source times retain their exact ordering in real aware datetimes.
 
     Args:
@@ -36,7 +36,7 @@ def moment(time: int) -> datetime.datetime:
     Returns:
         The corresponding timestamp.
     """
-    return EPOCH + datetime.timedelta(seconds=time)
+    return EPOCH + dt.timedelta(seconds=time)
 
 
 def update(

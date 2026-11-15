@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import math
 import typing
@@ -19,7 +19,7 @@ if typing.TYPE_CHECKING:
     import geopandas
 
 
-def time(days: float) -> datetime.datetime:
+def time(days: float) -> dt.datetime:
     """Give policy tests a shared clock with support for intraday deadlines.
 
     Args:
@@ -28,7 +28,7 @@ def time(days: float) -> datetime.datetime:
     Returns:
         The corresponding timezone-aware observation time.
     """
-    return tests.helpers.factories.time.utc(2026, 9, 1, 0) + datetime.timedelta(
+    return tests.helpers.factories.time.utc(2026, 9, 1, 0) + dt.timedelta(
         days=days,
     )
 

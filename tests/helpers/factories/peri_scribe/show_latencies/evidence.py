@@ -1,7 +1,7 @@
 """Synthetic records make window boundaries independent of production data."""
 
 import compression.zstd
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -10,10 +10,10 @@ import peri_scribe.show_latencies.sources
 from measurement_units import units
 
 
-NOW = datetime.datetime(2026, 9, 1, 12, tzinfo=datetime.UTC)
+NOW = dt.datetime(2026, 9, 1, 12, tzinfo=dt.UTC)
 WINDOW = peri_scribe.show_latencies.runs.Window(
     start=NOW,
-    end=NOW + datetime.timedelta(hours=1),
+    end=NOW + dt.timedelta(hours=1),
 )
 
 
@@ -30,7 +30,7 @@ def record(event: str, seconds: float = 0, **fields: object) -> dict[str, object
     """
     return {
         "event": event,
-        "timestamp": (NOW + datetime.timedelta(seconds=seconds)).isoformat(),
+        "timestamp": (NOW + dt.timedelta(seconds=seconds)).isoformat(),
         "run_id": "one",
         "command": "run",
         **fields,
@@ -70,9 +70,9 @@ def run(
     return peri_scribe.show_latencies.runs.Run(
         identifier=str(seconds),
         started=NOW,
-        finished=NOW + datetime.timedelta(seconds=seconds),
+        finished=NOW + dt.timedelta(seconds=seconds),
         duration=seconds * units.seconds,
-        geography=NOW + datetime.timedelta(seconds=geography)
+        geography=NOW + dt.timedelta(seconds=geography)
         if geography is not None
         else None,
         produced_kmz=produced,
@@ -98,14 +98,14 @@ def publication(
     return peri_scribe.show_latencies.sources.Publication(
         identifier=identifier,
         source_file=source_file,
-        published=NOW + datetime.timedelta(seconds=seconds),
+        published=NOW + dt.timedelta(seconds=seconds),
     )
 
 
 def evidence(
     *,
     runs: tuple[peri_scribe.show_latencies.runs.Run, ...],
-    snapshots: dict[str, datetime.datetime],
+    snapshots: dict[str, dt.datetime],
 ) -> peri_scribe.show_latencies.runs.Evidence:
     """Supply write and endpoint evidence for synthetic completed-run scenarios.
 

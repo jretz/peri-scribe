@@ -1,7 +1,7 @@
 """Performance charts follow complete recent evidence and terminal geometry."""
 
 import asyncio
-import datetime
+import datetime as dt
 import functools
 import unittest.mock
 
@@ -122,12 +122,9 @@ async def assert_performance_expires_completed_runs_after_window(
         peri_scribe.monitor.performance_widgets.PerformancePane,
     )
     assert len(pane.series) == 1
-    expired = (
-        tests.helpers.factories.peri_scribe.monitor.status.NOW
-        + datetime.timedelta(
-            hours=48,
-            microseconds=1,
-        )
+    expired = tests.helpers.factories.peri_scribe.monitor.status.NOW + dt.timedelta(
+        hours=48,
+        microseconds=1,
     )
     with time_machine.travel(expired, tick=False):
         await monitor_session.app.refresh_files()
@@ -157,7 +154,7 @@ async def assert_watch_presentation_advances_performance_without_reads(
         "wait",
         unittest.mock.AsyncMock(side_effect=[TimeoutError, asyncio.CancelledError]),
     )
-    later = pane.observed_at + datetime.timedelta(minutes=1)
+    later = pane.observed_at + dt.timedelta(minutes=1)
     with time_machine.travel(later, tick=False):
         with pytest.raises(asyncio.CancelledError):
             await controller.watch_presentation()

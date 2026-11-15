@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import zoneinfo
 
 import hypothesis.strategies
@@ -30,7 +30,7 @@ def identifier_collections() -> hypothesis.strategies.SearchStrategy[list[str]]:
 @hypothesis.strategies.composite
 def clock_change_instants(
     draw: hypothesis.strategies.DrawFn,
-) -> tuple[datetime.datetime, datetime.datetime]:
+) -> tuple[dt.datetime, dt.datetime]:
     """Place observations near skipped and repeated local clock hours.
 
     Args:
@@ -42,25 +42,25 @@ def clock_change_instants(
     base, zone_name = draw(
         hypothesis.strategies.sampled_from([
             (
-                datetime.datetime(2026, 3, 8, 9, tzinfo=datetime.UTC),
+                dt.datetime(2026, 3, 8, 9, tzinfo=dt.UTC),
                 "America/Los_Angeles",
             ),
             (
-                datetime.datetime(2026, 11, 1, 8, tzinfo=datetime.UTC),
+                dt.datetime(2026, 11, 1, 8, tzinfo=dt.UTC),
                 "America/Los_Angeles",
             ),
-            (datetime.datetime(2026, 3, 8, 6, tzinfo=datetime.UTC), "America/New_York"),
+            (dt.datetime(2026, 3, 8, 6, tzinfo=dt.UTC), "America/New_York"),
             (
-                datetime.datetime(2026, 11, 1, 5, tzinfo=datetime.UTC),
+                dt.datetime(2026, 11, 1, 5, tzinfo=dt.UTC),
                 "America/New_York",
             ),
         ]),
     )
     zone = zoneinfo.ZoneInfo(zone_name)
-    left = base + datetime.timedelta(
+    left = base + dt.timedelta(
         minutes=draw(hypothesis.strategies.integers(-60, 60)),
     )
-    right = left + datetime.timedelta(
+    right = left + dt.timedelta(
         minutes=draw(hypothesis.strategies.integers(0, 180)),
     )
     return left.astimezone(zone), right.astimezone(zone)
@@ -69,7 +69,7 @@ def clock_change_instants(
 @hypothesis.strategies.composite
 def clock_change_comparisons(
     draw: hypothesis.strategies.DrawFn,
-) -> tuple[datetime.datetime, datetime.datetime, datetime.timedelta]:
+) -> tuple[dt.datetime, dt.datetime, dt.timedelta]:
     """Compare clock-change observations against a nonnegative time tolerance.
 
     Args:
@@ -79,5 +79,5 @@ def clock_change_comparisons(
         Two local instants and a tolerance that may straddle their elapsed time.
     """
     left, right = draw(clock_change_instants())
-    tolerance = datetime.timedelta(minutes=draw(hypothesis.strategies.integers(0, 180)))
+    tolerance = dt.timedelta(minutes=draw(hypothesis.strategies.integers(0, 180)))
     return left, right, tolerance

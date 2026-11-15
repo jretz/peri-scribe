@@ -10,7 +10,7 @@ import collections.abc
 import compression.zstd
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import os
 import pathlib
 import typing
@@ -46,7 +46,7 @@ class Report:
     """A stable report snapshot carries the filesystem's actual modification time."""
 
     content: str = ""
-    modified: datetime.datetime | None = None
+    modified: dt.datetime | None = None
     signature: tuple[int, int, int, int] | None = None
     error: str = ""
 
@@ -54,7 +54,7 @@ class Report:
 def read_cursor(
     cursor: Cursor,
     *,
-    since: datetime.datetime | None = None,
+    since: dt.datetime | None = None,
 ) -> tuple[Cursor, tuple[dict[str, object], ...]]:
     """Buffer incomplete records and restart after truncation without merging writes.
 
@@ -85,7 +85,7 @@ def open_cursor(
     path: pathlib.Path,
     *,
     tail: bool,
-    since: datetime.datetime | None = None,
+    since: dt.datetime | None = None,
 ) -> tuple[tuple[int, int], Cursor]:
     """Limit startup reads while keeping new monthly logs complete.
 
@@ -127,7 +127,7 @@ class Follower:
     def discover(
         self,
         path: pathlib.Path,
-        since: datetime.datetime | None,
+        since: dt.datetime | None,
     ) -> tuple[int, int]:
         """Reuse known cursors so refreshes do not repeat the initial search.
 
@@ -149,7 +149,7 @@ class Follower:
             self.cursors[identity] = opened
         return identity
 
-    def poll(self, *, since: datetime.datetime | None = None) -> Batch:
+    def poll(self, *, since: dt.datetime | None = None) -> Batch:
         """Drain retained handles and discover newly published monthly logs.
 
         Args:
@@ -167,7 +167,7 @@ class Follower:
     def poll_locked(
         self,
         *,
-        since: datetime.datetime | None = None,
+        since: dt.datetime | None = None,
         retained: collections.abc.Mapping[
             pathlib.Path,
             tuple[pathlib.Path, ...],
@@ -304,6 +304,6 @@ def stable_report(path: pathlib.Path, previous: Report) -> Report:
         return previous
     return Report(
         content=content,
-        modified=datetime.datetime.fromtimestamp(after.st_mtime).astimezone(),
+        modified=dt.datetime.fromtimestamp(after.st_mtime).astimezone(),
         signature=signature,
     )

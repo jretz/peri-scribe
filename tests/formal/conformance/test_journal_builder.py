@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import base64
-import datetime
+import datetime as dt
 import io
 import pathlib
 import typing
@@ -33,7 +33,7 @@ def test_install_keeps_valid_image_payloads_in_real_publications(
     tests.formal.helpers.journal_builder.install(monkeypatch, scenario)
     tests.formal.helpers.journal_builder.build(
         scenario,
-        tests.formal.helpers.journal.EPOCH + datetime.timedelta(seconds=1),
+        tests.formal.helpers.journal.EPOCH + dt.timedelta(seconds=1),
         fresh=True,
     )
     with zipfile.ZipFile(peri_scribe.paths.kmz_path(scenario.directory)) as archive:

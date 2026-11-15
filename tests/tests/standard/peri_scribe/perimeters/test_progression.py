@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import hashlib
 
 import pytest
@@ -69,7 +69,7 @@ def test_added_areas_preserves_the_existing_0432_hole() -> None:
 
 
 def test_ring_carries_its_geometry_time_and_area() -> None:
-    observation_time = datetime.datetime(2026, 8, 5, 20, 30, tzinfo=datetime.UTC)
+    observation_time = dt.datetime(2026, 8, 5, 20, 30, tzinfo=dt.UTC)
     ring = peri_scribe.perimeters.progression.Ring(
         geometry=tests.helpers.factories.geometry.square(1.0),
         observation_time=observation_time,

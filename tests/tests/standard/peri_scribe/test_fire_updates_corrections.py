@@ -1,7 +1,7 @@
 """Mapping corrections keep acreage history when replacement removes old geometry."""
 
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import pathlib
 
@@ -36,9 +36,9 @@ def test_write_updates_preserves_name_only_identity_after_mapping_revision(
     assert first.type_one
     assert corrected.type_one
     scores = peri_scribe.models.FireScores(version="test", fires=[])
-    now = datetime.datetime(2026, 9, 23, 18, tzinfo=datetime.UTC)
+    now = dt.datetime(2026, 9, 23, 18, tzinfo=dt.UTC)
     for offset, fire in enumerate((first, corrected)):
-        publication_time = now + datetime.timedelta(minutes=5 * offset)
+        publication_time = now + dt.timedelta(minutes=5 * offset)
         with time_machine.travel(publication_time, tick=False):
             peri_scribe.fire_updates.write_updates(
                 tmp_path,
@@ -51,7 +51,7 @@ def test_write_updates_preserves_name_only_identity_after_mapping_revision(
     )
     snapshot = peri_scribe.updates.snapshot_from_entries(
         entries,
-        now + datetime.timedelta(minutes=5),
+        now + dt.timedelta(minutes=5),
     )
     previous_area = first.perimeters[0].measured_area.m_as("acres")
     corrected_area = corrected.perimeters[0].measured_area.m_as("acres")
@@ -171,7 +171,7 @@ def test_write_updates_seeds_legacy_checkpoint_provenance_before_correction(
     assert first_entry.log_identity == corrected_entry.log_identity
     snapshot = peri_scribe.updates.snapshot_from_entries(
         entries,
-        datetime.datetime.now(datetime.UTC),
+        dt.datetime.now(dt.UTC),
     )
     update = snapshot.updates[-1]
     assert update.previous_mapped_area is not None
@@ -223,7 +223,7 @@ def test_write_updates_keeps_correction_identity_through_duplicate_publication(
     assert first_entry.log_identity == corrected_entry.log_identity
     snapshot = peri_scribe.updates.snapshot_from_entries(
         entries,
-        datetime.datetime.now(datetime.UTC),
+        dt.datetime.now(dt.UTC),
     )
     update = snapshot.updates[-1]
     assert update.previous_mapped_area is not None

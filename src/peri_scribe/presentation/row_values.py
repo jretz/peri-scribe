@@ -6,7 +6,7 @@ these helpers read a single row's values and parse them for the KML output.
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 
 import peri_scribe.geo.parsing
@@ -48,7 +48,7 @@ def text_value(row: peri_scribe.history_columns.Row | None, column: str) -> str 
     return text or None
 
 
-def as_datetime(value: object) -> datetime.datetime | None:
+def as_datetime(value: object) -> dt.datetime | None:
     """Return *value* as an aware datetime, or None when it is not one.
 
     Args:
@@ -63,7 +63,7 @@ def as_datetime(value: object) -> datetime.datetime | None:
 def datetime_value(
     row: peri_scribe.history_columns.Row | None,
     column: str,
-) -> datetime.datetime | None:
+) -> dt.datetime | None:
     """Return *row*'s datetime value in *column*, or None when it is missing.
 
     Args:

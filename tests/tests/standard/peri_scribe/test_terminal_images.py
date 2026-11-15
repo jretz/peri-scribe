@@ -10,6 +10,7 @@ import pty
 import select
 import struct
 import termios
+import types
 import unittest.mock
 
 import pytest
@@ -316,8 +317,8 @@ def test_read_cell_size_bounds_wait_even_when_partial_response_keeps_arriving(
 ) -> None:
     tests.helpers.doubles.peri_scribe.terminal_images.stub_cell_reply(monkeypatch, b"x")
     monkeypatch.setattr(
-        peri_scribe.terminal_images.time,
-        "monotonic",
-        unittest.mock.Mock(side_effect=[0, 0, 1]),
+        peri_scribe.terminal_images,
+        "time",
+        types.SimpleNamespace(monotonic=unittest.mock.Mock(side_effect=[0, 0, 1])),
     )
     assert peri_scribe.terminal_images.read_cell_size(42) is None

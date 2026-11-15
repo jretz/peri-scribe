@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import typing
 
 import hypothesis.strategies
@@ -38,11 +38,11 @@ def ring_histories(
             max_size=20,
         ),
     )
-    base = datetime.datetime(2026, 8, 1, tzinfo=datetime.UTC)
+    base = dt.datetime(2026, 8, 1, tzinfo=dt.UTC)
     return [
         tests.helpers.factories.peri_scribe.kml.colormap.ring(
             1.0,
-            None if seconds is None else base + datetime.timedelta(seconds=seconds),
+            None if seconds is None else base + dt.timedelta(seconds=seconds),
             area=float(area),
         )
         for seconds, area in sorted(
