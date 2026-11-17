@@ -74,10 +74,14 @@ cancellation before yielding. Timer and shutdown tests start the real cosmetic l
 explicitly when needed.
 
 Drain queued widget and application messages before joining tab-activation workers and
-the controller's display task. The widget queues can send new messages to the app during
-the drain. Changing a search field schedules preparation outside Textual's worker
-manager, so joining its workers alone leaves that search running. The final refresh lets
-table cursor movement and Markdown layout reach the screen before scroll or screenshot
+the controller's display task. Acknowledge each widget queue from descendants to
+ancestors, ending with the app. Each parent's acknowledgement is queued only after its
+children finish, so a search-change message can bubble through every container before
+the preparation join. Controls remain stable during this wait; it does not establish
+quiescence for arbitrary messages between sibling widgets or newly mounted controls.
+Changing a search field schedules preparation outside Textual's worker manager, so
+joining its workers alone leaves that search running. The final refresh lets table
+cursor movement and Markdown layout reach the screen before scroll or screenshot
 assertions. The scrolling fixture seeds its files before mounting. Its 120-by-32-cell
 terminal retains the usual width for edge and stripe assertions, with enough rows in
 each pane to exercise its scroll bounds.
@@ -134,14 +138,18 @@ ignored key leaves sizes unchanged. `Pilot.press` drains key messages but does n
 wait for the resulting frame.
 
 These helpers are thin test adapters over existing completion APIs. Their sequencing
-assessment is **2/0/0/0/1 = 3, involved**: control delivery must precede joining work,
-and the join must precede paint. They add no application policy or resource protocol
-requiring a separate formal model. Event-gated regressions check that a blocked worker
-keeps the helper pending and that releasing it produces the expected content. Joining
-W active Textual workers uses O(W) temporary space; elapsed time depends on preparation
-and rendering. The helpers propagate preparation failures rather than retrying assertions.
+assessment is **2/0/0/1/1 = 4, involved**: control delivery must precede joining work,
+the join must precede paint, and a snapshot of the mounted widget tree determines
+acknowledgement order. They add no application policy or resource protocol requiring a
+separate formal model. Event-gated regressions check control messages deferred until each
+queue is acknowledged and blocked preparation that keeps the helper pending. Draining
+N widget queues and joining W active Textual workers uses O(N + W) temporary space;
+elapsed time depends on message processing, preparation, and rendering. The helpers
+propagate preparation failures rather than retrying assertions.
 See the [monitor fixture](../tests/helpers/fixtures/peri_scribe/monitor/application.py)
-and [synchronization regressions](../tests/tests/standard/test_monitor_session.py).
+and [synchronization regressions](../tests/tests/standard/test_monitor_session.py),
+including the [native filter
+regression](../tests/tests/standard/peri_scribe/monitor/test_app.py).
 
 Use `tests.helpers.textual.Session.resize` before checking resized terminal geometry or
 scroll bounds. Textual can acknowledge a requested terminal size before its deferred

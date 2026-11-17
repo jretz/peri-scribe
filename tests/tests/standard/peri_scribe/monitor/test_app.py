@@ -2,6 +2,7 @@
 
 import asyncio
 import compression.zstd
+import contextlib
 import datetime as dt
 import functools
 import json
@@ -146,8 +147,12 @@ async def test_monitor_app_pause_keeps_collecting(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("deferred_controls", [False, True])
 async def test_monitor_app_filters_and_inspects_events(
     monitor_session: tests.helpers.fixtures.peri_scribe.monitor.application.Session,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    deferred_controls: bool,
 ) -> None:
     tests.helpers.factories.peri_scribe.monitor.events.write_log(
         monitor_session.directory,
@@ -167,15 +172,19 @@ async def test_monitor_app_filters_and_inspects_events(
         "#log-stream",
         peri_scribe.monitor.widgets.Stream,
     )
-    await tests.helpers.textual.invoke(
-        setattr,
-        stream.query_one(textual.widgets.Input),
-        "value",
-        "moonshine",
-    )
-    await monitor_session.settle()
-    table = stream.query_one(peri_scribe.monitor.widgets.EventTable)
-    assert table.row_count == 1
+    field = stream.query_one(textual.widgets.Input)
+    with (
+        tests.helpers.doubles.peri_scribe.monitor.synchronization.defer_input_changes(
+            field,
+            monkeypatch,
+        )
+        if deferred_controls
+        else contextlib.nullcontext()
+    ):
+        await tests.helpers.textual.invoke(setattr, field, "value", "moonshine")
+        await monitor_session.settle()
+        table = stream.query_one(peri_scribe.monitor.widgets.EventTable)
+        assert table.row_count == 1
     await tests.helpers.textual.invoke(
         monitor_session.app.select_row,
         textual.widgets.DataTable.RowSelected(table, 0, next(iter(table.rows))),

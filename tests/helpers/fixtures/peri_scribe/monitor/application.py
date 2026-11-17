@@ -38,11 +38,14 @@ class Session(tests.helpers.textual.Session[peri_scribe.monitor.app.MonitorApp])
         their final table replacement and cursor movement ahead of assertions.
         """
         await self.pilot.pause(0)
-        # Widget controls can queue messages for the app during the pilot's drain.
-        dispatched = asyncio.Event()
-        assert self.app.call_later(dispatched.set)
+        # A child must finish bubbling before its parent's queue is acknowledged.
+        nodes = self.app.screen.walk_children(with_self=True, reverse=True)
+        nodes.append(self.app)
         async with asyncio.timeout(5):
-            await dispatched.wait()
+            for node in nodes:
+                dispatched = asyncio.Event()
+                if node.call_later(dispatched.set):
+                    await dispatched.wait()
         await self.app.workers.wait_for_complete()
         await self.app.controller.flush_display()
         await self.refresh()
