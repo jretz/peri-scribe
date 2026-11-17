@@ -444,6 +444,14 @@ it. Expiry displays the latest response's Pacific timestamp, or the page-open ti
 when no response has arrived. The browser may delay timer callbacks; the notice does not
 change the displayed snapshot or the refresh protocol.
 
+Snapshot freshness uses the displayed JSON's `generated_at` independently of server
+responsiveness. A generation age strictly greater than 6 hours 30 minutes shows a red
+"Updates are out of date" banner with elapsed whole hours and minutes. Accepted snapshots
+recheck freshness immediately. A separate timer rechecks at most 30 seconds later, or
+just after the threshold when nearer, so clock corrections also take effect. Conditional
+responses and rejected replacements leave the generation time unchanged. Both notices
+share one sticky container to keep them visible without overlapping.
+
 The viewer retains the name filter and each group's sorting and collapsed state when
 applying a snapshot. Retained row elements support animated additions, sorting, bucket
 changes, and expiry without resetting highlight transitions. A move between an open

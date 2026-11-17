@@ -83,7 +83,7 @@ observation can have a date before the cutoff, and a replacement shape can have 
 same acreage as the original. Saving the rendered image at publication preserves the
 original map through both cases. Display refresh leaves the durable records intact.
 
-## Refresh and response clocks
+## Refresh, response, and freshness clocks
 
 The browser makes an immediate GET and polls every 30 seconds, with a 15-second request
 timeout and a guard against overlapping loads. A displayed ETag is sent unchanged.
@@ -97,6 +97,24 @@ request does not. Expiry shows the last response time, or page-open time before 
 first response. Browser timer delays can postpone the notice. The watchdog describes
 observed responses; it doesn't prove network availability or the exact time a connection
 was lost.
+
+The displayed generation time has its own freshness clock. Once its age is strictly
+greater than 390 minutes, a red alert shows the elapsed whole hours and minutes. No
+snapshot means no freshness assertion. Only a validated, successfully displayed
+replacement changes the saved generation time; a 304, HTTP error, invalid body, or
+network failure cannot make old data appear current. Replacement rechecks immediately.
+The timer otherwise rechecks within 30 seconds, or one millisecond after the strict
+threshold when that is sooner. Each callback recomputes from the browser clock, so a
+backward correction can hide an alert and a forward correction can show it. Delayed
+timers can delay either change. The two notices occupy one sticky stack.
+
+For example, data generated at 9:00 AM has no alert at 3:30 PM. Just after 3:30 PM,
+the alert appears, even if each poll receives 304. A valid snapshot generated at
+3:31 PM clears it immediately. A 500 response instead clears only the connection
+notice. Freshness tracking uses constant time and memory per callback, with one saved
+generation time and one timer. It retains the viewer's existing **12 (complex)**
+assessment: snapshot acceptance, connectivity, and clock-driven display are independent
+state transitions whose ordering must preserve the last validated snapshot.
 
 ## Row reconciliation and animation
 
@@ -155,6 +173,11 @@ historical selection and the renderer's own tests cover image construction.
 - [Chronology conformance](../../tests/formal/conformance/test_update_log_chronology.py),
   [refresh conformance](../../tests/formal/conformance/test_browser_refresh.py), and
   [responsiveness conformance](../../tests/formal/conformance/test_browser_responsiveness.py).
+- [Snapshot freshness](../../tests/formal/tla/BrowserSnapshotFreshness.tla) and its
+  [conformance replay](../../tests/formal/conformance/test_browser_snapshot_freshness.py)
+  check the strict age threshold and retained generation through refresh outcomes and
+  clock corrections. The finite model assumes a timer dispatch at each clock observation;
+  ordinary tests separately check scheduling and age formatting.
 - The [browser suite](../../tests/tests/browser/peri_scribe/) checks actual layout,
   animation, and resizing; [testing guidance](../testing.md#browser-viewer-tests)
   distinguishes those observations from finite protocol checks.

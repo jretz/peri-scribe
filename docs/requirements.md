@@ -222,6 +222,14 @@ validation. Rejected or timed-out requests do not restart it. Before the first r
 the notice identifies the page-opening time instead. Delayed browser timers may delay
 the notice.
 
+When the displayed snapshot's generation time is more than 6 hours 30 minutes old,
+a sticky red banner says "Updates are out of date" and shows its age in whole hours
+and minutes. The browser reevaluates age at least every 30 seconds while timers run
+normally. A valid replacement immediately reevaluates the banner; HTTP responses alone
+do not clear it. Before a snapshot loads, no stale-data banner appears. The red banner
+and amber connection notice stack without overlap, preserving the displayed updates
+and "As of" time. Browser clock corrections can show or clear the stale-data banner.
+
 The viewer groups updates into 0–60 minutes, 60 minutes–4 hours, 4–12 hours, 12–24
 hours, and 24–48 hours. The browser clock updates first-hour minute labels, moves
 entries between groups, removes expired entries, and controls the fading highlight for

@@ -70,6 +70,29 @@ pending request through time-only transitions. Native browser timeout implementa
 unbounded histories, and the visual prominence of the warning are outside this finite
 guarantee.
 
+`tla/BrowserSnapshotFreshness.tla` separately covers `createSnapshotMonitor` and its
+accepted-snapshot callback in `loadUpdates`. Its 1,464 states enumerate all histories
+through three events. Accepted snapshots carry an origin, current, or one-millisecond
+future generation time. HTTP 304, HTTP errors, invalid snapshots, and rejected requests
+retain the displayed generation. Clock observations select the origin, exactly 390
+minutes, one millisecond beyond that boundary, or 402 minutes, in any order.
+
+The checked properties require an alert exactly when a loaded snapshot is more than
+390 minutes old, no alert before a snapshot loads, and whole-minute ages derived from
+the displayed generation. The independent history projection checks that only accepted
+snapshots replace that generation. Backward clock changes can clear the alert; an old
+snapshot received on first load can show it immediately. Clock observations represent
+dispatched timer callbacks, so the model does not promise exact wall-clock dispatch or
+timely updates in a suspended browser tab.
+
+Conformance replays every complete checked history against the shipped refresh script
+with independent document state, response outcomes, wall clock, and monotonic timer
+schedule. It checks the actual accepted generation, alert visibility, and displayed
+hours and minutes. Row rendering is replaced by its existing callback boundary; snapshot
+validation and monitor notification remain native. The separate response watchdog does
+not determine snapshot age. Native layout, arbitrary timestamps, unbounded histories,
+and browser scheduling precision remain outside this finite guarantee.
+
 ## Log cursors and context
 
 `tla/MonitorReader.tla` covers `storage.Follower.poll` and `storage.read_cursor`. Its 4,299

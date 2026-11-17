@@ -354,6 +354,8 @@ class Document {
       ["input", "name-filter", "name-filter"],
       ["p", "load-status", "empty"],
       ["aside", "response-status", "response-status"],
+      ["aside", "snapshot-status", "snapshot-status"],
+      ["span", "snapshot-age", ""],
       ["div", "update-groups", ""],
       ["p", "sort-status", "screen-reader"],
       ["footer", "", "snapshot"]
@@ -361,7 +363,9 @@ class Document {
       const node = this.createElement(tag);
       node.id = identifier;
       node.className = className;
-      if (identifier === "response-status") node.hidden = true;
+      if (identifier === "response-status" || identifier === "snapshot-status") {
+        node.hidden = true;
+      }
       main.append(node);
       if (tag === "footer") node.append(this.createElement("time"));
     }

@@ -56,20 +56,57 @@
       opacity: 1;
     }
 
-    .response-status {
+    .update-status {
       position: sticky;
-      top: 12px;
+      top: 0;
       z-index: 20;
+      display: grid;
+    }
+
+    .response-status,
+    .snapshot-status {
       margin: 12px 0 0;
       padding: 10px 12px;
-      border: 1px solid light-dark(#ddc99e, #74613e);
-      border-left: 3px solid currentColor;
       border-radius: 6px;
-      background: light-dark(#fff7e6, #332b1f);
-      color: light-dark(#775419, #edc47c);
       box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
       font-size: 13px;
+    }
+
+    .response-status {
+      border: 1px solid light-dark(#ddc99e, #74613e);
+      border-left: 3px solid currentColor;
+      background: light-dark(#fff7e6, #332b1f);
+      color: light-dark(#775419, #edc47c);
       font-weight: 500;
+    }
+
+    .snapshot-status {
+      border: 1px solid light-dark(#e6b5af, #7a4944);
+      border-left: 3px solid currentColor;
+      background: light-dark(#fff1f0, #352323);
+      color: light-dark(#8c3029, #f2b2ab);
+    }
+
+    .snapshot-status h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .snapshot-status svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.2;
+      stroke-linecap: round;
+    }
+
+    .snapshot-status p {
+      margin: 4px 0 0 26px;
     }
 
     .snapshot {
@@ -462,8 +499,21 @@
   <main aria-label="Fire updates">
     <input id="name-filter" class="name-filter" type="search" aria-label="Filter fires by name"
       placeholder="Filter fires by name" autocomplete="off" disabled>
-    <aside id="response-status" class="response-status" role="status"
-      aria-live="polite" aria-atomic="true" hidden></aside>
+    <div id="update-status" class="update-status">
+      <aside id="snapshot-status" class="snapshot-status" role="alert"
+        aria-atomic="true" hidden>
+        <h2>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="7"></circle>
+            <path d="M8 4v5m0 2v1"></path>
+          </svg>
+          Updates are out of date
+        </h2>
+        <p>The latest data is <span id="snapshot-age"></span> old.</p>
+      </aside>
+      <aside id="response-status" class="response-status" role="status"
+        aria-live="polite" aria-atomic="true" hidden></aside>
+    </div>
     <p id="load-status" class="empty" role="status">Loading updates…</p>
     <div id="update-groups"></div>
     <p id="sort-status" class="screen-reader" role="status"></p>
@@ -1158,6 +1208,40 @@
 
     const receivedResponse = createResponseMonitor();
 
+    /** Track the displayed generation independently of successful HTTP responses. */
+    function createSnapshotMonitor() {
+      const status = document.getElementById("snapshot-status");
+      const age = document.getElementById("snapshot-age");
+      const maximumAgeMilliseconds = 390 * 60000;
+      let timer;
+
+      /** Only an accepted snapshot can replace the evidence used for freshness. */
+      return function displayedSnapshot(generatedAt) {
+        clearTimeout(timer);
+        const generatedTime = Date.parse(generatedAt);
+
+        /** Recheck the wall clock so clock corrections can show or clear the alert. */
+        function refreshAge() {
+          const elapsed = Date.now() - generatedTime;
+          status.hidden = elapsed <= maximumAgeMilliseconds;
+          if (!status.hidden) {
+            const hours = Math.floor(elapsed / 3600000);
+            const minutes = Math.floor(elapsed / 60000) % 60;
+            const duration = `${hours} hours ${minutes} ` +
+              `minute${minutes === 1 ? "" : "s"}`;
+            if (age.textContent !== duration) age.textContent = duration;
+          }
+          const delay = status.hidden ? Math.min(refreshIntervalMilliseconds,
+            maximumAgeMilliseconds - elapsed + 1) : refreshIntervalMilliseconds;
+          timer = setTimeout(refreshAge, delay);
+        }
+
+        refreshAge();
+      };
+    }
+
+    const displayedSnapshot = createSnapshotMonitor();
+
     /** Bound network waits so a stalled request cannot block later refreshes. */
     async function requestSnapshot(headers) {
       const response = await fetch("./updates.json", {
@@ -1187,6 +1271,7 @@
         } else {
           replaceSnapshot = startPage(data);
         }
+        displayedSnapshot(data.generated_at);
         downloadedEtag = response.headers.get("ETag");
         status.hidden = true;
       } catch (error) {

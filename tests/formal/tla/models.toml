@@ -155,6 +155,12 @@ config = "BrowserResponsiveness"
 conformance = "states"
 
 [[models]]
+name = "browser-snapshot-freshness"
+module = "BrowserSnapshotFreshness"
+config = "BrowserSnapshotFreshness"
+conformance = "states"
+
+[[models]]
 name = "monitor-reader"
 module = "MonitorReader"
 config = "MonitorReader"

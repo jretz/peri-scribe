@@ -15,6 +15,7 @@ export async function page(snapshot, headers = {}, response = {}) {
   const openedAt = Date.parse("2026-09-23T12:00:00Z");
   let timeoutIdentifier = 0;
   let elapsed = 0;
+  let clockOffset = 0;
   let server = { snapshot, headers, status: 200, ...response };
   let pendingRequest;
   const attributes = new Map();
@@ -24,6 +25,8 @@ export async function page(snapshot, headers = {}, response = {}) {
     getAttribute: name => attributes.get(name)
   };
   const responseStatus = { hidden: true, textContent: "" };
+  const snapshotStatus = { hidden: true };
+  const snapshotAge = { textContent: "" };
   /** Schedule request and response deadlines on the same controllable clock. */
   function setTimeout(callback, delay) {
     timeouts.set(++timeoutIdentifier, { callback, at: elapsed + delay });
@@ -31,16 +34,19 @@ export async function page(snapshot, headers = {}, response = {}) {
   }
   const context = vm.createContext({
     document: {
-      getElementById: identifier => identifier === "response-status" ?
-        responseStatus : status
+      getElementById: identifier => ({
+        "response-status": responseStatus,
+        "snapshot-status": snapshotStatus,
+        "snapshot-age": snapshotAge
+      })[identifier] ?? status
     },
     Date: class extends Date {
       /** Keep displayed response times independent of the test runner's clock. */
       constructor(...values) {
-        super(...(values.length ? values : [openedAt + elapsed]));
+        super(...(values.length ? values : [openedAt + elapsed + clockOffset]));
       }
       /** Track elapsed response deadlines with the test's wall clock. */
-      static now() { return openedAt + elapsed; }
+      static now() { return openedAt + elapsed + clockOffset; }
     },
     performance: { now: () => elapsed },
     AbortSignal: {
@@ -130,8 +136,13 @@ export async function page(snapshot, headers = {}, response = {}) {
   }
   return {
     calls, jsonCalls, rendered, errors, status, responseStatus, requestTimeouts,
+    snapshotStatus, snapshotAge,
     interval: intervals[0].delay,
     advance,
+    /** Change wall time without moving the timer deadlines used by the browser. */
+    setClockOffset(milliseconds) {
+      clockOffset = milliseconds;
+    },
     /** Model a published replacement independently of the last displayed snapshot. */
     setSnapshot(data, responseHeaders = headers, responseStatus = 200) {
       server = {
