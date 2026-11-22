@@ -1,3 +1,4 @@
+import PeriScribe.List
 import PeriScribe.Grouping
 import PeriScribe.SparseEvidence
 
@@ -122,13 +123,7 @@ theorem drawings_are_chronological (edges : List Grouping.Edge)
     (owner : Nat) (rows : List Observation) :
     (drawable edges owner rows).Pairwise
       (fun first second => first.time ≤ second.time) := by
-  apply List.Pairwise.imp (fun {_ _} ordered => of_decide_eq_true ordered)
-  apply List.pairwise_mergeSort
-  · intro first middle last one two
-    exact decide_eq_true (Nat.le_trans (of_decide_eq_true one) (of_decide_eq_true two))
-  · intro first second
-    simp only [Bool.or_eq_true, decide_eq_true_eq]
-    omega
+  exact pairwise_mergeSort_by Observation.time _
 
 theorem output_eligibility_has_owned_evidence (edges : List Grouping.Edge)
     (owner : Nat) (rows : List Observation) (threshold : Int) :

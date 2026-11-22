@@ -31,14 +31,21 @@ theorem merge_joins_requested_class (before : Nat → Nat) (edge : Edge) :
     merge before edge edge.1 = merge before edge edge.2 := by
   simp [merge]
 
-theorem connected_mono {before after : List Edge}
-    (included : ∀ edge ∈ before, edge ∈ after) {left right : Nat}
-    (connected : Connected before left right) : Connected after left right := by
+/-- A forest may omit an edge only when its endpoints retain a path. -/
+theorem connected_of_edge_paths {before after : List Edge}
+    (paths : ∀ edge ∈ after, Connected before edge.1 edge.2)
+    {left right : Nat} (connected : Connected after left right) :
+    Connected before left right := by
   induction connected with
   | same => exact .same _
-  | edge member => exact .edge (included _ member)
+  | edge member => exact paths _ member
   | reverse _ induction => exact .reverse induction
   | join _ _ first second => exact .join first second
+
+theorem connected_mono {before after : List Edge}
+    (included : ∀ edge ∈ before, edge ∈ after) {left right : Nat}
+    (connected : Connected before left right) : Connected after left right :=
+  connected_of_edge_paths (fun edge member => .edge (included edge member)) connected
 
 theorem labels_sound (edges : List Edge) (left right : Nat)
     (same : labels edges left = labels edges right) : Connected edges left right := by
@@ -74,14 +81,22 @@ theorem labels_join_every_edge (edges : List Edge) (edge : Edge)
       exact merge_joins_requested_class _ _
     · exact merge_preserves_existing_class _ _ _ _ (induction member)
 
-theorem labels_complete (edges : List Edge) {left right : Nat}
-    (connected : Connected edges left right) :
-    labels edges left = labels edges right := by
+/-- Conservative dependency blocks contain every complete connected component. -/
+theorem connected_stays_in_dependency_block (edges : List Edge) (block : Nat → Nat)
+    (within : ∀ edge ∈ edges, block edge.1 = block edge.2)
+    {left right : Nat} (connected : Connected edges left right) :
+    block left = block right := by
   induction connected with
   | same => rfl
-  | edge member => exact labels_join_every_edge _ _ member
+  | edge member => exact within _ member
   | reverse _ induction => exact induction.symm
   | join _ _ first second => exact first.trans second
+
+theorem labels_complete (edges : List Edge) {left right : Nat}
+    (connected : Connected edges left right) :
+    labels edges left = labels edges right :=
+  connected_stays_in_dependency_block edges (labels edges)
+    (labels_join_every_edge edges) connected
 
 theorem union_computes_connected_components (edges : List Edge) (left right : Nat) :
     labels edges left = labels edges right ↔ Connected edges left right :=
@@ -156,17 +171,6 @@ def canonical (count : Nat) (edges : List Edge) : List Nat :=
     ((List.range count).find? (fun other =>
       (table[other]?).getD other == (table[node]?).getD node)).getD node
 
-/-- A forest may omit an edge only when its endpoints retain a path. -/
-theorem connected_of_edge_paths {before after : List Edge}
-    (paths : ∀ edge ∈ after, Connected before edge.1 edge.2)
-    {left right : Nat} (connected : Connected after left right) :
-    Connected before left right := by
-  induction connected with
-  | same => exact .same _
-  | edge member => exact paths _ member
-  | reverse _ induction => exact .reverse induction
-  | join _ _ first second => exact .join first second
-
 /-- Exact edge coverage by forest paths preserves the complete partition. -/
 theorem forest_preserves_components (graph forest : List Edge)
     (sound : ∀ edge ∈ forest, Connected graph edge.1 edge.2)
@@ -190,17 +194,6 @@ theorem redundant_edge_preserves_components (edges : List Edge) (edge : Edge)
     · subst item
       exact already
     · exact .edge previous
-
-/-- Conservative dependency blocks contain every complete connected component. -/
-theorem connected_stays_in_dependency_block (edges : List Edge) (block : Nat → Nat)
-    (within : ∀ edge ∈ edges, block edge.1 = block edge.2)
-    {left right : Nat} (connected : Connected edges left right) :
-    block left = block right := by
-  induction connected with
-  | same => rfl
-  | edge member => exact within _ member
-  | reverse _ induction => exact induction.symm
-  | join _ _ first second => exact first.trans second
 
 /-- Rebuilding or reusing each independent block can use any equal local partition. -/
 theorem blockwise_replacement_preserves_components

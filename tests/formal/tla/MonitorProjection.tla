@@ -1,5 +1,5 @@
 --------------------------- MODULE MonitorProjection ---------------------------
-EXTENDS Integers, Sequences, FiniteSets
+EXTENDS Integers, Sequences, TLC, ModelCollections
 
 CONSTANT MaximumEvents, Window
 Times == 0..3
@@ -10,11 +10,7 @@ VARIABLES events, periods, previousTime, currentTime, diagnostic, phase,
 variables == <<events, periods, previousTime, currentTime, diagnostic, phase,
                cachedCoverage, coverage, latestSuccess, reused>>
 
-RECURSIVE Insert(_, _)
-Insert(period, ordered) ==
-    IF ordered = <<>> THEN <<period>>
-    ELSE IF period.start <= Head(ordered).start THEN <<period>> \o ordered
-    ELSE <<Head(ordered)>> \o Insert(period, Tail(ordered))
+ByStart(left, right) == left.start <= right.start
 RECURSIVE Merge(_, _)
 Merge(ordered, result) ==
     IF ordered = <<>> THEN result
@@ -22,21 +18,21 @@ Merge(ordered, result) ==
     ELSE LET last == result[Len(result)] IN
         IF Head(ordered).start <= last.finish THEN
             Merge(Tail(ordered), [result EXCEPT ![Len(result)].finish =
-                IF @ >= Head(ordered).finish THEN @ ELSE Head(ordered).finish])
+                Maximum({@, Head(ordered).finish})])
         ELSE Merge(Tail(ordered), Append(result, Head(ordered)))
 
-Covered(at) == \E index \in DOMAIN periods:
-                  periods[index].start <= at /\ at <= periods[index].finish
-Expected(at) == \E index \in DOMAIN events:
-                   events[index].when <= at /\ at <= events[index].when + Window
+Covered(at) == \E period \in Members(periods): period.start <= at /\ at <= period.finish
+Expected(at) == \E event \in Members(events):
+                    event.when <= at /\ at <= event.when + Window
 Health(at) == IF diagnostic > 0 THEN 2 ELSE IF Covered(at) THEN 0 ELSE 3
-Deadlines == {periods[index].start: index \in DOMAIN periods}
-             \cup {periods[index].finish + 1: index \in DOMAIN periods}
+Deadlines == {period.start: period \in Members(periods)}
+             \cup {period.finish + 1: period \in Members(periods)}
 NoBoundary == ~\E deadline \in Deadlines:
                 previousTime < deadline /\ deadline <= currentTime
-SuccessfulIndices == {index \in DOMAIN events:
-    events[index].successful /\ events[index].when <= currentTime}
-Successful == {events[index].when: index \in SuccessfulIndices}
+Successful ==
+    LET successes == {event \in Members(events):
+                          event.successful /\ event.when <= currentTime}
+    IN {event.when: event \in successes}
 Init == /\ events = <<>> /\ periods = <<>> /\ previousTime \in Clocks
         /\ currentTime \in Clocks /\ diagnostic \in 0..2 /\ phase = "append"
         /\ cachedCoverage = 3 /\ coverage = 3 /\ latestSuccess = -1
@@ -44,8 +40,8 @@ Init == /\ events = <<>> /\ periods = <<>> /\ previousTime \in Clocks
 AppendEvent(event) ==
     /\ phase = "append" /\ Len(events) < MaximumEvents
     /\ events' = Append(events, event)
-    /\ periods' = Merge(Insert([start |-> event.when,
-                                finish |-> event.when + Window], periods), <<>>)
+    /\ LET period == [start |-> event.when, finish |-> event.when + Window]
+       IN periods' = Merge(SortSeq(Append(periods, period), ByStart), <<>>)
     /\ UNCHANGED <<previousTime, currentTime, diagnostic, phase, cachedCoverage,
                    coverage, latestSuccess, reused>>
 Observe ==
@@ -57,9 +53,7 @@ Refresh ==
     /\ phase = "refresh" /\ phase' = "done"
     /\ reused' = (currentTime >= previousTime /\ NoBoundary)
     /\ coverage' = IF reused' THEN cachedCoverage ELSE Health(currentTime)
-    /\ latestSuccess' = IF Successful = {} THEN -1
-                         ELSE CHOOSE newest \in Successful:
-                             \A other \in Successful: newest >= other
+    /\ latestSuccess' = IF Successful = {} THEN -1 ELSE Maximum(Successful)
     /\ UNCHANGED <<events, periods, previousTime, currentTime, diagnostic,
                    cachedCoverage>>
 Next == (\E event \in Event: AppendEvent(event)) \/ Observe \/ Refresh

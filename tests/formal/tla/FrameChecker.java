@@ -61,6 +61,32 @@ public final class FrameChecker {
     private static final int ITEMS = 3;
     private static final String TLC_SHA256 =
             "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
+    private static final String MODEL_COLLECTIONS_SHA256 =
+            "0116892a6ebbd344210c6449e4db9c5b00cd7ced8aa33cee9af786eea2aa0b50";
+    private static final String BOUNDARY_SPILL_SHA256 =
+            "22271f9c732a0cfdd7fe7bfbd30e4192a41d4923cf7f98269e13bf1497aafea5";
+    private static final String CACHE_DEFINITIONS_SHA256 =
+            "863060ebbba99d76916fbb8ca798020331f9bed44a0c30f83b578597015b7951";
+    private static final String GEOGRAPHY_PUBLICATION_SHA256 =
+            "62c747920e06dd6bd126c5107afc1fcadb6eb9b8b1a00d25fac9c528b0e1db0e";
+    private static final String GEOGRAPHY_READERS_SHA256 =
+            "165a36d43e1e17c536855b83b1bf1ee4a3ca75b003442ce2b2d5fa9560a8491d";
+    private static final String MONITOR_BACKWARD_CONTEXT_SHA256 =
+            "3db2840ee436bc7e1f0fbb58a7a93ad47cf1f427159cf1c9fb4b3bd9e762a5ea";
+    private static final String MONITOR_PROJECTION_SHA256 =
+            "e16f471a58e55791d07e87090d7d7e6b97e8077625f575a6bbad3217e6db2901";
+    private static final String MONITOR_READER_SHA256 =
+            "1e07e589eff66e0d41fafa2db545a82a0e168c56576e91c42177ba979ce3ccaa";
+    private static final String NORMALIZED_CACHE_SHA256 =
+            "46479e299f41e2c026e68df30b459cc84fbc64251f5b7433f8a6d4dd0bd08a93";
+    private static final String PARALLEL_SOURCE_AUTHENTICATION_SHA256 =
+            "8ec27c6fc3011670fe044b3638d3231c3ef358fea4bab940dbe539b53a62f7a1";
+    private static final String PIPELINE_STATE_SHA256 =
+            "127af98832b1e53c934faee93cd5c71da316f3adff10def139528ecd2fe229a8";
+    private static final String RUN_SCHEDULER_SHA256 =
+            "b784e50167331a91bd3eee5e5271f5027725c31125f67398d9a71cea90fd26d4";
+    private static final String SNAPSHOT_COLLECTION_SHA256 =
+            "f5f99fd8c63a5040208598d093c055a629859c06b071520fb3fcd89e993dad5b";
     private static final Set<String> STANDARD_MODULES = Set.of(
             "Naturals.tla", "Integers.tla", "Sequences.tla", "FiniteSets.tla", "TLC.tla");
 
@@ -72,12 +98,12 @@ public final class FrameChecker {
     // The source pins qualify the action analysis and the set of pure TLC operators.
     private static final Map<String, Model> MODELS = Map.of(
             "PipelineComposition", new Model(Map.of(
+                    "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
                     "PipelineComposition.tla",
                     "1766b1b756dfdcaee00842eeec691aa42edb67a6c37ff150b98668605e979cff",
                     "PipelineComposition.cfg",
                     "13fede2e77462185ffc39830b0444ce67e31dd9bf2b0c30bb47f2d03e250af0c",
-                    "PipelineState.tla",
-                    "c428444fdce082f8610c3c69d336fcd8cb9ad2f2895d2d3038b933929ec7193a"),
+                    "PipelineState.tla", PIPELINE_STATE_SHA256),
                     "Spec", List.of("RankDecreases"), null,
                     List.of("Progress", "StartFetch", "ConsumeDeferred", "Fetch",
                             "FinishFetch", "Execute", "Commit", "Invalidate",
@@ -89,13 +115,13 @@ public final class FrameChecker {
                     "JournalReplay.cfg",
                     "02a805c5a4a7ce0dd2fa4b926440abf7b4e082acba6a4d4a2c79a11982548341",
                     "UpdateJournal.tla",
-                    "73d2a95894ae06dd595426666accf676802b5fecabca7176ea8ea13834e7d640"),
+                    "ed57219a6a58a8d0451eb56ab86f6a7620cea690e31221ec5a2826c15714eb16"),
                     "ReplaySpec", List.of("BaseRankDecreases"), null,
                     List.of("Explore", "BeginRecovery", "Recover"),
                     0, 110_132, 78_940, 64),
             "FeedCoordinator", new Model(Map.of(
                     "FeedCoordinator.tla",
-                    "00248b3a3a0e423303dc6f4ec741e1767fed5989181d33b212515ab0a59d8543",
+                    "fbacc72c185bc164fd9e841b7ba217c74d76540068fb4a3e2afb785ff4ae5d20",
                     "FeedCoordinator.cfg",
                     "04ae95ca91a0d448b00972641dc24aba5286785a7cc57bbd71b12698f4b44f70"),
                     "Spec", List.of("RankDecreases"), null,
@@ -105,7 +131,7 @@ public final class FrameChecker {
                     2, 250_632, 197_898, 2_000),
             "OrderedWorkers", new Model(Map.of(
                     "OrderedWorkers.tla",
-                    "070985ecb4f537b2d0d17cf4e305362afa788aa3f34c5e27c0e320d24170b66e",
+                    "260fbf603890f8e425137d9b7c455bd992a5cc7a3feca233f6743a997ae847df",
                     "OrderedWorkers.cfg",
                     "7e70924ecc17a34ff7e581be5d40b7c4f9a3a1348396cc6254b5c562f79d1b2b"),
                     "LiveSpec", List.of("NoAdmissionAfterFailure", "NoDeliveryAfterClosing"),
@@ -116,12 +142,12 @@ public final class FrameChecker {
                             "Start", "Finish", "Observe", "CancelQueued"),
                     4, 29_714, 19_362, 216),
             "FetchCrash", new Model(Map.of(
+                    "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
                     "FetchCrash.tla",
                     "b0d795ad0f965cc8696fccb4201189d152a31a3b66b6005bc089497172cdf770",
                     "FetchCrash.cfg",
                     "04422baf6a933b420597ca729f9104fe8c52eaf50124054775e409e6a15873d5",
-                    "PipelineState.tla",
-                    "c428444fdce082f8610c3c69d336fcd8cb9ad2f2895d2d3038b933929ec7193a"),
+                    "PipelineState.tla", PIPELINE_STATE_SHA256),
                     "LiveSpec", List.of(), "EventualCompletion",
                     List.of("Capture", "Mark", "FullMarker", "FetchFire", "FetchEvacuations",
                             "FinishFetch", "Retry", "Derive", "Crash"),
@@ -134,17 +160,18 @@ public final class FrameChecker {
                     "LiveSpec", List.of(), "EventuallyFinished", List.of("Start", "BeginAppend", "FinishAppend", "FinishWorker", "ArchiveFailure", "CancelWaiting", "Start", "BeginAppend", "FinishAppend", "FinishWorker", "ArchiveFailure", "CancelWaiting", "Start", "BeginAppend", "FinishAppend", "FinishWorker", "ArchiveFailure", "CancelWaiting", "NoticeFailure", "Cancel", "Collected", "Aborted", "Build", "Validate", "Publish", "Cleanup"),
                     6, 12918, 6588, 54),
             "MonitorBackwardContextLiveness", new Model(Map.of(
-                    "MonitorBackwardContext.tla", "2f8206b42e8f32976736941dc5ec974f7b24e5c5cc5f82d3896e442e5f381c9d",
+                    "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                    "MonitorBackwardContext.tla", MONITOR_BACKWARD_CONTEXT_SHA256,
                     "MonitorBackwardContextLiveness.cfg", "2972ebe68b63fc55b28c3be16b448c3e7295e52edab65cdcc0dd5f98761e40da"),
                     "FairSpec", List.of(), "ContextComplete", List.of("Scan", "Finish"),
                     0, 13771, 13460, 2884),
             "SnapshotCollectionLiveness", new Model(Map.of(
-                    "SnapshotCollection.tla", "f5f99fd8c63a5040208598d093c055a629859c06b071520fb3fcd89e993dad5b",
+                    "SnapshotCollection.tla", SNAPSHOT_COLLECTION_SHA256,
                     "SnapshotCollectionLiveness.cfg", "9b851e0e4942af6e81f243a613532cd9e354cb23a2d6c27fc69d69efc584e841"),
                     "LiveSpec", List.of(), "EventuallyComplete", List.of("Settle", "Mutate", "Metadata", "ChangedIDs", "AllIDs", "Body", "Persist", "Recover"),
                     0, 7626, 3732, 24),
             "GeographyPublicationLiveness", new Model(Map.of(
-                    "GeographyPublication.tla", "e562c9201a2a766f108365f3b95f9e973bbf9741fc6643db7b05d57e603519c4",
+                    "GeographyPublication.tla", GEOGRAPHY_PUBLICATION_SHA256,
                     "GeographyPublicationLiveness.cfg", "09ce9bb55f8b068231a16f2c655b0bdd3b24145391ebbe6745021422842d8a17"),
                     "FairSpec", List.of(), "EventuallyPublished", List.of("CheckFull", "WriteFullBytes", "WriteFullMetadata", "CheckDifferential", "WriteDifferentialBytes", "WriteDifferentialMetadata", "Acknowledge", "NewGeneration", "Crash"),
                     0, 7619, 4286, 512));
@@ -154,8 +181,8 @@ public final class FrameChecker {
     private static final Map<String, SafetyProfile> SAFETY = Map.ofEntries(
             Map.entry("BoundarySpill", new SafetyProfile(
                     "BoundarySpill", Export.STATES, new Model(Map.of(
-                            "BoundarySpill.tla",
-                            "8b9bf1236bbeb07a3c749926421a2db7be015807973fa8998bb2047562d5b473",
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                            "BoundarySpill.tla", BOUNDARY_SPILL_SHA256,
                             "BoundarySpill.cfg",
                             "d7e2dd9fb43312e3c08a3735b754c0290df59d8cf3557d35ad6cdebaaf59b54f"),
                             "Spec", List.of(), null,
@@ -164,8 +191,8 @@ public final class FrameChecker {
                             -1, 18240, 18240, 2))),
             Map.entry("CacheRead", new SafetyProfile(
                     "CacheRead", Export.STATES, new Model(Map.of(
-                            "CacheDefinitions.tla",
-                            "08dbd7f4aed3521e857e68ef62277750727b2e9e8673dca0bab003362f5d9ab9",
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                            "CacheDefinitions.tla", CACHE_DEFINITIONS_SHA256,
                             "CacheRead.tla",
                             "6acdbeb9d04408f6cbc2e86c218c7a14a20cc161090d11563b0c6f068f184c28",
                             "CacheRead.cfg",
@@ -186,8 +213,7 @@ public final class FrameChecker {
                             -1, 7680, 4800, 1536))),
             Map.entry("GeographyPublication", new SafetyProfile(
                     "GeographyPublication", Export.GRAPH, new Model(Map.of(
-                            "GeographyPublication.tla",
-                            "e562c9201a2a766f108365f3b95f9e973bbf9741fc6643db7b05d57e603519c4",
+                            "GeographyPublication.tla", GEOGRAPHY_PUBLICATION_SHA256,
                             "GeographyPublication.cfg",
                             "20b6f22795f6617096fcdd6a69a7a79bbd18164948d1a532b28e25d4d1b21727"),
                             "Spec", List.of(), null,
@@ -199,8 +225,8 @@ public final class FrameChecker {
                             -1, 7619, 4286, 512))),
             Map.entry("GeographyReaders", new SafetyProfile(
                     "GeographyReaders", Export.GRAPH, new Model(Map.of(
-                            "GeographyReaders.tla",
-                            "b556506180dbe60891f621cb542944dff572c0bdce71bb75205e6c15c49b5921",
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                            "GeographyReaders.tla", GEOGRAPHY_READERS_SHA256,
                             "GeographyReaders.cfg",
                             "f1e072e3c94a71c4cf08716c10f39f868147a97246fd2b474d128910770fb89b"),
                             "Spec", List.of(), null,
@@ -221,8 +247,9 @@ public final class FrameChecker {
                             -1, 5176, 4314, 64))),
             Map.entry("MonitorBackwardContext", new SafetyProfile(
                     "MonitorBackwardContext", Export.STATES, new Model(Map.of(
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
                             "MonitorBackwardContext.tla",
-                            "2f8206b42e8f32976736941dc5ec974f7b24e5c5cc5f82d3896e442e5f381c9d",
+                            MONITOR_BACKWARD_CONTEXT_SHA256,
                             "MonitorBackwardContext.cfg",
                             "1c00fc8b7d9cea81ceb7af764c48134074f8ac2bdecad12bf156c21fb90180e8"),
                             "Spec", List.of(), null,
@@ -231,8 +258,8 @@ public final class FrameChecker {
                             -1, 13771, 13460, 2884))),
             Map.entry("MonitorProjection", new SafetyProfile(
                     "MonitorProjection", Export.STATES, new Model(Map.of(
-                            "MonitorProjection.tla",
-                            "fc674121f5519de03a85cba5cd135231939c68f97b1226bd2cc130c787fd6f3c",
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                            "MonitorProjection.tla", MONITOR_PROJECTION_SHA256,
                             "MonitorProjection.cfg",
                             "58d13af91e96cdd3395129d99c83464c13351fa16451ad8e6e2f7987bfdf660a"),
                             "Spec", List.of(), null,
@@ -243,8 +270,8 @@ public final class FrameChecker {
                             -1, 32193, 32193, 147))),
             Map.entry("MonitorReader", new SafetyProfile(
                     "MonitorReader", Export.STATES, new Model(Map.of(
-                            "MonitorReader.tla",
-                            "3c972dff15e0b55524518c10e4f55d590bb385ca37e8442555389070e349e67b",
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                            "MonitorReader.tla", MONITOR_READER_SHA256,
                             "MonitorReader.cfg",
                             "082372a243db6d0c7c3120c7664d1e5d5cf86cf2c764ab65b2e226454c2d3507"),
                             "Spec", List.of(), null,
@@ -281,8 +308,8 @@ public final class FrameChecker {
                             -1, 27031, 12828, 2))),
             Map.entry("NormalizedCache", new SafetyProfile(
                     "NormalizedCache", Export.STATES, new Model(Map.of(
-                            "NormalizedCache.tla",
-                            "c9abfe5f0c336db2f1591c66ef8a2f305cf611103ee85f0cf66fe506bff330ff",
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                            "NormalizedCache.tla", NORMALIZED_CACHE_SHA256,
                             "NormalizedCache.cfg",
                             "dfb995a0011e032bc8cdb7264018d6e29bdee69815915b68d5bd2b0948cbf80e"),
                             "Spec", List.of(), null,
@@ -293,7 +320,7 @@ public final class FrameChecker {
             Map.entry("ParallelSourceAuthentication", new SafetyProfile(
                     "ParallelSourceAuthentication", Export.GRAPH, new Model(Map.of(
                             "ParallelSourceAuthentication.tla",
-                            "1d66d287dcde53e2342507ea5833f6fba60224884a7e6a2fd80e8359b8f43c04",
+                            PARALLEL_SOURCE_AUTHENTICATION_SHA256,
                             "ParallelSourceAuthentication.cfg",
                             "e9d7fadd47da22379b838bc399a75e571168c996e197301d601e8e043aa79097"),
                             "Spec", List.of(), null,
@@ -313,10 +340,9 @@ public final class FrameChecker {
                             -1, 3474, 1542, 6))),
             Map.entry("RunScheduler", new SafetyProfile(
                     "RunScheduler", Export.COUNTS, new Model(Map.of(
-                            "PipelineState.tla",
-                            "c428444fdce082f8610c3c69d336fcd8cb9ad2f2895d2d3038b933929ec7193a",
-                            "RunScheduler.tla",
-                            "6b142584fb9d024b4591f759f217d9ba07c971bc276fcf98c16fe1aafccf09c8",
+                            "ModelCollections.tla", MODEL_COLLECTIONS_SHA256,
+                            "PipelineState.tla", PIPELINE_STATE_SHA256,
+                            "RunScheduler.tla", RUN_SCHEDULER_SHA256,
                             "RunScheduler.cfg",
                             "648e9fa47cdd486c1211fa7f678ee3ea7fc557e678c4d522ee5e9bb8ddfecd3a"),
                             "Spec", List.of(), null,
@@ -339,8 +365,7 @@ public final class FrameChecker {
                             -1, 11335, 5583, 1))),
             Map.entry("SnapshotCollection", new SafetyProfile(
                     "SnapshotCollection", Export.STATES, new Model(Map.of(
-                            "SnapshotCollection.tla",
-                            "f5f99fd8c63a5040208598d093c055a629859c06b071520fb3fcd89e993dad5b",
+                            "SnapshotCollection.tla", SNAPSHOT_COLLECTION_SHA256,
                             "SnapshotCollection.cfg",
                             "920f189f84dd92c10c321351aecc7f8a4a8154005b96f1e85b155489850aeef5"),
                             "Spec", List.of(), null,

@@ -1,15 +1,14 @@
 import PeriScribe.IncidentHistory
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.IncidentOracle
 
 /-- Invalid input must fail explicitly rather than reduce the checked case domain. -/
-def natural (value : String) : Except String Nat :=
-  match value.toNat? with
-  | some result => pure result
-  | none => throw s!"Expected natural number: {value}"
+def natural : String → Except String Nat := readNatural "Expected natural number"
 
-def optional (value : String) : Except String (Option Nat) :=
-  if value = "-1" then pure none else some <$> natural value
+def optional : String → Except String (Option Nat) := readOptional "-1" natural
 
 def boolean (value : String) : Except String Bool :=
   if value = "0" then pure false else if value = "1" then pure true
@@ -36,17 +35,5 @@ def respond (words : List String) : Except String String := do
 
 end PeriScribe.IncidentOracle
 
-/-- One process checks batches of complete multi-field histories. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    let words := (line.trimAscii.toString.splitOn " ").filter (· != "")
-    match PeriScribe.IncidentOracle.respond words with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.IncidentOracle.respond (spaceFields line)

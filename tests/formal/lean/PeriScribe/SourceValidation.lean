@@ -16,7 +16,7 @@ structure Frame where
   deriving DecidableEq, Repr
 
 def value (row : Row) (column : Nat) : Option Nat :=
-  (row.attributes.find? (fun item => item.1 == column)).map Prod.snd
+  row.attributes.lookup column
 
 def sameContent (columns : List Nat) (first second : Row) : Bool :=
   first.geometry == second.geometry &&
@@ -26,9 +26,7 @@ def lookup (rows : List Row) (key : Nat) : Option Row :=
   rows.find? (fun row => row.key == key)
 
 def covered (columns : List Nat) (rows : List Row) (row : Row) : Bool :=
-  match lookup rows row.key with
-  | none => false
-  | some stored => sameContent columns row stored
+  (lookup rows row.key).any (sameContent columns row)
 
 def compatible (complete stored : Frame) : Bool :=
   complete.reference.isSome && complete.reference == stored.reference
@@ -74,14 +72,11 @@ theorem covered_has_complete_witness (columns : List Nat) (rows : List Row) (row
     (yes : covered columns rows row = true) :
     ∃ stored ∈ rows, stored.key = row.key ∧ stored.geometry = row.geometry ∧
       ∀ column ∈ columns, value stored column = value row column := by
-  cases found : lookup rows row.key with
-  | none => simp [covered, found] at yes
-  | some stored =>
-    have witness := lookup_has_matching_witness rows row.key stored found
-    have equal := (content_exact columns row stored).mp
-      (by simpa [covered, found] using yes)
-    exact ⟨stored, witness.1, witness.2, equal.1.symm,
-      fun column present => (equal.2 column present).symm⟩
+  obtain ⟨stored, found, same⟩ := (Option.any_eq_true _ _).mp yes
+  obtain ⟨present, key⟩ := lookup_has_matching_witness rows row.key stored found
+  obtain ⟨geometry, values⟩ := (content_exact columns row stored).mp same
+  exact ⟨stored, present, key, geometry.symm,
+    fun column member => (values column member).symm⟩
 
 theorem accepted_requirements (complete stored : Frame)
     (yes : accepts complete stored = true) :
@@ -96,12 +91,11 @@ theorem accepted_reference_is_known_and_equal (complete stored : Frame)
     ∃ reference, complete.reference = some reference ∧
       stored.reference = some reference := by
   have compatible := (accepted_requirements complete stored yes).1
-  cases known : complete.reference with
-  | none => simp [SourceValidation.compatible, known] at compatible
-  | some reference =>
-    have equal : some reference = stored.reference := by
-      simpa [SourceValidation.compatible, known] using compatible
-    exact ⟨reference, rfl, equal.symm⟩
+  obtain ⟨known, equal⟩ : complete.reference.isSome ∧
+      complete.reference = stored.reference := by
+    simpa [SourceValidation.compatible] using compatible
+  obtain ⟨reference, found⟩ := Option.isSome_iff_exists.mp known
+  exact ⟨reference, found, equal.symm.trans found⟩
 
 theorem success_covers_every_complete_row (complete stored : Frame)
     (yes : accepts complete stored = true) (row : Row) (present : row ∈ complete.rows) :

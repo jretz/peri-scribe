@@ -18,13 +18,7 @@ theorem executable_completeness (required keyed : List Nat) :
 
 theorem signature_equality_iff (fields : List Nat) (first second : Inputs) :
     signature fields first = signature fields second ↔ agrees fields first second := by
-  induction fields with
-  | nil => simp [signature, agrees]
-  | cons field rest ih =>
-    simp only [signature, List.map_cons, List.cons.injEq, Prod.mk.injEq, true_and]
-    change first field = second field ∧ signature rest first = signature rest second ↔ _
-    rw [ih]
-    simp [agrees]
+  simp [signature, agrees]
 
 theorem complete_keys_preserve_dependencies (required keyed : List Nat)
     (included : complete required keyed) (first second : Inputs)
@@ -43,15 +37,20 @@ theorem warm_equals_fresh {Result : Type} (required keyed : List Nat)
 
 def changed (field : Nat) : Inputs := fun other => if other = field then 1 else 0
 
+theorem irrelevant_inputs_may_reuse (required : List Nat) (field : Nat)
+    (irrelevant : field ∉ required) :
+    signature required (fun _ => 0) = signature required (changed field) := by
+  apply (signature_equality_iff required _ _).mpr
+  intro other member
+  have distinct : other ≠ field := by intro same; subst other; exact irrelevant member
+  simp [changed, distinct]
+
 theorem omitted_dependency_admits_false_hit (required keyed : List Nat) (field : Nat)
     (needed : field ∈ required) (omitted : field ∉ keyed) :
     signature keyed (fun _ => 0) = signature keyed (changed field) ∧
     signature required (fun _ => 0) ≠ signature required (changed field) := by
   constructor
-  · apply (signature_equality_iff keyed _ _).mpr
-    intro other member
-    have distinct : other ≠ field := by intro same; subst other; exact omitted member
-    simp [changed, distinct]
+  · exact irrelevant_inputs_may_reuse keyed field omitted
   · intro same
     have impossible := (signature_equality_iff required _ _).mp same field needed
     simp [changed] at impossible
@@ -77,14 +76,6 @@ theorem composed_keys_cover_transitive_dependencies
   rcases List.mem_append.mp member with member | member
   · exact one field member
   · exact two field member
-
-theorem irrelevant_inputs_may_reuse (required : List Nat) (field : Nat)
-    (irrelevant : field ∉ required) :
-    signature required (fun _ => 0) = signature required (changed field) := by
-  apply (signature_equality_iff required _ _).mpr
-  intro other member
-  have distinct : other ≠ field := by intro same; subst other; exact irrelevant member
-  simp [changed, distinct]
 
 /-- Current wrapper fields are reattached after content reuse. -/
 theorem live_wrapper {Content Wrapper : Type} (content : Content)

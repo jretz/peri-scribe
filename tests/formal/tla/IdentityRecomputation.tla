@@ -1,5 +1,5 @@
 ------------------------- MODULE IdentityRecomputation -------------------------
-EXTENDS Naturals, FiniteSets
+EXTENDS Naturals, ModelCollections
 
 CONSTANT FireCount, HistoryCount
 Fires == 0..(FireCount - 1)
@@ -12,20 +12,18 @@ Fresh(fire) == HistoryCount + fire
 \* histories they reach. Fire order fixes priority by mapped time, then identity.
 Contenders(routes, history) == {fire \in Fires : history \in routes[fire]}
 Winner(routes, history) ==
-    IF Contenders(routes, history) = {} THEN Missing
-    ELSE CHOOSE fire \in Contenders(routes, history) :
-        \A other \in Contenders(routes, history) : other <= fire
+    LET contenders == Contenders(routes, history)
+    IN IF contenders = {} THEN Missing ELSE Maximum(contenders)
 Won(routes, fire) == {history \in Histories : Winner(routes, history) = fire}
 Writer(routes, preferred, fire) ==
-    IF preferred[fire] \in Won(routes, fire) THEN preferred[fire]
-    ELSE IF Won(routes, fire) = {} THEN Fresh(fire)
-    ELSE CHOOSE history \in Won(routes, fire) :
-        \A other \in Won(routes, fire) : history <= other
+    LET won == Won(routes, fire)
+    IN IF preferred[fire] \in won THEN preferred[fire]
+       ELSE IF won = {} THEN Fresh(fire) ELSE Minimum(won)
 Writers(routes, preferred) == [fire \in Fires |-> Writer(routes, preferred, fire)]
 Owners(routes, previous, selected) == [history \in Histories |->
     IF history \in {selected[fire] : fire \in Fires} THEN history
-    ELSE IF Winner(routes, history) = Missing THEN previous[history]
-    ELSE selected[Winner(routes, history)]]
+    ELSE LET winner == Winner(routes, history)
+         IN IF winner = Missing THEN previous[history] ELSE selected[winner]]
 
 VARIABLES phase, lineage, preferred, owners, evidence, writers,
           savedOwners, savedWriters, originalEvidence

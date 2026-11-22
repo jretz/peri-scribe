@@ -7,6 +7,11 @@ Phases == {"check full", "full bytes", "full metadata", "check differential",
            "differential bytes", "differential metadata", "acknowledge", "done"}
 Signature(generation) == [checksum |-> generation, generation |-> generation,
                           validVersion |-> TRUE, completeLayers |-> TRUE]
+InitialSignatures ==
+    {[Signature(generation) EXCEPT !.validVersion = version, !.completeLayers = layers]:
+        generation \in 0..1, version \in BOOLEAN, layers \in BOOLEAN}
+Signatures == [checksum: Generations, generation: Generations,
+               validVersion: BOOLEAN, completeLayers: BOOLEAN]
 Authenticates(signature, bytes, generation) ==
     signature.validVersion /\ signature.completeLayers
     /\ signature.checksum = bytes /\ signature.generation = generation
@@ -20,13 +25,8 @@ variables == <<fullBytes, differentialBytes, fullSignature, differentialSignatur
 Init ==
     /\ fullBytes \in 0..1
     /\ differentialBytes \in 0..1
-    /\ fullSignature \in {[Signature(generation) EXCEPT !.validVersion = version,
-                             !.completeLayers = layers]: generation \in 0..1,
-                             version \in BOOLEAN, layers \in BOOLEAN}
-    /\ differentialSignature \in {
-           [Signature(generation) EXCEPT !.validVersion = version,
-                !.completeLayers = layers]: generation \in 0..1,
-                version \in BOOLEAN, layers \in BOOLEAN}
+    /\ fullSignature \in InitialSignatures
+    /\ differentialSignature \in InitialSignatures
     /\ InitiallyConsistent =>
            fullBytes = 0 /\ differentialBytes = 0 /\ fullSignature = Signature(0)
            /\ differentialSignature = Signature(0)
@@ -121,10 +121,7 @@ FairSpec == Spec /\ WF_variables(Progress)
 TypeOK ==
     /\ fullBytes \in Generations
     /\ differentialBytes \in Generations
-    /\ fullSignature \in [checksum: Generations, generation: Generations,
-                           validVersion: BOOLEAN, completeLayers: BOOLEAN]
-    /\ differentialSignature \in [checksum: Generations, generation: Generations,
-                                   validVersion: BOOLEAN, completeLayers: BOOLEAN]
+    /\ fullSignature \in Signatures /\ differentialSignature \in Signatures
     /\ phase \in Phases
     /\ target \in 1..GenerationCount
     /\ failures \in 0..MaximumFailures

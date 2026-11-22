@@ -1,17 +1,16 @@
 import PeriScribe.ComponentIdentity
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.ComponentIdentityOracle
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => throw s!"Invalid natural: {text}"
+def natural : String → Except String Nat := readNatural "Invalid natural"
 
-def optional (text : String) : Except String (Option Nat) :=
-  if text = "n" then pure none else some <$> natural text
+def optional : String → Except String (Option Nat) := readOptional "n" natural
 
 def numbers (text : String) : Except String (List Nat) :=
-  ((text.splitOn " ").filter (· != "")).mapM natural
+  (spaceFields text).mapM natural
 
 def encodedKey : ComponentIdentity.Key → String
   | .identifier value => s!"0 {value}"
@@ -49,15 +48,5 @@ def respond (line : String) : Except String String := do
 
 end PeriScribe.ComponentIdentityOracle
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.ComponentIdentityOracle.respond line.trimAscii.toString with
-    | .ok result => output.putStrLn result
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.ComponentIdentityOracle.respond

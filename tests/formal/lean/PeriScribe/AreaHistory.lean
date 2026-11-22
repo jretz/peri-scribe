@@ -1,4 +1,5 @@
 import PeriScribe.AreaPolicy
+import PeriScribe.List
 
 namespace PeriScribe.AreaHistory
 
@@ -38,23 +39,12 @@ structure Event where
   report : Option Report := none
   deriving Repr
 
-/-- A recursive last lookup preserves the whole source record, including provenance. -/
-def last? {Value : Type} : List Value → Option Value
-  | [] => none
-  | first :: rest => (last? rest).or (some first)
+/-- The selected observation retains its source record, including provenance. -/
+def last? {Value : Type} : List Value → Option Value := List.getLast?
 
 theorem last_is_member {Value : Type} (values : List Value) (value : Value)
-    (selected : last? values = some value) : value ∈ values := by
-  induction values with
-  | nil => simp [last?] at selected
-  | cons first rest induction =>
-    simp only [last?] at selected
-    cases previous : last? rest with
-    | none => simp [previous] at selected; simp [selected]
-    | some other =>
-      simp [previous] at selected
-      subst other
-      exact List.mem_cons_of_mem _ (induction previous)
+    (selected : last? values = some value) : value ∈ values :=
+  List.mem_of_getLast? selected
 
 /-- Only accepted reports participate in both baselines and rapid confirmations. -/
 def accept (accepted : List Report) (report : Report) : List Report :=
@@ -93,14 +83,7 @@ def insertConfirmation (keys : List (Option Nat)) : Option (Option Nat) → List
 
 theorem latest_report_after_append (reports : List Report) (new : Option Report) :
     last? (reports ++ new.toList) = new.or (last? reports) := by
-  cases new with
-  | none => simp
-  | some report =>
-    induction reports with
-    | nil => simp [last?]
-    | cons first rest induction =>
-      have tail : last? (rest ++ [report]) = some report := by simpa using induction
-      simp [last?, tail]
+  cases new <;> simp [last?, List.getLast?_append]
 
 theorem confirmations_advance_with_one_report (mapping : Mapping) (reports : List Report)
     (new : Option Report) :
@@ -370,8 +353,7 @@ def times (mappings : List Mapping) (reports : List Report) : List Nat :=
   let lastTime := observed.foldl max 0
   let deadlines := mappings.flatMap (fun mapping =>
     [mapping.evidence.time + 86400, mapping.evidence.time + 259200])
-  (observed ++ deadlines.filter (fun deadline => deadline ≤ lastTime))
-    |>.eraseDups.mergeSort
+  sortedDistinct (observed ++ deadlines.filter (fun deadline => deadline ≤ lastTime))
 
 def history (mappings : List Mapping) (reports : List Report) : List Estimate :=
   let acceptedReports := accepted reports
@@ -385,16 +367,7 @@ theorem history_never_uses_future_evidence (mappings : List Mapping)
   apply run_never_uses_future_evidence {} _ ?_ ?_ ?_ estimate member
   · apply List.pairwise_map.mpr
     simp only [eventAt]
-    unfold times
-    apply List.Pairwise.imp (fun {_ _} ordered => of_decide_eq_true ordered)
-    apply List.pairwise_mergeSort
-    · intro first middle last firstOrder secondOrder
-      exact decide_eq_true (Nat.le_trans
-        (of_decide_eq_true firstOrder) (of_decide_eq_true secondOrder))
-    · intro first second
-      simp only [Bool.or_eq_true, decide_eq_true_eq]
-      omega
-
+    exact sortedDistinct_ordered _
   · intro event present
     constructor
     · intro estimate impossible

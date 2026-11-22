@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.UpdateViewer
 
@@ -18,8 +18,20 @@ def identity (row : Row) : Key :=
   row.logged.getD
     (match row.identifier with | some id => (0, id) | none => (1, row.name))
 
+private def previousArea (identify : Row → Key) (history : List Row) (key : Key) :
+    Option Nat :=
+  (history.findRev? (fun row => identify row == key)).map Row.area
+
+private theorem previous_area_has_witness (identify : Row → Key) (history : List Row)
+    (key : Key) (area : Nat) (found : previousArea identify history key = some area) :
+    ∃ row ∈ history, identify row = key ∧ row.area = area := by
+  simp only [previousArea, List.findRev?_eq_find?_reverse] at found
+  obtain ⟨row, selected, areaEqual⟩ := Option.map_eq_some_iff.mp found
+  exact ⟨row, List.mem_reverse.mp (List.mem_of_find?_eq_some selected),
+    by simpa using List.find?_some selected, areaEqual⟩
+
 def previous (history : List Row) (key : Key) : Option Nat :=
-  (history.reverse.find? (fun row => identity row == key)).map (·.area)
+  previousArea identity history key
 
 def remember (ledger : Key → Option Nat) (row : Row) : Key → Option Nat :=
   fun key => if key = identity row then some row.area else ledger key
@@ -73,13 +85,8 @@ theorem name_fallback (row : Row) (missing : row.logged = none)
 
 theorem previous_append (history : List Row) (row : Row) (key : Key) :
     previous (history ++ [row]) key = remember (previous history) row key := by
-  simp only [previous, List.reverse_append, List.reverse_singleton,
-    List.singleton_append, List.find?_cons, remember]
-  by_cases same : key = identity row
-  · simp [same]
-  · have different : identity row ≠ key := Ne.symm same
-    have unequal : (identity row == key) = false := by simpa using different
-    simp [same, unequal]
+  by_cases same : key = identity row <;>
+    simp [previous, previousArea, remember, same, Ne.symm]
 
 theorem ledger_equals_complete_prefix (now width : Int) (history rows : List Row) :
     collect now width (previous history) rows = reference now width history rows := by
@@ -97,22 +104,13 @@ theorem ledger_equals_complete_prefix (now width : Int) (history rows : List Row
 
 theorem snapshot_equals_complete_history_reference (now width : Int) (rows : List Row) :
     snapshot now width rows = reference now width [] (chronological rows) := by
-  have empty : previous [] = (fun _ => none) := by funext key; rfl
-  rw [snapshot, ← empty]
   exact ledger_equals_complete_prefix now width [] (chronological rows)
 
 
 theorem previous_has_same_identity_evidence (history : List Row) (key : Key)
     (area : Nat) (found : previous history key = some area) :
-    ∃ row ∈ history, identity row = key ∧ row.area = area := by
-  unfold previous at found
-  cases result : history.reverse.find? (fun row => identity row == key) with
-  | none => simp [result] at found
-  | some row =>
-    have present := List.mem_of_find?_eq_some result
-    have matching := List.find?_some result
-    simp only [result, Option.map_some, Option.some.injEq] at found
-    exact ⟨row, by simpa using present, by simpa using matching, found⟩
+    ∃ row ∈ history, identity row = key ∧ row.area = area :=
+  previous_area_has_witness identity history key area found
 
 theorem unrelated_history_does_not_change_baseline (history : List Row) (row : Row)
     (key : Key) (different : key ≠ identity row) :
@@ -168,11 +166,7 @@ theorem chronological_preserves_occurrences (rows : List Row) :
 
 theorem chronological_is_ordered (rows : List Row) :
     (chronological rows).Pairwise (fun first second => first.time ≤ second.time) := by
-  have sorted := List.pairwise_mergeSort
-    (le := fun first second : Row => decide (first.time ≤ second.time))
-    (by intro a b c first second; simp_all; omega)
-    (by intro a b; simp; omega) rows
-  simpa [chronological] using sorted
+  exact PeriScribe.pairwise_mergeSort_by Row.time rows
 
 /-- Browser ages use milliseconds; bucket endpoints are independent of sorting. -/
 def bucket (age : Int) : Option Nat :=
@@ -372,8 +366,7 @@ structure ProjectedUpdate where
 
 def projectedPrevious (projection : Projection) (history : List Row)
     (key : Key) : Option Nat :=
-  (history.reverse.find? (fun row => projectedIdentity projection row == key)).map
-    (·.area)
+  previousArea (projectedIdentity projection) history key
 
 def projectedRemember (projection : Projection) (ledger : Key → Option Nat)
     (row : Row) : Key → Option Nat :=
@@ -425,13 +418,8 @@ theorem projected_previous_append (projection : Projection) (history : List Row)
     (row : Row) (key : Key) :
     projectedPrevious projection (history ++ [row]) key =
       projectedRemember projection (projectedPrevious projection history) row key := by
-  simp only [projectedPrevious, List.reverse_append, List.reverse_singleton,
-    List.singleton_append, List.find?_cons, projectedRemember]
-  by_cases same : key = projectedIdentity projection row
-  · simp [same]
-  · have unequal : (projectedIdentity projection row == key) = false := by
-      simpa using Ne.symm same
-    simp [same, unequal]
+  by_cases same : key = projectedIdentity projection row <;>
+    simp [projectedPrevious, previousArea, projectedRemember, same, Ne.symm]
 
 theorem projected_ledger_equals_complete_raw_prefix (projection : Projection)
     (now width : Int) (history rows : List Row) :
@@ -453,8 +441,6 @@ theorem projected_snapshot_equals_complete_history_reference (projection : Proje
     (now width : Int) (rows : List Row) :
     projectedSnapshot projection now width rows =
       projectedReference projection now width [] (chronological rows) := by
-  have empty : projectedPrevious projection [] = (fun _ => none) := by funext key; rfl
-  rw [projectedSnapshot, ← empty]
   exact projected_ledger_equals_complete_raw_prefix projection now width [] _
 
 theorem absent_projection_refines_original_collector (now width : Int)
@@ -488,16 +474,8 @@ theorem absent_projection_refines_original_snapshot (now width : Int)
 theorem projected_baseline_has_original_evidence (projection : Projection)
     (history : List Row) (key : Key) (area : Nat)
     (found : projectedPrevious projection history key = some area) :
-    ∃ row ∈ history, projectedIdentity projection row = key ∧ row.area = area := by
-  unfold projectedPrevious at found
-  cases result : history.reverse.find?
-      (fun row => projectedIdentity projection row == key) with
-  | none => simp [result] at found
-  | some row =>
-    have present := List.mem_of_find?_eq_some result
-    have matching := List.find?_some result
-    simp only [result, Option.map_some, Option.some.injEq] at found
-    exact ⟨row, by simpa using present, by simpa using matching, found⟩
+    ∃ row ∈ history, projectedIdentity projection row = key ∧ row.area = area :=
+  previous_area_has_witness (projectedIdentity projection) history key area found
 
 theorem latest_merged_record_supplies_baseline (projection : Projection)
     (history : List Row) (row : Row) (owner : Key)

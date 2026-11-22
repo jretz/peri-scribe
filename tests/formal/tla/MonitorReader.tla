@@ -1,5 +1,5 @@
 ----------------------------- MODULE MonitorReader -----------------------------
-EXTENDS Naturals, Sequences, FiniteSets
+EXTENDS Naturals, Sequences, ModelCollections
 
 CONSTANT MaximumSteps
 VARIABLES files, positions, known, current, nextRecord, partial, delivered,
@@ -12,10 +12,12 @@ Init == /\ files = [index \in 0..1 |-> <<>>]
         /\ delivered = <<>> /\ expected = {} /\ trace = <<>>
         /\ awaitingReset = FALSE
 CanStep == Len(trace) < MaximumSteps
-Write ==
-    /\ CanStep /\ ~awaitingReset /\ ~partial /\ nextRecord <= 3
+CompleteRecord ==
     /\ files' = [files EXCEPT ![current] = Append(@, nextRecord)]
     /\ expected' = expected \cup {nextRecord} /\ nextRecord' = nextRecord + 1
+Write ==
+    /\ CanStep /\ ~awaitingReset /\ ~partial /\ nextRecord <= 3
+    /\ CompleteRecord
     /\ trace' = Append(trace, "write")
     /\ UNCHANGED <<positions, known, current, partial, delivered, awaitingReset>>
 StartPartial ==
@@ -26,8 +28,7 @@ StartPartial ==
                    awaitingReset>>
 FinishPartial ==
     /\ CanStep /\ partial /\ partial' = FALSE
-    /\ files' = [files EXCEPT ![current] = Append(@, nextRecord)]
-    /\ expected' = expected \cup {nextRecord} /\ nextRecord' = nextRecord + 1
+    /\ CompleteRecord
     /\ trace' = Append(trace, "finish")
     /\ UNCHANGED <<positions, known, current, delivered, awaitingReset>>
 Unread(index) == IF index \in known
@@ -58,10 +59,8 @@ Spec == Init /\ [][Next]_variables
 TypeOK == /\ delivered \in Seq(1..3) /\ current \in 0..1
           /\ partial \in BOOLEAN /\ nextRecord \in 1..4
           /\ \A index \in 0..1: positions[index] <= Len(files[index])
-NoDuplicateDelivery == Cardinality({delivered[index]: index \in DOMAIN delivered})
-                        = Len(delivered)
-OnlyCompletedRecords ==
-    {delivered[index]: index \in DOMAIN delivered} \subseteq expected
+NoDuplicateDelivery == NoRepeats(delivered)
+OnlyCompletedRecords == Members(delivered) \subseteq expected
 NoLossAfterPoll == Len(trace) > 0 /\ trace[Len(trace)] = "poll" =>
-    {delivered[index]: index \in DOMAIN delivered} = expected
+    Members(delivered) = expected
 =============================================================================

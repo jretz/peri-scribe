@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.PerimeterProvenance
 
 namespace PeriScribe.PerimeterVersions
 
@@ -56,15 +56,23 @@ theorem fresh_capture_is_later (previous current : Observation)
 def sameShape (first second : Observation) : Bool :=
   first.start == second.start && first.width == second.width
 
-/-- Reversed output permits constant-time access to the retained preceding version. -/
-def collapseStep (retained : List Observation) (current : Observation) :
-    List Observation :=
+/-- Keep the current entry's metadata when it inherits an earlier survey. -/
+def collapseStepBy (observation : Entry → Observation)
+    (setObservation : Entry → Observation → Entry) (retained : List Entry)
+    (current : Entry) : List Entry :=
   match retained with
   | [] => [current]
   | previous :: rest =>
-    if sameShape previous current && !newCapture previous current then
-      { inherit current previous with time := previous.time } :: rest
+    let earlier := observation previous
+    let later := observation current
+    if sameShape earlier later && !newCapture earlier later then
+      setObservation current { inherit later earlier with time := earlier.time } :: rest
     else current :: retained
+
+/-- Reversed output permits constant-time access to the retained preceding version. -/
+def collapseStep (retained : List Observation) (current : Observation) :
+    List Observation :=
+  collapseStepBy id (fun _ updated => updated) retained current
 
 def collapse (observations : List Observation) : List Observation :=
   (observations.foldl collapseStep []).reverse
@@ -73,37 +81,45 @@ theorem republication_preserves_effective_time (previous current : Observation)
     (rest : List Observation) (same : sameShape previous current = true)
     (notFresh : newCapture previous current = false) :
     (collapseStep (previous :: rest) current).head?.map Observation.time =
-      some previous.time := by simp [collapseStep, same, notFresh]
+      some previous.time := by simp [collapseStep, collapseStepBy, same, notFresh]
 
 def covered (observations : List Observation) (source : Nat) : Prop :=
   ∃ observation ∈ observations, source ∈ lineage observation
 
+/-- Replacing the observation keeps the sources of both entries in the retained list. -/
+theorem collapseStepBy_conserves (observation : Entry → Observation)
+    (setObservation : Entry → Observation → Entry)
+    (updated : ∀ entry value, observation (setObservation entry value) = value)
+    (retained : List Entry) (current : Entry) (source : Nat) :
+    (∃ row ∈ collapseStepBy observation setObservation retained current,
+      source ∈ lineage (observation row)) ↔
+      (∃ row ∈ retained, source ∈ lineage (observation row)) ∨
+        source ∈ lineage (observation current) := by
+  cases retained with
+  | nil => simp [collapseStepBy]
+  | cons previous rest =>
+    simp only [collapseStepBy]
+    split
+    · simp only [List.mem_cons, exists_eq_or_imp, updated]
+      change (source ∈ lineage (inherit (observation current) (observation previous)) ∨
+        _) ↔ _
+      rw [inheritance_conserves_all_provenance]
+      simp only [or_assoc, or_comm]
+    · simp [or_comm]
+
 theorem collapse_step_conserves_provenance (retained : List Observation)
     (current : Observation) (source : Nat) :
     covered (collapseStep retained current) source ↔
-      covered retained source ∨ source ∈ lineage current := by
-  cases retained with
-  | nil => simp [collapseStep, covered]
-  | cons previous rest =>
-    simp only [collapseStep]
-    split
-    · simp only [covered, List.mem_cons, exists_eq_or_imp]
-      change (source ∈ lineage (inherit current previous) ∨ _) ↔ _
-      rw [inheritance_conserves_all_provenance]
-      simp only [or_assoc, or_comm]
-    · simp [covered]
-      simp only [or_comm]
+      covered retained source ∨ source ∈ lineage current :=
+  collapseStepBy_conserves id (fun _ updated => updated) (fun _ _ => rfl) _ _ _
 
 theorem collapse_fold_conserves_provenance (observations retained : List Observation)
     (source : Nat) :
     covered (observations.foldl collapseStep retained) source ↔
       covered retained source ∨ covered observations source := by
-  induction observations generalizing retained with
-  | nil => simp [covered]
-  | cons current rest induction =>
-    rw [List.foldl_cons, induction, collapse_step_conserves_provenance]
-    simp only [covered, List.mem_cons, exists_eq_or_imp]
-    simp only [or_assoc, or_comm, or_left_comm]
+  exact PerimeterProvenance.foldl_conserves (covered := (covered · source))
+    (fun retained current => collapse_step_conserves_provenance retained current source)
+    observations retained
 
 theorem complete_collapse_conserves_provenance (observations : List Observation)
     (source : Nat) :
@@ -129,11 +145,12 @@ def revisionPair (first second : Observation) : Bool :=
     decide (0 < first.category) && first.category == second.category &&
     overlap first second 99
 
+/-- Serial and object identifiers break ties when the selected timestamps agree. -/
+def orderKey (timestamp : Observation → Nat) (observation : Observation) : List Nat :=
+  [timestamp observation, observation.serial, observation.object]
+
 def laterPublication (first second : Observation) : Bool :=
-  decide (first.published < second.published ∨
-    (first.published = second.published ∧ first.serial < second.serial) ∨
-    (first.published = second.published ∧ first.serial = second.serial ∧
-      first.object < second.object))
+  decide (orderKey Observation.published first < orderKey Observation.published second)
 
 def revisionWinner (previous current : Observation) : Observation :=
   if laterPublication previous current then inherit current previous
@@ -156,12 +173,16 @@ def bounded (group : RevisionGroup) : Prop :=
   ∀ observation ∈ group.members,
     group.anchor.time ≤ observation.time ∧ observation.time ≤ group.anchor.time + 300
 
+/-- A revision must qualify against both the original anchor and the retained winner. -/
+def joinsRevision (anchor retained current : Observation) : Bool :=
+  revisionPair anchor current && revisionPair retained current
+
 def revisionStep (groups : List RevisionGroup) (current : Observation) :
     List RevisionGroup :=
   match groups with
   | [] => [⟨current, current, [current]⟩]
   | group :: rest =>
-    if revisionPair group.anchor current && revisionPair group.retained current then
+    if joinsRevision group.anchor group.retained current then
       { anchor := group.anchor, retained := revisionWinner group.retained current,
         members := current :: group.members } :: rest
     else ⟨current, current, [current]⟩ :: groups
@@ -184,7 +205,7 @@ theorem revision_step_keeps_anchor_bound (groups : List RevisionGroup)
     simp only [revisionStep]
     split
     next accepted =>
-      simp only [Bool.and_eq_true] at accepted
+      simp only [joinsRevision, Bool.and_eq_true] at accepted
       intro group member
       rcases List.mem_cons.mp member with same | later
       · subst group
@@ -205,10 +226,8 @@ theorem revision_step_keeps_anchor_bound (groups : List RevisionGroup)
 theorem revision_fold_keeps_anchor_bound (observations : List Observation)
     (groups : List RevisionGroup) (valid : ∀ group ∈ groups, bounded group) :
     ∀ group ∈ observations.foldl revisionStep groups, bounded group := by
-  induction observations generalizing groups with
-  | nil => exact valid
-  | cons current rest induction =>
-    exact induction _ (revision_step_keeps_anchor_bound groups current valid)
+  exact List.foldlRecOn observations revisionStep valid fun groups bounded current _ =>
+    revision_step_keeps_anchor_bound groups current bounded
 
 theorem chained_edits_cannot_extend_revision_window (observations : List Observation) :
     ∀ group ∈ revisionGroups observations, bounded group := by
@@ -237,11 +256,10 @@ theorem revision_fold_conserves_provenance (observations : List Observation)
       source ↔
       covered (groups.map RevisionGroup.retained) source ∨
       covered observations source := by
-  induction observations generalizing groups with
-  | nil => simp [covered]
-  | cons current rest induction =>
-    rw [List.foldl_cons, induction, revision_step_conserves_provenance]
-    simp [covered, or_assoc]
+  exact PerimeterProvenance.foldl_conserves
+    (covered := fun groups => covered (groups.map RevisionGroup.retained) source)
+    (fun groups current => revision_step_conserves_provenance groups current source)
+    observations groups
 
 /-- Capture metadata is credible only at or before effective observation time, by at
     most two days. -/
@@ -260,20 +278,15 @@ def contemporaneous (first second : Observation) : Bool :=
   decide (first.time ≤ second.time + 14400 ∧ second.time ≤ first.time + 14400)
 
 /-- Search preserves input order even when several observations satisfy both tests. -/
-def firstIndex {Value : Type} (predicate : Value → Bool) : List Value → Option Nat
-  | [] => none
-  | value :: rest =>
-    if predicate value then some 0 else (firstIndex predicate rest).map Nat.succ
+def firstIndex {Value : Type} (predicate : Value → Bool) (values : List Value) :
+    Option Nat :=
+  values.findIdx? predicate
 
 theorem predicate_order_preserves_first_index
     {Value : Type} (geometry time : Value → Bool) (values : List Value) :
     firstIndex (fun value => geometry value && time value) values =
       firstIndex (fun value => time value && geometry value) values := by
-  have same : (fun value => geometry value && time value) =
-      (fun value => time value && geometry value) := by
-    funext value
-    exact Bool.and_comm _ _
-  rw [same]
+  simp only [Bool.and_comm (geometry _) (time _)]
 
 def identicalIndex (values : List Observation) (current : Observation) : Option Nat :=
   firstIndex (fun value => sameShape value current && contemporaneous value current)
@@ -294,48 +307,24 @@ def canReplace (observation preferred : Observation) : Bool :=
   contemporaneous observation preferred || superseded observation preferred
 
 /-- The first qualified preferred observation retains a losing observation's lineage. -/
-def absorb (observation : Observation) : List Observation → Option (List Observation)
-  | [] => none
-  | preferred :: rest =>
-    if canReplace observation preferred then
-      some (inherit preferred observation :: rest)
-    else (absorb observation rest).map (preferred :: ·)
+def absorb (observation : Observation) : List Observation → Option (List Observation) :=
+  PerimeterProvenance.absorbFirst (canReplace observation)
+    (fun preferred => inherit preferred observation)
 
 theorem supersession_requires_a_witness (observation : Observation)
     (preferred result : List Observation)
     (replaced : absorb observation preferred = some result) :
     ∃ witness ∈ preferred, canReplace observation witness = true := by
-  induction preferred generalizing result with
-  | nil => simp [absorb] at replaced
-  | cons first rest induction =>
-    simp only [absorb] at replaced
-    split at replaced
-    next eligible => exact ⟨first, by simp, eligible⟩
-    next =>
-      rcases Option.map_eq_some_iff.mp replaced with ⟨later, replaced, _⟩
-      rcases induction later replaced with ⟨witness, present, valid⟩
-      exact ⟨witness, by simp [present], valid⟩
+  exact PerimeterProvenance.absorbFirst_has_witness replaced
 
 theorem supersession_conserves_provenance (observation : Observation)
     (preferred result : List Observation)
     (replaced : absorb observation preferred = some result)
     (source : Nat) : covered result source ↔
       covered preferred source ∨ source ∈ lineage observation := by
-  induction preferred generalizing result with
-  | nil => simp [absorb] at replaced
-  | cons first rest induction =>
-    simp only [absorb] at replaced
-    split at replaced
-    · cases Option.some.inj replaced
-      simp only [covered, List.mem_cons, exists_eq_or_imp]
-      rw [inheritance_conserves_all_provenance]
-      simp only [or_assoc, or_comm]
-    · rcases Option.map_eq_some_iff.mp replaced with ⟨later, laterReplaced, same⟩
-      cases same
-      have remaining := induction later laterReplaced
-      simp only [covered, List.mem_cons, exists_eq_or_imp] at *
-      rw [remaining]
-      simp only [or_assoc]
+  exact PerimeterProvenance.absorbFirst_conserves
+    (fun preferred => inheritance_conserves_all_provenance preferred observation source)
+    replaced
 
 /-- Freshness uses the last actual survey even across many unchanged publications. -/
 structure Survey where
@@ -398,11 +387,9 @@ theorem ignored_publications_preserve_last_actual_survey (observations : List Su
     (unchanged : ∀ current ∈ observations,
       surveyed (some previous) current difference = false) :
     lastSurvey observations (some previous) difference = some previous := by
-  induction observations with
-  | nil => rfl
-  | cons current rest induction =>
-    simp only [lastSurvey, List.foldl_cons, surveyStep, unchanged current (by simp),
-      Bool.false_eq_true, ite_false]
-    exact induction (fun item member => unchanged item (by simp [member]))
+  apply List.foldlRecOn (motive := fun result => result = some previous)
+    observations _ rfl
+  intro current same next member
+  simp [same, surveyStep, unchanged next member]
 
 end PeriScribe.PerimeterVersions

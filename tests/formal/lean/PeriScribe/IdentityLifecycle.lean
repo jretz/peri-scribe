@@ -289,18 +289,18 @@ def acknowledge (previous : Nat → List Nat) (current : Nat → List Nat) : Nat
     :=
   fun key => previous key ++ current key
 
-def persist : List (Nat → List Nat) → (Nat → List Nat) → (Nat → List Nat)
-  | [], previous => previous
-  | current :: rest, previous => persist rest (acknowledge previous current)
+def persist (publications : List (Nat → List Nat)) (previous : Nat → List Nat) :
+    Nat → List Nat :=
+  publications.foldl acknowledge previous
 
 /-- A publication emits a history record exactly when it adds perimeter evidence. -/
 def novel (previous current : List Nat) : Bool :=
-  current.any (fun evidence => evidence ∉ previous)
+  Identity.hasNewEvidence previous current
 
 theorem novel_iff_new_evidence (previous current : List Nat) :
     novel previous current = true ↔
       ∃ evidence ∈ current, evidence ∉ previous := by
-  simp [novel]
+  exact Identity.hasNewEvidence_iff previous current
 
 theorem novel_iff_acknowledgement_grows (previous current : Nat → List Nat)
     (key : Nat) :
@@ -326,19 +326,16 @@ theorem acknowledgement_has_support (previous current : Nat → List Nat)
 theorem every_publication_preserves_history (publications : List (Nat → List Nat))
     (previous : Nat → List Nat) (key evidence : Nat) (known : evidence ∈ previous key) :
     evidence ∈ persist publications previous key := by
-  induction publications generalizing previous with
-  | nil => exact known
-  | cons current rest induction =>
-    exact induction _ (acknowledgement_preserves_history previous current key evidence
-      known)
+  exact List.foldlRecOn publications acknowledge known fun old retained current _ =>
+    acknowledgement_preserves_history old current key evidence retained
 
 /-- New aliases override only the declared alias; all other bindings remain retained. -/
 def saveAliases (previous current : Assignments) : Assignments :=
   fun alias => (current alias).or (previous alias)
 
-def publishAliases : List Assignments → Assignments → Assignments
-  | [], previous => previous
-  | current :: rest, previous => publishAliases rest (saveAliases previous current)
+def publishAliases (publications : List Assignments) (previous : Assignments) :
+    Assignments :=
+  publications.foldl saveAliases previous
 
 theorem alias_update_has_source (previous current : Assignments) (alias key : Nat)
     (selected : saveAliases previous current alias = some key) :
@@ -356,13 +353,9 @@ theorem consistent_alias_survives_every_publication (publications : List Assignm
     (consistent : ∀ current ∈ publications,
       current alias = none ∨ current alias = some key) :
     publishAliases publications previous alias = some key := by
-  induction publications generalizing previous with
-  | nil => exact known
-  | cons current rest induction =>
-    apply induction
-    · exact consistent_alias_survives_publication previous current alias key known
-        (consistent current (by simp))
-    · intro update member; exact consistent update (by simp [member])
+  exact List.foldlRecOn publications saveAliases known fun old retained row member =>
+    consistent_alias_survives_publication old row alias key retained
+      (consistent row member)
 
 theorem stable_identifiers_agree (identifiers : List Nat) (aliases : Assignments)
     (key : Nat)
@@ -370,19 +363,14 @@ theorem stable_identifiers_agree (identifiers : List Nat) (aliases : Assignments
         key)
     (available : ∃ alias ∈ identifiers, aliases alias = some key) :
     Identity.stable identifiers aliases = some key := by
-  induction identifiers with
-  | nil => simp at available
-  | cons first rest induction =>
-    rcases consistent first (by simp) with missing | known
-    · simp only [Identity.stable, missing]
-      apply induction
-      · intro alias member; exact consistent alias (by simp [member])
-      · obtain ⟨alias, member, known⟩ := available
-        refine ⟨alias, ?_, known⟩
-        rcases List.mem_cons.mp member with same | member
-        · subst alias; simp [missing] at known
-        · exact member
-    · simp [Identity.stable, known]
+  cases found : identifiers.findSome? aliases with
+  | none =>
+    obtain ⟨alias, member, known⟩ := available
+    rw [List.findSome?_eq_none_iff.mp found alias member] at known
+    contradiction
+  | some selected =>
+    obtain ⟨alias, member, known⟩ := List.exists_of_findSome?_eq_some found
+    simpa [Identity.stable, found, known] using consistent alias member
 
 theorem repeated_acknowledgement_is_idempotent (previous current : Nat → List Nat)
     (key evidence : Nat) :

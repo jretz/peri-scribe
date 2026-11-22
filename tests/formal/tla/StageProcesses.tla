@@ -8,14 +8,14 @@ VARIABLES parent, child, parentLease, childLease, segment, nextStage,
 variables == <<parent, child, parentLease, childLease, segment, nextStage,
                completed, pending, required, response, outcome, competitor>>
 Limit == IF segment = 1 THEN 1 ELSE StageCount
-Suffix(first) == [index \in 1..(StageCount - first + 1) |-> first + index - 1]
+StageSequence == [stage \in Stages |-> stage]
 
 Init ==
     /\ parent = "new" /\ child = "none"
     /\ parentLease = FALSE /\ childLease = FALSE /\ competitor = FALSE
     /\ segment = 1 /\ nextStage = 1 /\ completed = <<>>
     /\ required \in BOOLEAN
-    /\ pending = IF required THEN Suffix(1) ELSE <<>>
+    /\ pending = IF required THEN StageSequence ELSE <<>>
     /\ response = "none" /\ outcome = "pending"
 
 Acquire ==
@@ -52,22 +52,17 @@ CompleteStage ==
     /\ nextStage' = nextStage + 1
     /\ UNCHANGED <<parent, child, parentLease, childLease, segment,
                    required, response, outcome, competitor>>
+StopChild(reply) ==
+    /\ child' = "stopped" /\ childLease' = FALSE
+    /\ response' = reply
+    /\ UNCHANGED <<parent, parentLease, segment, nextStage, completed, pending,
+                   required, outcome, competitor>>
 ChildSuccess ==
     /\ child = "running" /\ nextStage > Limit
-    /\ child' = "stopped" /\ childLease' = FALSE
-    /\ response' = IF segment = 1 THEN "continue" ELSE "complete"
-    /\ UNCHANGED <<parent, parentLease, segment, nextStage, completed, pending,
-                   required, outcome, competitor>>
-Skip ==
-    /\ child = "running" /\ segment = 1 /\ nextStage = 1 /\ ~required
-    /\ child' = "stopped" /\ childLease' = FALSE /\ response' = "skip"
-    /\ UNCHANGED <<parent, parentLease, segment, nextStage, completed, pending,
-                   required, outcome, competitor>>
-ChildFailure ==
-    /\ child = "running"
-    /\ child' = "stopped" /\ childLease' = FALSE /\ response' = "invalid"
-    /\ UNCHANGED <<parent, parentLease, segment, nextStage, completed, pending,
-                   required, outcome, competitor>>
+    /\ StopChild(IF segment = 1 THEN "continue" ELSE "complete")
+Skip == child = "running" /\ segment = 1 /\ nextStage = 1 /\ ~required
+        /\ StopChild("skip")
+ChildFailure == child = "running" /\ StopChild("invalid")
 
 Continue ==
     /\ parent = "active" /\ child = "stopped" /\ response = "continue"
@@ -87,11 +82,7 @@ Cancel ==
     /\ parent' = "joining" /\ outcome' = "cancelled"
     /\ UNCHANGED <<child, parentLease, childLease, segment, nextStage, completed,
                    pending, required, response, competitor>>
-Settle ==
-    /\ parent = "joining" /\ child = "running"
-    /\ child' = "stopped" /\ childLease' = FALSE /\ response' = "invalid"
-    /\ UNCHANGED <<parent, parentLease, segment, nextStage, completed, pending,
-                   required, outcome, competitor>>
+Settle == parent = "joining" /\ ChildFailure
 Release ==
     /\ parent = "joining" /\ child # "running"
     /\ parent' = "released" /\ parentLease' = FALSE
@@ -122,9 +113,10 @@ ActiveWorkProtected == child = "running" => childLease
 ContinuousParentLease == parent \in {"active", "joining"} => parentLease
 JoinedBeforeRelease == parent = "released" => child # "running"
 StageOrder == completed = [index \in 1..Len(completed) |-> index]
-NoLostPending == required => pending = Suffix(Len(completed) + 1)
+NoLostPending == required =>
+    pending = SubSeq(StageSequence, Len(completed) + 1, StageCount)
 HandoffAfterGeography == segment = 2 => Len(completed) >= 1
 SuccessfulCompletion == outcome = "success" =>
-    (completed = Suffix(1) \/ (~required /\ completed = <<>>))
+    (completed = StageSequence \/ (~required /\ completed = <<>>))
 NoWorkAfterReturn == [][parent = "released" => UNCHANGED completed]_variables
 =============================================================================

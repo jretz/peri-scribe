@@ -5,9 +5,9 @@ mapping shouldn't trigger publication merely because its area is unknown. These 
 follow the evidence used to retain perimeter versions, judge survey freshness, and
 choose publication candidates.
 
-`PerimeterVersions.lean` has 22 explicit theorems and `PublicationCandidates.lean` has
-27. The default `oracleEvidence` target evaluates the same definitions used by those
-proofs. The shared axiom audit includes both modules. The nine conformance tests in
+`PerimeterVersions.lean` and `PublicationCandidates.lean` define the policies that
+the default `oracleEvidence` target evaluates. The shared axiom audit checks the proofs
+in both modules. The nine conformance tests in
 `test_perimeter_evidence.py` and `test_publication_evidence.py` compare oracle outputs
 with production functions.
 

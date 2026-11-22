@@ -64,19 +64,14 @@ theorem equal_time_history_preserves_later_baseline :
     projectedSnapshot (fun _ => none) 0 10
         (monthRows false [historical 0 100] [historical 1 200] ++ [current]) =
       [⟨current, (2, 0), some 200⟩] := by
-  have ordered : [historical 0 100, historical 1 200, current].Pairwise
-      (fun first second => decide (first.time ≤ second.time)) := by decide
-  simp only [monthRows, Bool.false_eq_true, ↓reduceIte, List.cons_append,
-    List.nil_append, projectedSnapshot, chronological, List.mergeSort_of_pairwise ordered]
+  rw [projectedSnapshot, chronological, List.mergeSort_of_pairwise (by decide)]
   rfl
 
 theorem reversed_equal_time_history_changes_the_baseline :
     projectedSnapshot (fun _ => none) 0 10
         ([historical 1 200, historical 0 100, current]) =
       [⟨current, (2, 0), some 100⟩] := by
-  have ordered : [historical 1 200, historical 0 100, current].Pairwise
-      (fun first second => decide (first.time ≤ second.time)) := by decide
-  rw [projectedSnapshot, chronological, List.mergeSort_of_pairwise ordered]
+  rw [projectedSnapshot, chronological, List.mergeSort_of_pairwise (by decide)]
   rfl
 
 end PeriScribe.UpdateLogChronology

@@ -21,8 +21,12 @@ selected configuration runs even if another reports a failure or times out. Use
 
 `models.toml` lists every executable configuration and the exact invariant expected to
 fail in a counterexample configuration. An unexpected failure, a different violated
-invariant, or an expected counterexample that disappears is an error. `PipelineState`
-is a shared operator module, not a separate executable specification.
+invariant, or an expected counterexample that disappears is an error.
+
+[ModelCollections](ModelCollections.tla) defines finite sequence domains, membership,
+uniqueness, and numeric extrema. Each model chooses its own bounds and how to handle
+an empty set. [PipelineState](PipelineState.tla) shares the stage rules, and
+[CacheDefinitions](CacheDefinitions.tla) shares the cache selection and fallback rules.
 
 Configurations with conformance consumers declare `conformance = "graph"` for directed
 paths or `conformance = "states"` for a reachable-state inventory. Both modes explore

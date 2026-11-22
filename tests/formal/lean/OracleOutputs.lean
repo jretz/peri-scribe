@@ -1,17 +1,14 @@
 import PeriScribe.RankedViews
 import PeriScribe.OutputReferences
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.OutputsOracle
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => .error s!"Invalid integer: {text}"
+def integer : String → Except String Int := readInteger "Invalid integer"
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => .error s!"Invalid natural: {text}"
+def natural : String → Except String Nat := readNatural "Invalid natural"
 
 def values (text : String) : List String :=
   text.trimAscii.toString.splitOn " " |>.filter (· != "")
@@ -39,9 +36,6 @@ def resource (text : String) : Except String OutputReferences.Resource := do
   | [name, owner] => return ⟨← natural name, ← natural owner⟩
   | _ => throw "Expected resource,owner"
 
-def numbers (items : List Nat) : String :=
-  String.intercalate " " (items.map toString)
-
 def respond (line : String) : Except String String := do
   match line.splitOn "|" with
   | [header, first, second] =>
@@ -49,13 +43,14 @@ def respond (line : String) : Except String String := do
     | ["top", limit] =>
       let fires ← (values first).mapM fire
       let scores ← (values second).mapM score
-      return numbers (RankedViews.top (← natural limit) fires scores)
+      return renderFields (RankedViews.top (← natural limit) fires scores)
     | ["eligibleTop", limit, excluded] =>
       let fires ← (values first).mapM fire
       let scores ← (values second).mapM score
       let excluded ← if excluded = "-" then pure [] else
         (excluded.splitOn ",").mapM natural
-      return numbers (RankedViews.eligibleTop (← natural limit) excluded fires scores)
+      return renderFields
+        (RankedViews.eligibleTop (← natural limit) excluded fires scores)
     | ["associations"] =>
       let fires ← (values first).mapM fire
       let scores ← (values second).mapM score
@@ -84,32 +79,22 @@ def respond (line : String) : Except String String := do
     | ["rings", folder] =>
       let targets := OutputReferences.ringTargets (← natural folder)
         (← natural rows.trimAscii.toString)
-      return numbers (targets.flatMap fun (folder, index) => [folder, index])
+      return renderFields (targets.flatMap fun (folder, index) => [folder, index])
     | ["reveal", step] =>
       let step ← natural step
       let count ← natural rows.trimAscii.toString
-      return numbers ((List.range count).map fun index =>
+      return renderFields ((List.range count).map fun index =>
         if OutputReferences.visibleThrough step index then 1 else 0)
     | ["window", now, width] =>
       let now ← integer now
       let width ← integer width
       let times ← (values rows).mapM integer
-      return numbers (times.map fun time =>
+      return renderFields (times.map fun time =>
         if RankedViews.inWindow now width time then 1 else 0)
     | _ => throw "Invalid two-section request"
   | _ => throw "Invalid output oracle request"
 
 end PeriScribe.OutputsOracle
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.OutputsOracle.respond line.trimAscii.toString with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.OutputsOracle.respond

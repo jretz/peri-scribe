@@ -36,7 +36,7 @@ ForgetReceipt ==
     /\ UNCHANGED <<active, sealed, archives, removed, expected, slot, late, failures>>
 AppendLate ==
     /\ phase = "idle" /\ ~late /\ Len(sealed) = 1
-    /\ late' = TRUE /\ active' = <<1>> /\ expected' = expected \o <<1>>
+    /\ late' = TRUE /\ active' = <<1>> /\ expected' = Append(expected, 1)
     /\ UNCHANGED <<sealed, archives, receipts, removed, phase, slot, failures>>
 Recover ==
     /\ phase = "recover"
@@ -60,11 +60,11 @@ SegmentContents(index) ==
     ELSE (IF index \in archives THEN sealed[index] ELSE <<>>) \o
          (IF index \notin removed THEN sealed[index] ELSE <<>>)
 LogicalContents == <<2>> \o
-    Flatten([index \in 1..Len(sealed) |-> SegmentContents(index)]) \o active
+    Flatten([index \in DOMAIN sealed |-> SegmentContents(index)]) \o active
 TypeOK ==
     /\ active \in Seq({1}) /\ sealed \in Seq(Seq({1})) /\ Len(sealed) <= 2
-    /\ archives \subseteq 1..Len(sealed)
-    /\ receipts \subseteq 1..Len(sealed) /\ removed \subseteq 1..Len(sealed)
+    /\ archives \subseteq DOMAIN sealed
+    /\ receipts \subseteq DOMAIN sealed /\ removed \subseteq DOMAIN sealed
     /\ expected \in Seq({1, 2}) /\ Len(expected) <= 4
     /\ phase \in {"idle", "receipt", "publish", "unlink", "forget", "recover"}
     /\ slot \in 0..2 /\ late \in BOOLEAN /\ failures \in 0..MaximumFailures
@@ -72,5 +72,6 @@ NoLossOrDuplication == LogicalContents = expected
 RetirementRequiresArchive == removed \subseteq archives
 PublishedUnretiredHasReceipt == archives \ removed \subseteq receipts
 EarlierSegmentsComplete ==
-    \A index \in 1..Len(sealed): index < slot => index \in removed /\ index \notin receipts
+    \A index \in DOMAIN sealed:
+        index < slot => index \in removed /\ index \notin receipts
 =============================================================================

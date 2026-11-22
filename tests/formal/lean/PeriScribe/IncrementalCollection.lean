@@ -82,9 +82,7 @@ def recent (cutoff : Int) (times : List (Option Int)) : Bool :=
 
 /-- Missing/unparseable stored timestamps do not contribute to the high water mark. -/
 def cutoff (times : List (Option Int)) (overlap epoch : Int) : Int :=
-  match times.filterMap id with
-  | [] => epoch
-  | first :: rest => rest.foldl max first - overlap
+  ((times.filterMap id).max?.map (· - overlap)).getD epoch
 
 theorem empty_cutoff_uses_epoch (overlap epoch : Int) :
     cutoff [] overlap epoch = epoch := rfl
@@ -94,31 +92,17 @@ theorem singleton_cutoff (time overlap epoch : Int) :
 
 theorem high_water_retains_initial (times : List Int) (initial : Int) :
     initial ≤ times.foldl max initial := by
-  induction times generalizing initial with
-  | nil => simp
-  | cons first rest induction =>
-    exact Int.le_trans (Int.le_max_left initial first) (induction (max initial first))
+  exact List.le_max_of_mem (l := initial :: times) List.mem_cons_self
 
 theorem high_water_covers_every_column (times : List Int) (initial value : Int)
     (present : value ∈ times) : value ≤ times.foldl max initial := by
-  induction times generalizing initial with
-  | nil => simp at present
-  | cons first rest induction =>
-    rcases List.mem_cons.mp present with same | later
-    · subst first
-      exact Int.le_trans (Int.le_max_right initial value)
-        (high_water_retains_initial rest (max initial value))
-    · exact induction (max initial first) later
+  exact List.le_max_of_mem (l := initial :: times) (List.mem_cons_of_mem _ present)
 
 theorem high_water_does_not_invent_future_time (times : List Int) (initial upper : Int)
     (initialBound : initial ≤ upper) (allBounded : ∀ value ∈ times, value ≤ upper) :
     times.foldl max initial ≤ upper := by
-  induction times generalizing initial with
-  | nil => exact initialBound
-  | cons first rest induction =>
-    exact induction (max initial first)
-      (Int.max_le.mpr ⟨initialBound, allBounded first (by simp)⟩)
-      (fun value member => allBounded value (by simp [member]))
+  exact (List.max_le_iff (l := initial :: times) (by simp)).mpr
+    (by simpa using And.intro initialBound allBounded)
 
 theorem any_null_is_collected (cutoff : Int) (times : List (Option Int))
     (missing : none ∈ times) : recent cutoff times = true := by

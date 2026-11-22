@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.SourceDigest
 
@@ -23,21 +23,13 @@ theorem field_suffix (payload suffix : List Nat) :
     readField (field payload ++ suffix) = some (payload, suffix) := by
   induction payload with
   | nil => rfl
-  | cons byte rest ih =>
-    by_cases zero : byte = 0
-    · subst byte
-      simp [field, readField, ih]
-    · cases byte with
-      | zero => contradiction
-      | succ byte => simp [field, readField, ih]
+  | cons byte rest induction => cases byte <;> simp [field, readField, induction]
 
 theorem field_injective (first second : List Nat)
     (same : field first = field second) : first = second := by
-  have one := field_suffix first []
-  have two := field_suffix second []
-  rw [same] at one
-  rw [two] at one
-  exact (congrArg Prod.fst (Option.some.inj one)).symm
+  have decoded := field_suffix first []
+  rw [same, field_suffix] at decoded
+  exact congrArg Prod.fst (Option.some.inj decoded.symm)
 
 def fields (parts : List (List Nat)) : List Nat := parts.flatMap field
 
@@ -70,10 +62,7 @@ theorem fields_injective (first second : List (List Nat))
       have two := field_suffix other (fields remaining)
       change field head ++ fields tail = field other ++ fields remaining at same
       rw [same, two] at one
-      have pairs := Option.some.inj one
-      have heads := congrArg Prod.fst pairs
-      have tails := congrArg Prod.snd pairs
-      simp only at heads tails
+      obtain ⟨heads, tails⟩ := Prod.mk.inj (Option.some.inj one)
       rw [heads, ih remaining tails.symm]
 
 theorem fields_equal_iff (first second : List (List Nat)) :
@@ -105,9 +94,7 @@ theorem ordered_rows_permutation (rows : List Nat) : (orderedRows rows).Perm row
 
 theorem ordered_rows_sorted (rows : List Nat) :
     (orderedRows rows).Pairwise (· ≤ ·) := by
-  have result := List.pairwise_mergeSort (le := fun a b : Nat => decide (a ≤ b))
-    (fun a b c ab bc => by simp_all; omega) (fun a b => by simp; omega) rows
-  simpa [orderedRows] using result
+  exact PeriScribe.pairwise_mergeSort_by id rows
 
 theorem permutation_same_rows (first second : List Nat) (same : first.Perm second) :
     orderedRows first = orderedRows second := by
@@ -148,10 +135,7 @@ theorem empty_frames_retain_schema (first second : List Nat) :
   simp [content]
 
 /-- Missing representations share a semantic token before field framing. -/
-def normalized (value : Option (List Nat)) : List Nat :=
-  match value with
-  | none => [109]
-  | some bytes => bytes
+def normalized (value : Option (List Nat)) : List Nat := value.getD [109]
 
 theorem normalized_missing : normalized none = [109] := rfl
 

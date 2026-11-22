@@ -17,15 +17,9 @@ structure Report where
 def positive (value : Option Int) : Option Int := value.filter (0 < ·)
 def nonnegative (value : Option Int) : Option Int := value.filter (0 ≤ ·)
 
-def lastKnown : List (Option Int) → Option Int
-  | [] => none
-  | first :: rest => (lastKnown rest).or first
+def lastKnown (values : List (Option Int)) : Option Int := values.findSomeRev? id
 
-def maximum : List Int → Option Int
-  | [] => none
-  | first :: rest => match maximum rest with
-    | none => some first
-    | some previous => some (max first previous)
+def maximum (values : List Int) : Option Int := values.max?
 
 /-- Sparse current size checks only the final reporting row after usable geometry. -/
 def latest (dated : List Int) (perimeters : List Perimeter)
@@ -53,52 +47,15 @@ def visible (threshold : Int) (area : Option Int) : Bool :=
 
 theorem maximum_is_evidence (values : List Int) (value : Int)
     (selected : maximum values = some value) : value ∈ values := by
-  induction values generalizing value with
-  | nil => simp [maximum] at selected
-  | cons first rest induction =>
-    simp only [maximum] at selected
-    cases previous : maximum rest with
-    | none => simp [previous] at selected; simp [← selected]
-    | some prior =>
-      simp only [previous, Option.some.injEq] at selected
-      by_cases ordering : first ≤ prior
-      · rw [Int.max_eq_right ordering] at selected
-        subst value
-        exact List.mem_cons_of_mem _ (induction prior previous)
-      · rw [Int.max_eq_left (by omega)] at selected
-        simp [← selected]
+  exact List.max?_mem selected
 
 theorem maximum_bounds_evidence (values : List Int) (value : Int)
     (selected : maximum values = some value) : ∀ item ∈ values, item ≤ value := by
-  induction values generalizing value with
-  | nil => simp
-  | cons first rest induction =>
-    simp only [maximum] at selected
-    cases previous : maximum rest with
-    | none =>
-      have empty : rest = [] := by
-        cases rest with
-        | nil => rfl
-        | cons head tail =>
-          simp only [maximum] at previous
-          split at previous <;> contradiction
-      subst rest
-      have same : first = value := by simpa [previous] using selected
-      simp [same]
-    | some prior =>
-      simp only [previous, Option.some.injEq] at selected
-      intro item member
-      rcases List.mem_cons.mp member with same | remaining
-      · subst item; rw [← selected]; exact Int.le_max_left _ _
-      · exact Int.le_trans (induction prior previous item remaining)
-          (by rw [← selected]; exact Int.le_max_right _ _)
+  exact (List.max?_eq_some_iff.mp selected).2
 
 theorem maximum_exists (values : List Int) (item : Int) (member : item ∈ values) :
     ∃ value, maximum values = some value := by
-  cases values with
-  | nil => simp at member
-  | cons first rest =>
-    cases previous : maximum rest <;> simp [maximum, previous]
+  exact Option.isSome_iff_exists.mp (List.isSome_max?_of_mem member)
 
 /-- Inclusion has an evidence witness rather than a fabricated default zero. -/
 theorem visibility_has_witness (values : List Int) (threshold : Int) :
@@ -119,13 +76,7 @@ theorem visibility_has_witness (values : List Int) (threshold : Int) :
 theorem dated_latest_dominates_sparse (first : Int) (rest : List Int)
     (perimeters : List Perimeter) (points : List Report) :
     latest (first :: rest) perimeters points = (first :: rest).getLast? := by
-  cases rest with
-  | nil => simp [latest]
-  | cons next tail =>
-    simp only [latest]
-    cases chosen : (first :: next :: tail).getLast? with
-    | none => simp at chosen
-    | some value => simp
+  exact Option.or_eq_left_of_isSome (by simp)
 
 theorem dated_history_dominates_sparse (first : Int) (rest : List Int)
     (perimeters : List Perimeter) (points incidents : List Report) :

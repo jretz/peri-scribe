@@ -1,9 +1,8 @@
 --------------------------- MODULE CacheDefinitions ---------------------------
-EXTENDS Integers, Sequences, FiniteSets
+EXTENDS Integers, Sequences, ModelCollections
 
 Keys == {1, 2, 3}
 Rows(generation) == IF generation = 1 THEN <<1, 2>> ELSE <<3, 2>>
-Members(sequence) == {sequence[index] : index \in DOMAIN sequence}
 Required(generation) == IF generation = 0 THEN {} ELSE Members(Rows(generation))
 Selected(generation, requested) ==
     SelectSeq(Rows(generation), LAMBDA key: key \in requested)

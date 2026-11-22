@@ -1,16 +1,15 @@
 import PeriScribe.FireActivity
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.ActivityOracle
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => .error s!"Expected signed elapsed seconds: {text}"
+def integer : String → Except String Int :=
+  readInteger "Expected signed elapsed seconds"
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => .error s!"Expected exact nonnegative acres: {text}"
+def natural : String → Except String Nat :=
+  readNatural "Expected exact nonnegative acres"
 
 def observation (text : String) : Except String FireActivity.Observation := do
   match text.splitOn "," with
@@ -49,16 +48,5 @@ def respond (line : String) : Except String String := do
 
 end PeriScribe.ActivityOracle
 
-/-- Evaluate the proved exact history policy over independent batched requests. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.ActivityOracle.respond line.trimAscii.toString with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.ActivityOracle.respond

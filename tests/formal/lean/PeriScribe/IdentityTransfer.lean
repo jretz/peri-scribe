@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.Identity
 
 namespace PeriScribe.IdentityTransfer
 
@@ -25,9 +25,8 @@ structure State where
 def assign (owners : Owners) (claim : Claim) : Owners := fun history =>
   if history ∈ claim.histories then some claim.claimant else owners history
 
-def claims (owners : Owners) : List Claim → Owners
-  | [] => owners
-  | claim :: rest => claims (assign owners claim) rest
+def claims (owners : Owners) (values : List Claim) : Owners :=
+  values.foldl assign owners
 
 def matching (values : List Claim) (history : Nat) : List Claim :=
   values.filter (fun claim => claim.histories.contains history)
@@ -45,9 +44,7 @@ theorem single_claim_has_one_current_owner (owners : Owners) (claim : Claim)
 
 theorem claim_sequence_append (owners : Owners) (before after : List Claim) :
     claims owners (before ++ after) = claims (claims owners before) after := by
-  induction before generalizing owners with
-  | nil => rfl
-  | cons first rest ih => simpa [claims] using ih (assign owners first)
+  exact List.foldl_append
 
 theorem last_matching_claim_wins (owners : Owners) (values : List Claim)
     (history : Nat) :
@@ -58,7 +55,8 @@ theorem last_matching_claim_wins (owners : Owners) (values : List Claim)
   induction values generalizing owners with
   | nil => rfl
   | cons first rest ih =>
-    rw [claims, ih]
+    change claims (assign owners first) rest history = _
+    rw [ih]
     by_cases owned : history ∈ first.histories
     · have matched : matching (first :: rest) history =
           first :: matching rest history := by simp [matching, owned]
@@ -96,7 +94,7 @@ theorem irrelevant_claims_preserve_owner (owners : Owners) (values : List Claim)
 theorem last_appended_claim_wins (owners : Owners) (before : List Claim)
     (current : Claim) (history : Nat) (claimed : history ∈ current.histories) :
     claims owners (before ++ [current]) history = some current.claimant := by
-  simp [claim_sequence_append, claims, assign, claimed]
+  simp [claims, assign, claimed]
 
 theorem reversible_transfer (owners : Owners) (history first second : Nat) :
     claims owners [⟨first, [history]⟩, ⟨second, [history]⟩, ⟨first, [history]⟩]
@@ -157,9 +155,8 @@ def publish (state : State) (publication : Publication) : State :=
   ⟨claims state.owners publication.claims,
     acknowledge state.evidence publication.records⟩
 
-def publications : State → List Publication → State
-  | state, [] => state
-  | state, first :: rest => publications (publish state first) rest
+def publications (state : State) (sequence : List Publication) : State :=
+  sequence.foldl publish state
 
 theorem publication_retry_is_idempotent (state : State) (publication : Publication) :
     publish (publish state publication) publication = publish state publication := by
@@ -185,14 +182,18 @@ theorem publication_sequence_ownership (state : State) (sequence : List Publicat
       claims state.owners (sequence.flatMap Publication.claims) := by
   induction sequence generalizing state with
   | nil => rfl
-  | cons first rest ih => simp [publications, ih, publish, claim_sequence_append]
+  | cons first rest ih =>
+    change (publications (publish state first) rest).owners = _
+    simp [ih, publish, claim_sequence_append]
 
 theorem publication_sequence_evidence (state : State) (sequence : List Publication) :
     (publications state sequence).evidence =
       acknowledge state.evidence (sequence.flatMap Publication.records) := by
   induction sequence generalizing state with
   | nil => funext history datum; simp [publications, acknowledge]
-  | cons first rest ih => simp [publications, ih, publish, acknowledgement_append]
+  | cons first rest ih =>
+    change (publications (publish state first) rest).evidence = _
+    simp [ih, publish, acknowledgement_append]
 
 theorem all_publications_preserve_old_records (state : State)
     (sequence : List Publication) (history datum : Nat)
@@ -262,61 +263,32 @@ theorem equivalent_priority_has_same_identity (first second : Fire)
   cases a : first.observed <;> cases b : second.observed <;>
     simp_all [precedes] <;> omega
 
-def latest : List Fire → Option Fire
-  | [] => none
-  | first :: rest => match latest rest with
-    | none => some first
-    | some previous => if precedes previous first then some first else some previous
+instance : LE Fire := ⟨precedes⟩
+
+instance : DecidableLE Fire := fun first second =>
+  inferInstanceAs (Decidable (precedes first second))
+
+instance : Std.IsLinearPreorder Fire where
+  le_refl := priority_reflexive
+  le_trans := priority_transitive
+  le_total := priority_total
+
+def latest (fires : List Fire) : Option Fire := fires.maxOn? id
 
 theorem latest_has_input_witness (fires : List Fire) (winner : Fire)
     (selected : latest fires = some winner) : winner ∈ fires := by
-  induction fires generalizing winner with
-  | nil => simp [latest] at selected
-  | cons first rest ih =>
-    cases found : latest rest with
-    | none =>
-      have same : first = winner := by simpa [latest, found] using selected
-      simp [← same]
-    | some previous =>
-      by_cases newer : precedes previous first
-      · have same : first = winner := by simpa [latest, found, newer] using selected
-        simp [← same]
-      · have same : previous = winner := by simpa [latest, found, newer] using selected
-        exact List.mem_cons_of_mem _ (same ▸ ih previous found)
+  exact List.maxOn?_mem selected
 
 theorem latest_missing_iff (fires : List Fire) : latest fires = none ↔ fires = [] := by
-  cases fires with
-  | nil => simp [latest]
-  | cons first rest =>
-    cases found : latest rest <;> simp [latest, found]
-    split <;> simp
+  cases fires <;> simp [latest, List.maxOn?_cons]
 
 theorem latest_dominates_every_claimant (fires : List Fire) (winner fire : Fire)
     (selected : latest fires = some winner) (present : fire ∈ fires) :
     precedes fire winner := by
-  induction fires generalizing winner with
-  | nil => simp at present
-  | cons first rest ih =>
-    cases found : latest rest with
-    | none =>
-      have empty := (latest_missing_iff rest).mp found
-      have same : first = winner := by simpa [latest, found] using selected
-      have current : fire = first := by simpa [empty] using present
-      simpa [← same, current] using priority_reflexive first
-    | some previous =>
-      by_cases newer : precedes previous first
-      · have same : first = winner := by simpa [latest, found, newer] using selected
-        rw [← same]
-        rcases List.mem_cons.mp present with current | earlier
-        · simpa [current] using priority_reflexive first
-        · exact priority_transitive fire previous first
-            (ih previous found earlier) newer
-      · have same : previous = winner := by simpa [latest, found, newer] using selected
-        rw [← same]
-        rcases List.mem_cons.mp present with current | earlier
-        · subst fire
-          exact (priority_total first previous).resolve_right newer
-        · exact ih previous found earlier
+  have bounded := List.le_apply_get_maxOn?_of_mem (f := id) present
+  change fires.maxOn? id = some winner at selected
+  change fire ≤ winner
+  simpa only [selected, id_eq, Option.get_some] using bounded
 
 def contenders (lineage : Lineage) (fires : List Fire) (history : Nat) : List Fire :=
   fires.filter (fun fire => (reachable lineage fire).contains history)
@@ -324,20 +296,24 @@ def contenders (lineage : Lineage) (fires : List Fire) (history : Nat) : List Fi
 def claimant (lineage : Lineage) (fires : List Fire) (history : Nat) : Option Nat :=
   (latest (contenders lineage fires history)).map Fire.identity
 
+theorem latest_filtered_witness (fires : List Fire) (eligible : Fire → Bool)
+    (identity : Nat)
+    (chosen : (latest (fires.filter eligible)).map Fire.identity = some identity) :
+    ∃ winner ∈ fires, winner.identity = identity ∧ eligible winner ∧
+      ∀ other ∈ fires, eligible other → precedes other winner := by
+  obtain ⟨winner, selected, same⟩ := Option.map_eq_some_iff.mp chosen
+  obtain ⟨member, qualifies⟩ :=
+    List.mem_filter.mp (latest_has_input_witness _ _ selected)
+  exact ⟨winner, member, same, qualifies, fun other present eligible =>
+    latest_dominates_every_claimant _ _ _ selected
+      (List.mem_filter.mpr ⟨present, eligible⟩)⟩
+
 theorem claimant_has_reachable_maximum_witness (lineage : Lineage) (fires : List Fire)
     (history identity : Nat) (chosen : claimant lineage fires history = some identity) :
     ∃ winner ∈ fires, winner.identity = identity ∧ history ∈ reachable lineage winner ∧
       ∀ other ∈ fires, history ∈ reachable lineage other → precedes other winner := by
-  unfold claimant at chosen
-  cases found : latest (contenders lineage fires history) with
-  | none => simp [found] at chosen
-  | some winner =>
-    have member := List.mem_filter.mp (latest_has_input_witness _ _ found)
-    refine ⟨winner, member.1, by simpa [found] using chosen,
-      by simpa using member.2, ?_⟩
-    intro other present reached
-    exact latest_dominates_every_claimant _ _ _ found
-      (List.mem_filter.mpr ⟨present, by simpa using reached⟩)
+  simpa using latest_filtered_witness fires
+    (fun fire => (reachable lineage fire).contains history) identity chosen
 
 theorem claimant_missing_iff_unreachable (lineage : Lineage) (fires : List Fire)
     (history : Nat) : claimant lineage fires history = none ↔
@@ -451,14 +427,14 @@ theorem cyclic_owner_swap_preserves_both_records (owners : Owners)
 
 def novel (owners : Owners) (records : List (Nat × Nat)) (writer : Nat)
     (current : List Nat) : Bool :=
-  current.any (fun datum => !(inheritedRecords owners records writer).contains datum)
+  Identity.hasNewEvidence (inheritedRecords owners records writer) current
 
 theorem novelty_exactly_new_in_inherited_union (owners : Owners)
     (records : List (Nat × Nat)) (writer : Nat) (current : List Nat) :
     novel owners records writer current = true ↔
       ∃ datum ∈ current, ¬ ∃ history, (history, datum) ∈ records ∧
         owners history = some writer := by
-  simp [novel, List.any_eq_true, inherited_records_exactly_owned_union]
+  simp [novel, Identity.hasNewEvidence_iff, inherited_records_exactly_owned_union]
 
 def acknowledgedRecords (previous current : List (Nat × Nat)) : List (Nat × Nat) :=
   (previous ++ current).eraseDups

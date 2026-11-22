@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.ChartEvidence
 
@@ -80,11 +80,7 @@ theorem empty_prefix_agrees (history : List Event) :
 theorem last_value_has_support (field : Event → Option Int) (history : List Event)
     (value : Int) (selected : lastValue field history = some value) :
     ∃ event ∈ history, field event = some value := by
-  obtain ⟨before, event, after, decomposition, supplied, _⟩ :=
-    List.findSome?_eq_some_iff.mp selected
-  refine ⟨event, ?_, supplied⟩
-  have member : event ∈ history.reverse := by rw [decomposition]; simp
-  simpa using member
+  simpa using List.exists_of_findSome?_eq_some selected
 
 /-- The reference's source is the final supplying event, not merely an equal value. -/
 theorem last_value_has_no_later_replacement (field : Event → Option Int)
@@ -141,10 +137,7 @@ theorem run_append (state : State) (first second : List Event) :
     simp only [List.cons_append, run, induction, List.append_assoc]
     congr 2
     simp only [accumulated, lastValue, List.reverse_cons, List.findSome?_append,
-      List.findSome?_cons, List.findSome?_nil, advance]
-    cases rest.reverse.findSome? Event.length <;>
-      cases rest.reverse.findSome? Event.percent <;>
-      cases event.length <;> cases event.percent <;> rfl
+      List.findSome?_singleton, advance, Option.or_assoc]
 
 theorem appended_events_cannot_rewrite_prior_estimates (state : State)
     (first second : List Event) :
@@ -153,11 +146,10 @@ theorem appended_events_cannot_rewrite_prior_estimates (state : State)
 
 /-- Duplicate source times have an explicit last-input-wins boundary. -/
 def exactAt (time : Int) (history : List (Int × Int)) : Option Int :=
-  ((history.reverse.find? (fun event => event.1 == time)).map Prod.snd)
+  history.reverse.lookup time
 
 def timeline (lengths percents : List (Int × Int)) : List Event :=
-  let times := ((lengths.map Prod.fst ++ percents.map Prod.fst).eraseDups).mergeSort
-    (fun a b => decide (a ≤ b))
+  let times := sortedDistinct (lengths.map Prod.fst ++ percents.map Prod.fst)
   times.map fun time => ⟨time, exactAt time lengths, exactAt time percents⟩
 
 def estimates (lengths percents : List (Int × Int)) : List Estimate :=
@@ -166,40 +158,19 @@ def estimates (lengths percents : List (Int × Int)) : List Estimate :=
 theorem timeline_has_exact_event_times (lengths percents : List (Int × Int))
     (time : Int) : time ∈ (timeline lengths percents).map Event.time ↔
       time ∈ lengths.map Prod.fst ∨ time ∈ percents.map Prod.fst := by
-  simp [timeline, List.map_map, Function.comp_def]
+  simp [timeline, sortedDistinct, List.map_map, Function.comp_def]
 
 theorem timeline_is_chronological (lengths percents : List (Int × Int)) :
     (timeline lengths percents).Pairwise (fun a b => a.time ≤ b.time) := by
   rw [timeline, List.pairwise_map]
-  apply List.Pairwise.imp (fun {_ _} relation => of_decide_eq_true relation)
-  apply List.pairwise_mergeSort
-  · intro a b c first second
-    simp only [decide_eq_true_eq] at *
-    omega
-  · intro a b
-    simp only [Bool.or_eq_true, decide_eq_true_eq]
-    omega
+  exact sortedDistinct_ordered _
 
 theorem timeline_times_are_unique (lengths percents : List (Int × Int)) :
     ((timeline lengths percents).map Event.time).Nodup := by
-  simp only [timeline, List.map_map, Function.comp_def]
+  simp only [timeline, sortedDistinct, List.map_map, Function.comp_def]
   rw [List.map_id']
   apply (List.mergeSort_perm _ _).nodup_iff.mpr
-  have unique : ∀ values : List Int, values.eraseDups.Nodup := by
-    intro values
-    induction bound : values.length using Nat.strongRecOn generalizing values with
-    | ind count induction =>
-      cases values with
-      | nil => simp
-      | cons first rest =>
-        rw [List.eraseDups_cons, List.nodup_cons]
-        constructor
-        · simp [List.mem_eraseDups]
-        · apply induction _ _ _ rfl
-          have := List.length_filter_le (fun value => !value == first) rest
-          simp only [List.length_cons] at bound
-          omega
-  exact unique _
+  exact nodup_eraseDups _
 
 structure Point where
   identity : Nat

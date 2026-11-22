@@ -8,6 +8,9 @@ VARIABLES kind, worker, result, snapshots, indexed, phase, cancel, full, prior,
           pending, acknowledged, indexFailure, deferIndex, indexAttempted
 variables == <<kind, worker, result, snapshots, indexed, phase, cancel, full,
                prior, pending, acknowledged, indexFailure, deferIndex, indexAttempted>>
+WorkersIn(state) == {feed \in Feeds: worker[feed] = state}
+HasResult(value) == \E feed \in Feeds: result[feed] = value
+
 Init ==
     /\ kind \in [Feeds -> Kinds]
     /\ worker = [feed \in Feeds |-> "waiting"]
@@ -22,7 +25,7 @@ Mark ==
                    acknowledged, indexFailure, deferIndex, indexAttempted>>
 Start(feed) ==
     /\ phase = "collect" /\ ~cancel /\ worker[feed] = "waiting"
-    /\ Cardinality({other \in Feeds: worker[other] = "running"}) < Capacity
+    /\ Cardinality(WorkersIn("running")) < Capacity
     /\ worker' = [worker EXCEPT ![feed] = "running"]
     /\ UNCHANGED <<kind, result, snapshots, indexed, phase, cancel, full, prior,
                    pending, acknowledged, indexFailure, deferIndex, indexAttempted>>
@@ -39,7 +42,7 @@ Finish(feed) ==
                    indexFailure, deferIndex, indexAttempted>>
 Cancel ==
     /\ phase = "collect" /\ ~cancel
-    /\ \E feed \in Feeds: result[feed] = "fatal"
+    /\ HasResult("fatal")
     /\ cancel' = TRUE
     /\ worker' = [feed \in Feeds |->
           IF worker[feed] = "waiting" THEN "cancelled" ELSE worker[feed]]
@@ -48,7 +51,7 @@ Cancel ==
 Join ==
     /\ phase = "collect"
     /\ \A feed \in Feeds: worker[feed] \in {"finished", "cancelled"}
-    /\ phase' = IF \E feed \in Feeds: result[feed] = "fatal" THEN "failed"
+    /\ phase' = IF HasResult("fatal") THEN "failed"
                 ELSE "index"
     /\ UNCHANGED <<kind, worker, result, snapshots, indexed, cancel, full, prior,
                    pending, acknowledged, indexFailure, deferIndex, indexAttempted>>
@@ -57,7 +60,7 @@ Index ==
     /\ indexAttempted' = (~deferIndex /\ (snapshots # {} \/ full))
     /\ indexed' = IF indexAttempted' /\ ~indexFailure THEN snapshots ELSE indexed
     /\ phase' = IF (indexAttempted' /\ indexFailure)
-                   \/ (\E feed \in Feeds: result[feed] = "sourceError")
+                   \/ HasResult("sourceError")
                 THEN "failed" ELSE "ack"
     /\ UNCHANGED <<kind, worker, result, snapshots, cancel, full, prior, pending,
                    acknowledged, indexFailure, deferIndex>>
@@ -121,8 +124,8 @@ PhaseRank == CASE phase = "mark" -> 5
                [] OTHER -> 0
 \* Waiting workers have two steps left and running workers have one.
 \* Cancellation spends its own bit even when no waiting worker remains.
-Rank == PhaseRank + 2 * Cardinality({feed \in Feeds: worker[feed] = "waiting"})
-                  + Cardinality({feed \in Feeds: worker[feed] = "running"})
+Rank == PhaseRank + 2 * Cardinality(WorkersIn("waiting"))
+                  + Cardinality(WorkersIn("running"))
                   + (IF cancel THEN 0 ELSE 1)
 RankIsNatural == Rank \in Nat
 RankDecreases == [][Rank' < Rank]_variables

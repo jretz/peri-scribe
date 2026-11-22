@@ -1,3 +1,4 @@
+import PeriScribe.List
 import PeriScribe.RankedViews
 
 namespace PeriScribe.NotableViews
@@ -89,16 +90,12 @@ theorem active_scores_membership (rows : List Row) (value : Int) :
   · rintro ⟨row, member, active, same⟩
     exact ⟨row, ⟨member, active⟩, same⟩
 
+open scoped Std.OppositeOrderInstances in
 theorem active_scores_descend (rows : List Row) :
     (activeScores rows).Pairwise (fun a b => b ≤ a) := by
-  apply List.Pairwise.imp (fun {_ _} relation => of_decide_eq_true relation)
-  apply List.pairwise_mergeSort
-  · intro a b c first second
-    simp only [decide_eq_true_eq] at *
-    omega
-  · intro a b
-    simp only [Bool.or_eq_true, decide_eq_true_eq]
-    omega
+  letI : LE Int := (inferInstance : LE Int).opposite
+  simpa only [LE.le_opposite_iff, id_eq, activeScores] using
+    pairwise_mergeSort_by (id : Int → Int) ((rows.filter Row.active).map Row.score)
 
 def threshold (rows : List Row) : Option Int :=
   let values := activeScores rows
@@ -165,9 +162,7 @@ def eligible (now cutoff : Int) (row : Row) : Bool :=
   (row.discovery.map fun time => RankedViews.inWindow now 432000 time).getD false &&
     (decide (cutoff ≤ row.score) || signals row)
 
-def precedes (first second : Row) : Bool :=
-  decide (second.score < first.score ∨
-    (first.score = second.score ∧ first.name ≤ second.name))
+def precedes : Row → Row → Bool := RankedViews.scoreOrder Row.score Row.name
 
 def select (now : Option Int) (rows : List Row) : List Row :=
   match now, threshold rows with
@@ -245,12 +240,6 @@ theorem selection_ranked (now : Option Int) (rows : List Row) :
     (select now rows).Pairwise (fun a b => precedes a b = true) := by
   cases now <;> cases chosen : threshold rows <;> simp only [select, chosen]
   all_goals try simp
-  apply List.pairwise_mergeSort
-  · intro a b c first second
-    simp only [precedes, decide_eq_true_eq] at *
-    omega
-  · intro a b
-    simp only [precedes, Bool.or_eq_true, decide_eq_true_eq]
-    omega
+  exact RankedViews.score_order_sorted Row.score Row.name _
 
 end PeriScribe.NotableViews

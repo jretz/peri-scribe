@@ -140,15 +140,6 @@ theorem same_reachability
     {initial : Valuation Field Value → Prop} {state : Valuation Field Value}
     (same : ∀ current, lifted current = next current) :
     Reached lifted initial state ↔ Reached next initial state := by
-  constructor
-  · intro reached
-    induction reached with
-    | initial initial => exact Reached.initial initial
-    | next _ edge induction => exact Reached.next induction (by simpa [same] using edge)
-  · intro reached
-    induction reached with
-    | initial initial => exact Reached.initial initial
-    | next _ edge induction => exact Reached.next induction (by simpa [same] using edge)
-
+  rw [show lifted = next from funext same]
 
 end PeriScribe.FrameLifting

@@ -154,40 +154,33 @@ def window (since : Nat) (upperBound : Option Nat) : List Record → List Record
     else if old since record then window since upperBound rest
     else record :: window since upperBound rest
 
+private theorem window_eq_filter_prefix (since : Nat) (upperBound : Option Nat)
+    (records : List Record) :
+    window since upperBound records =
+      (records.takeWhile fun row => !(row.included && tooNew upperBound row)).filter
+        (fun row => row.included && !old since row) := by
+  induction records with
+  | nil => rfl
+  | cons first rest induction =>
+    cases included : first.included <;> cases tooLate : tooNew upperBound first <;>
+      cases tooOld : old since first <;>
+      simp [window, included, tooLate, tooOld, induction]
+
 theorem window_is_subsequence (since : Nat) (upperBound : Option Nat)
     (records : List Record) : (window since upperBound records).Sublist records := by
-  induction records with
-  | nil => simp [window]
-  | cons record rest induction =>
-    simp only [window]
-    split
-    · exact induction.cons _
-    · split
-      · exact List.nil_sublist _
-      · split
-        · exact induction.cons _
-        · exact induction.cons_cons _
+  rw [window_eq_filter_prefix]
+  exact List.filter_sublist.trans (List.takeWhile_sublist _)
 
 theorem window_contains_only_included_recent (since : Nat) (upperBound : Option Nat)
     (records : List Record) :
     ∀ record ∈ window since upperBound records,
       record.included = true ∧ old since record = false ∧
         tooNew upperBound record = false := by
-  induction records with
-  | nil => simp [window]
-  | cons first rest induction =>
-    simp only [window]
-    split
-    · exact induction
-    · split
-      · simp
-      · split
-        · exact induction
-        · intro record member
-          simp only [List.mem_cons] at member
-          rcases member with same | member
-          · subst record; simp_all
-          · exact induction record member
+  rw [window_eq_filter_prefix]
+  intro record member
+  obtain ⟨scanned, admitted⟩ := List.mem_filter.mp member
+  have withinBound := List.all_eq_true.mp List.all_takeWhile record scanned
+  simp_all
 
 def dropBytes (offset : Nat) : List Record → List Record
   | [] => []

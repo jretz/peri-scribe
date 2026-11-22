@@ -1,5 +1,5 @@
 --------------------------- MODULE BoundarySpill ---------------------------
-EXTENDS Naturals, Sequences, FiniteSets
+EXTENDS Naturals, Sequences, FiniteSets, ModelCollections
 
 CONSTANT MaxTrace
 Keys == 1..3
@@ -55,8 +55,9 @@ TypeOK == /\ scope \in {"new", "active", "closed"}
           /\ limit \in {1, 2} /\ result \in 0..3
 Bounded == Cardinality(stored) <= limit /\ used <= Budget
 ClosedEmpty == scope = "closed" => stored = {} /\ used = 0
-FreshOnly == stored \subseteq {key \in Keys: \E i \in 1..Len(trace): trace[i] = 10 + key}
-AuthenticRead == Len(trace) > 0 /\ trace[Len(trace)] \in 31..33 =>
-    result = IF (trace[Len(trace)] - 30) \in stored \ corrupt
-             THEN trace[Len(trace)] - 30 ELSE 0
+FreshOnly == stored \subseteq {key \in Keys: 10 + key \in Members(trace)}
+AuthenticRead == Len(trace) > 0 =>
+    LET event == trace[Len(trace)]
+        key == event - 30
+    IN event \in 31..33 => result = IF key \in stored \ corrupt THEN key ELSE 0
 =============================================================================

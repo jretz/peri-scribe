@@ -1,17 +1,14 @@
 import PeriScribe.BuildingCentroids
 import PeriScribe.MonitorReconstruction
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.ObserverOracle
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => throw s!"Expected natural number: {text}"
+def natural : String → Except String Nat := readNatural "Expected natural number"
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => throw s!"Expected integer: {text}"
+def integer : String → Except String Int := readInteger "Expected integer"
 
 def point (text : String) : Except String BuildingCentroids.Point := do
   match text.splitOn "," with
@@ -85,9 +82,6 @@ def observation (text : String) :
     return (← kind eventKind, ← path observed, (← natural failed) != 0)
   | _ => throw "Expected kind,path,failed"
 
-def naturalText (values : List Nat) : String :=
-  String.intercalate " " (values.map toString)
-
 def observedPaths (state : MonitorReconstruction.State) :
     List MonitorReconstruction.Event → List Nat
   | [] => []
@@ -113,38 +107,27 @@ def respond (words : List String) : Except String String := do
   | "runs" :: owner :: events =>
     let result := MonitorReconstruction.process (fun _ => {}) (← events.mapM event)
       (← natural owner)
-    return naturalText (statusCode result.status :: result.path.length :: result.path)
+    return renderFields (statusCode result.status :: result.path.length :: result.path)
   | "paths" :: events =>
-    return naturalText (observedPaths (fun _ => {}) (← events.mapM event))
+    return renderFields (observedPaths (fun _ => {}) (← events.mapM event))
   | "phase" :: run :: selected :: observations =>
     let result := MonitorReconstruction.phaseStatus (← path selected)
       (← observations.mapM observation)
-    return naturalText [statusCode result,
+    return renderFields [statusCode result,
       statusCode (MonitorReconstruction.displayed (← status run) result)]
   | "omission" :: run :: explicit :: parents =>
     return toString (MonitorReconstruction.omission (← status run)
       ((← natural explicit) != 0) (← parents.mapM status))
   | "retain" :: limit :: observations =>
-    return naturalText ((MonitorReconstruction.retained (← natural limit)
+    return renderFields ((MonitorReconstruction.retained (← natural limit)
       (← observations.mapM observation)).flatMap fun (kind, path, failed) =>
         [kindCode kind, if failed then 1 else 0, path.length] ++ path)
   | "retained-runs" :: limit :: owners =>
-    return naturalText (MonitorReconstruction.retainedRuns (← natural limit)
+    return renderFields (MonitorReconstruction.retainedRuns (← natural limit)
       (← owners.mapM natural))
   | _ => throw s!"Unknown observer request: {words}"
 
 end PeriScribe.ObserverOracle
 
-/-- Execute the same definitions used by the centroid and monitor proofs. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.ObserverOracle.respond (line.trimAscii.toString.splitOn " ") with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.ObserverOracle.respond (line.splitOn " ")

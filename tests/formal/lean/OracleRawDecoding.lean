@@ -1,11 +1,11 @@
 import PeriScribe.RawDecoding
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.RawDecodingOracle
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => throw s!"Invalid integer: {text}"
+def integer : String → Except String Int := readInteger "Invalid integer"
 
 def candidate (text : String) : Except String (RawDecoding.Candidate Int) := do
   match text.splitOn ":" with
@@ -31,24 +31,14 @@ def render : Option Int → String
 def respond (line : String) : Except String String := do
   match line.splitOn "|" with
   | ["fields", values] =>
-    let parsed ← (values.splitOn " " |>.filter (· != "")).mapM candidate
+    let parsed ← (spaceFields values).mapM candidate
     return render (RawDecoding.first RawDecoding.decode parsed)
   | ["times", values] =>
-    let parsed ← (values.splitOn " " |>.filter (· != "")).mapM instant
+    let parsed ← (spaceFields values).mapM instant
     return render (RawDecoding.first id parsed)
   | _ => throw "Expected fields|candidates or times|instants"
 
 end PeriScribe.RawDecodingOracle
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.RawDecodingOracle.respond line.trimAscii.toString with
-    | .ok result => output.putStrLn result
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.RawDecodingOracle.respond

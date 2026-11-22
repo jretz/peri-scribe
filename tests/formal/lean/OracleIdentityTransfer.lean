@@ -1,19 +1,15 @@
 import PeriScribe.IdentityTransfer
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.IdentityTransferOracle
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => throw s!"Invalid natural: {text}"
+def natural : String → Except String Nat := readNatural "Invalid natural"
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => throw s!"Invalid integer: {text}"
+def integer : String → Except String Int := readInteger "Invalid integer"
 
-def optional (text : String) : Except String (Option Nat) :=
-  if text = "n" then pure none else some <$> natural text
+def optional : String → Except String (Option Nat) := readOptional "n" natural
 
 def words (text : String) : List String :=
   if text = "n" then [] else text.trimAscii.toString.splitOn " " |>.filter (· != "")
@@ -30,8 +26,7 @@ def pair (text : String) : Except String (Nat × Nat) := do
 
 def pairs (text : String) : Except String (List (Nat × Nat)) := (words text).mapM pair
 
-def owners (values : List (Nat × Nat)) : IdentityTransfer.Owners := fun history =>
-  (values.find? (fun value => value.1 == history)).map Prod.snd
+def owners (values : List (Nat × Nat)) : IdentityTransfer.Owners := (values.lookup ·)
 
 def lineageEntry (text : String) : Except String (Nat × List Nat) := do
   match text.splitOn "," with
@@ -53,12 +48,10 @@ def fire (text : String) : Except String IdentityTransfer.Fire := do
 def fires (text : String) : Except String (List IdentityTransfer.Fire) :=
   (words text).mapM fire
 
-def encoded (values : List Int) : String := String.intercalate " " (values.map toString)
-
 def selected (value : Option Nat) : Int := (value.map Int.ofNat).getD (-1)
 
 def encodedSets (queries : List Nat) (result : IdentityTransfer.Lineage) : String :=
-  encoded (queries.flatMap fun query =>
+  renderFields (queries.flatMap fun query =>
     let values := (result query).eraseDups.mergeSort
     Int.ofNat values.length :: values.map Int.ofNat)
 
@@ -109,11 +102,11 @@ def respond (line : String) : Except String String := do
   | ["claim-inventory", queries, rawLineage, rawFires] =>
     let known ← lineage rawLineage
     let current ← fires rawFires
-    return encoded (claimInventory known current (← numbers queries))
+    return renderFields (claimInventory known current (← numbers queries))
   | ["claim", queries, rawLineage, rawFires] =>
     let known ← lineage rawLineage
     let current ← fires rawFires
-    return encoded ((← numbers queries).map (fun history =>
+    return renderFields ((← numbers queries).map (fun history =>
       selected (IdentityTransfer.claimant known current history)))
   | ["transfer", queries, previous, rawLineage, rawFires, rawWriters] =>
     let old := owners (← pairs previous)
@@ -124,11 +117,12 @@ def respond (line : String) : Except String String := do
       throw "Every current claimant requires a writer mapping"
     let result := IdentityTransfer.transfer old known current
       (fun identity => (writers identity).getD identity)
-    return encoded ((← numbers queries).map (fun history => selected (result history)))
+    return renderFields
+      ((← numbers queries).map (fun history => selected (result history)))
   | ["inherit", writer, rawOwners, records] =>
     let inherited := IdentityTransfer.inheritedRecords (owners (← pairs rawOwners))
       (← pairs records) (← natural writer)
-    return encoded (inherited.mergeSort.map Int.ofNat)
+    return renderFields (inherited.mergeSort.map Int.ofNat)
   | ["novel", writer, rawOwners, records, current] =>
     let result := IdentityTransfer.novel (owners (← pairs rawOwners))
       (← pairs records) (← natural writer) (← numbers current)
@@ -145,13 +139,13 @@ def respond (line : String) : Except String String := do
   | ["project", rawOwners, records] =>
     let result := IdentityTransfer.project (owners (← pairs rawOwners))
       (← pairs records)
-    return encoded (result.flatMap (fun value =>
+    return renderFields (result.flatMap (fun value =>
       [Int.ofNat value.1, Int.ofNat value.2]))
   | ["ack", previous, current] =>
     let records := IdentityTransfer.acknowledgedRecords (← pairs previous)
       (← pairs current)
     let result := records.mergeSort (fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 ≤ b.2))
-    return encoded (result.flatMap (fun value =>
+    return renderFields (result.flatMap (fun value =>
       [Int.ofNat value.1, Int.ofNat value.2]))
   | ["chooseWriter", preferred, won] =>
     return toString (selected (IdentityTransfer.chooseWriter (← numbers won)
@@ -160,15 +154,5 @@ def respond (line : String) : Except String String := do
 
 end PeriScribe.IdentityTransferOracle
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.IdentityTransferOracle.respond line.trimAscii.toString with
-    | .ok result => output.putStrLn result
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.IdentityTransferOracle.respond

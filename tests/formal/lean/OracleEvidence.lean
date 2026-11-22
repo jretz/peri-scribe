@@ -1,16 +1,15 @@
 import PeriScribe.PerimeterVersions
 import PeriScribe.PublicationCandidates
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.EvidenceOracle
 
 /-- Invalid vectors fail rather than silently changing the conformance domain. -/
-def natural (value : String) : Except String Nat :=
-  match value.toNat? with
-  | some result => pure result
-  | none => throw s!"Expected natural number: {value}"
+def natural : String → Except String Nat := readNatural "Expected natural number"
 
-def optional (value : String) : Except String (Option Nat) :=
-  if value = "-1" then pure none else some <$> natural value
+def optional : String → Except String (Option Nat) := readOptional "-1" natural
 
 def boolean (value : String) : Except String Bool :=
   if value = "0" then pure false
@@ -21,9 +20,6 @@ def members (mask : Nat) : List Nat :=
 
 def mask (values : List Nat) : Nat :=
   values.eraseDups.foldl (fun result value => result + 2 ^ value) 0
-
-def numbers (values : List Nat) : String :=
-  String.intercalate " " (values.map toString)
 
 def observation (value : String) : Except String PerimeterVersions.Observation := do
   match value.splitOn "," with
@@ -36,7 +32,7 @@ def observation (value : String) : Except String PerimeterVersions.Observation :
   | _ => throw "Expected observation vector"
 
 def observationsText (values : List PerimeterVersions.Observation) : String :=
-  numbers (values.flatMap fun value =>
+  renderFields (values.flatMap fun value =>
     [value.identity, value.time, mask (PerimeterVersions.lineage value)])
 
 def mapping (value : String) : Except String PublicationCandidates.Mapping := do
@@ -100,10 +96,10 @@ def respond (words : List String) : Except String String := do
     let matrix ← (differences.splitOn ",").mapM natural
     let count := matrix.length.sqrt
     if count * count != matrix.length then throw "Expected square difference matrix"
-    return numbers (surveyFlags (← values.mapM survey)
+    return renderFields (surveyFlags (← values.mapM survey)
       (fun first second => (matrix[first * count + second]?).getD 0))
   | "first" :: values =>
-    return numbers (PublicationCandidates.firstCaptures (← values.mapM mapping))
+    return renderFields (PublicationCandidates.firstCaptures (← values.mapM mapping))
   | "candidates" :: aliases :: values =>
     let pairs ← if aliases == "none" then pure [] else
       (aliases.splitOn ";").mapM pair
@@ -112,7 +108,7 @@ def respond (words : List String) : Except String String := do
     return match result with
     | none => "-1"
     | some state =>
-      numbers (state.mappings.flatMap fun (key, item) => [key, item.identity])
+      renderFields (state.mappings.flatMap fun (key, item) => [key, item.identity])
   | "compare" :: threshold :: values =>
     let limit ← natural threshold
     let result := PublicationCandidates.comparisons (← values.mapM comparison)
@@ -132,17 +128,5 @@ def respond (words : List String) : Except String String := do
 
 end PeriScribe.EvidenceOracle
 
-/-- Batch evaluation keeps real-code conformance inexpensive enough for local checks. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    let words := (line.trimAscii.toString.splitOn " ").filter (· != "")
-    match PeriScribe.EvidenceOracle.respond words with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.EvidenceOracle.respond (spaceFields line)

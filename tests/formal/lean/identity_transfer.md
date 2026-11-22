@@ -4,9 +4,9 @@ Grouping can be corrected after a fire history has already been published. The c
 owner of that history can change while its original records and evidence stay intact.
 These checks cover that separation, including ownership changes that are later reversed.
 
-`PeriScribe/IdentityTransfer.lean` has 56 checked theorem declarations. Its default
-`oracleIdentityTransfer` executable evaluates the same definitions, and the shared axiom
-audit includes the module. The implementation owners are
+`PeriScribe/IdentityTransfer.lean` proves the ownership rules. The default
+`oracleIdentityTransfer` executable evaluates the same definitions, and the shared
+axiom audit includes the module. The implementation owners are
 `fire_updates.{history_lineage,history_claims,mapping_priority,resolved_ownership,
 prepare_updates,acknowledged_state}`, `updates.snapshot_from_entries`, and projection in
 `updates.html`.

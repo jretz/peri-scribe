@@ -1,4 +1,5 @@
 import PeriScribe.IdentityTransfer
+import PeriScribe.Memoization
 
 namespace PeriScribe.IdentityRecomputation
 
@@ -93,26 +94,31 @@ def writerKeys (input : Feedback) : List Nat :=
 
 def expanded (input : Feedback) : List Nat := input.histories ++ writerKeys input
 
+/-- Writer keys own themselves, and other histories follow the winning claimant. -/
+def ownerAfterClaims (writerKeys : List Nat) (winning : Nat → Option Nat)
+    (writers previous : Nat → Nat) (history : Nat) : Nat :=
+  if history ∈ writerKeys then history
+  else match winning history with
+    | none => previous history
+    | some fire => writers fire
+
 def resolved (input : Feedback) (history : Nat) : Nat :=
-  if history ∈ writerKeys input then history
-  else match winning input.fires input.routes history with
-    | none => input.previous history
-    | some fire => writers input fire
+  ownerAfterClaims (writerKeys input) (winning input.fires input.routes)
+    (writers input) input.previous history
+
+def learnedRoutes (previous histories : List Nat) (owners : Nat → Nat)
+    (writer : Nat) : List Nat :=
+  previous ++ histories.filter (fun history => owners history == writer)
 
 def learned (input : Feedback) (fire : Nat) : List Nat :=
-  input.routes fire ++ (expanded input).filter (fun history =>
-    resolved input history == writers input fire)
+  learnedRoutes (input.routes fire) (expanded input) (resolved input)
+    (writers input fire)
 
-def largest (histories : List Nat) : Nat := histories.foldr Nat.max 0
+def largest (histories : List Nat) : Nat := (0 :: histories).max (by simp)
 
 theorem member_bounded_by_largest (histories : List Nat) (history : Nat)
     (present : history ∈ histories) : history ≤ largest histories := by
-  induction histories with
-  | nil => simp at present
-  | cons first rest induction =>
-    rcases List.mem_cons.mp present with same | member
-    · subst history; exact Nat.le_max_left _ _
-    · exact Nat.le_trans (induction member) (Nat.le_max_right _ _)
+  exact List.le_max_of_mem (l := 0 :: histories) (List.mem_cons_of_mem _ present)
 
 def freshAbove (histories : List Nat) (fire : Nat) : Nat := largest histories + 1 + fire
 
@@ -150,16 +156,8 @@ theorem winning_witness (fires : List Fire) (routes : Nat → List Nat)
     (history identity : Nat) (selected : winning fires routes history = some identity) :
     ∃ fire ∈ fires, fire.identity = identity ∧ history ∈ routes fire.identity ∧
       ∀ other ∈ fires, history ∈ routes other.identity → precedes other fire := by
-  unfold winning at selected
-  cases found : latest (candidates fires routes history) with
-  | none => simp [found] at selected
-  | some fire =>
-    have member := List.mem_filter.mp (latest_has_input_witness _ _ found)
-    refine ⟨fire, member.1, by simpa [found] using selected,
-      by simpa using member.2, ?_⟩
-    intro other present reached
-    exact latest_dominates_every_claimant _ _ _ found
-      (List.mem_filter.mpr ⟨present, by simpa using reached⟩)
+  simpa using latest_filtered_witness fires
+    (fun fire => (routes fire.identity).contains history) identity selected
 
 theorem winning_none (fires : List Fire) (routes : Nat → List Nat)
     (history : Nat) : winning fires routes history = none ↔
@@ -203,7 +201,7 @@ theorem writer_mem (input : Feedback) (fire : Nat)
 theorem writer_self_owned (input : Feedback) (fire : Nat)
     (present : fire ∈ currentIdentities input) :
     resolved input (writers input fire) = writers input fire := by
-  simp [resolved, writerKeys, List.mem_map.mpr ⟨fire, present, rfl⟩]
+  simp [resolved, ownerAfterClaims, writerKeys, List.mem_map.mpr ⟨fire, present, rfl⟩]
 
 theorem old_winner_keeps_resolved_owner (input : Feedback) (valid : Valid input)
     (history fire : Nat)
@@ -215,15 +213,15 @@ theorem old_winner_keeps_resolved_owner (input : Feedback) (valid : Valid input)
     rw [same] at old
     rcases old with old | old
     · have equal : other = fire := Option.some.inj (old.symm.trans winner)
-      rw [resolved, ite_eq_left self]
+      rw [resolved, ownerAfterClaims, ite_eq_left self]
       exact same.symm.trans (congrArg (writers input) equal)
     · simp [winner] at old
-  · simp [resolved, self, winner]
+  · simp [resolved, ownerAfterClaims, self, winner]
 
 theorem learned_membership (input : Feedback) (fire history : Nat) :
     history ∈ learned input fire ↔ history ∈ input.routes fire ∨
       (history ∈ expanded input ∧ resolved input history = writers input fire) := by
-  simp [learned]
+  simp [learned, learnedRoutes]
 
 theorem old_winner_survives_learning (input : Feedback) (valid : Valid input)
     (history identity : Nat)
@@ -302,8 +300,8 @@ theorem recomputed_owners_are_derived_stable (input : Feedback) (valid : Valid i
   funext history
   have keys := recomputed_writer_keys input valid
   by_cases self : history ∈ writerKeys input
-  · simp [resolved, keys, self]
-  · rw [resolved]
+  · simp [resolved, ownerAfterClaims, keys, self]
+  · rw [resolved, ownerAfterClaims]
     simp only [keys, self, ↓reduceIte]
     change (match winning input.fires (learned input) history with
       | none => resolved input history
@@ -345,15 +343,14 @@ theorem retry_preserves_valid_domain (input : Feedback) (valid : Valid input) :
       (Or.inl (valid.routesBounded fire present history original))
   · exact added.1
 
-def repetitions (input : Feedback) : Nat → Feedback
-  | 0 => input
-  | count + 1 => retry (repetitions input count)
+def repetitions (input : Feedback) (count : Nat) : Feedback :=
+  Nat.repeat retry count input
 
 theorem repetitions_preserve_fires (input : Feedback) (count : Nat) :
     (repetitions input count).fires = input.fires := by
   induction count with
   | zero => rfl
-  | succ count induction => simpa [repetitions, retry] using induction
+  | succ count induction => exact induction
 
 theorem repetitions_preserve_validity (input : Feedback) (valid : Valid input)
     (count : Nat) : Valid (repetitions input count) := by
@@ -367,7 +364,7 @@ theorem arbitrary_retry_count_preserves_writers (input : Feedback) (valid : Vali
   induction count with
   | zero => rfl
   | succ count induction =>
-    rw [repetitions, recomputed_writer_is_derived_stable _
+    rw [repetitions, Nat.repeat, ← repetitions, recomputed_writer_is_derived_stable _
       (repetitions_preserve_validity input valid count)]
     · exact induction
     · simpa [currentIdentities, repetitions_preserve_fires] using present
@@ -377,7 +374,7 @@ theorem arbitrary_retry_count_preserves_owners (input : Feedback) (valid : Valid
   induction count with
   | zero => rfl
   | succ count induction =>
-    rw [repetitions, recomputed_owners_are_derived_stable _
+    rw [repetitions, Nat.repeat, ← repetitions, recomputed_owners_are_derived_stable _
       (repetitions_preserve_validity input valid count), induction]
 
 theorem arbitrary_retry_count_preserves_learned_routes (input : Feedback)
@@ -388,20 +385,24 @@ theorem arbitrary_retry_count_preserves_learned_routes (input : Feedback)
   induction count with
   | zero => rfl
   | succ count induction =>
-    rw [repetitions, learned_routes_are_derived_stable _
+    rw [repetitions, Nat.repeat, ← repetitions, learned_routes_are_derived_stable _
       (repetitions_preserve_validity input valid count)]
     · exact induction
     · simpa [currentIdentities, repetitions_preserve_fires] using present
 
+def recordsWithWriters (fires : List Fire) (selected : Nat → Nat)
+    (surveys : Nat → List Nat) : List (Nat × Nat) :=
+  fires.flatMap (fun fire => (surveys fire.identity).map
+    (fun datum => (selected fire.identity, datum)))
+
 def mappingRecords (input : Feedback) (surveys : Nat → List Nat) : List (Nat × Nat) :=
-  input.fires.flatMap (fun fire => (surveys fire.identity).map
-    (fun datum => (writers input fire.identity, datum)))
+  recordsWithWriters input.fires (writers input) surveys
 
 theorem retry_mapping_records_unchanged (input : Feedback) (valid : Valid input)
     (surveys : Nat → List Nat) (count : Nat) :
     mappingRecords (repetitions input count) surveys =
       mappingRecords input surveys := by
-  unfold mappingRecords
+  unfold mappingRecords recordsWithWriters
   rw [repetitions_preserve_fires]
   simp only [List.flatMap_def]
   apply congrArg List.flatten
@@ -447,11 +448,16 @@ theorem latest_aggregate (routes : Nat → List Nat) (fires : List Fire) :
   induction fires with
   | nil => rfl
   | cons first rest induction =>
-    simp only [List.map_cons, latest, induction]
-    cases found : latest rest with
+    simp only [latest, List.map_cons, List.maxOn?_cons] at induction ⊢
+    rw [induction]
+    cases rest.maxOn? id with
     | none => rfl
     | some previous =>
-      simp only [Option.map_some, aggregate_preserves_priority]
+      simp only [Option.map_some, Option.elim_some, maxOn_eq_ite, id_eq]
+      change some (if precedes (aggregate routes previous) (aggregate routes first)
+        then aggregate routes first else aggregate routes previous) =
+        some (aggregate routes (if precedes previous first then first else previous))
+      simp only [aggregate_preserves_priority]
       split <;> rfl
 
 theorem winning_executes_identity_transfer (fires : List Fire) (routes : Nat → List Nat)
@@ -529,11 +535,9 @@ theorem every_alias_route_stabilizes_after_acknowledgement (input : Feedback)
 
 /- Storing the finite results prevents repeated expansion of earlier functional
    checkpoints. The executor must still agree with the same feedback definitions. -/
-def memoLookup {Value : Type} (fallback : Nat → Value) :
-    List (Nat × Value) → Nat → Value
-  | [], key => fallback key
-  | (stored, value) :: rest, key =>
-    if key = stored then value else memoLookup fallback rest key
+def memoLookup {Value : Type} (fallback : Nat → Value) (entries : List (Nat × Value))
+    (key : Nat) : Value :=
+  Memoization.result fallback (fun index => entries.lookup index) key
 
 inductive Memo (Value : Type) where
   | dense (entries : Array Value) (fallback : Nat → Value)
@@ -542,9 +546,7 @@ inductive Memo (Value : Type) where
 def Memo.get {Value : Type} (table : Memo Value) (key : Nat) : Value :=
   match table with
   | .dense entries fallback =>
-    match entries[key]? with
-    | some value => value
-    | none => fallback key
+    Memoization.result fallback (fun index => entries[index]?) key
   | .sparse entries fallback => memoLookup fallback entries key
 
 def memoBound (keys : List Nat) : Nat :=
@@ -560,19 +562,23 @@ def memo {Value : Type} (keys : List Nat) (values : Nat → Value) : Memo Value 
 private theorem memo_lookup_matches_values {Value : Type} (keys : List Nat)
     (values : Nat → Value) (key : Nat) :
     memoLookup values (keys.map (fun entry => (entry, values entry))) key = values key := by
+  apply Memoization.result_equals_derivation
+  intro index value cached
   induction keys with
-  | nil => rfl
+  | nil => contradiction
   | cons first rest induction =>
-    by_cases same : key = first
-    · simp [memoLookup, same]
-    · simpa [memoLookup, same] using induction
+    by_cases same : index = first
+    · simpa [same] using cached.symm
+    · apply induction
+      simpa [List.lookup_cons, beq_eq_false_iff_ne.mpr same] using cached
 
 theorem finite_memo_is_extensionally_equal {Value : Type} (keys : List Nat)
     (values : Nat → Value) : (memo keys values).get = values := by
   funext key
   simp only [memo]
   split
-  · by_cases inside : key < memoBound keys <;> simp [Memo.get, inside]
+  · by_cases inside : key < memoBound keys <;>
+      simp [Memo.get, Memoization.result, inside]
   · exact memo_lookup_matches_values keys values key
 
 def materializedRetry (input : Feedback) : Feedback :=
@@ -581,14 +587,10 @@ def materializedRetry (input : Feedback) : Feedback :=
     (allocate input.histories winners input.preferred input.fresh)).get
   let keys := (currentIdentities input).map selected
   let histories := input.histories ++ keys
-  let owners := (memo histories (fun history =>
-    if history ∈ keys then history
-    else match winners history with
-      | none => input.previous history
-      | some fire => selected fire)).get
+  let owners :=
+    (memo histories (ownerAfterClaims keys winners selected input.previous)).get
   let routes := (memo (currentIdentities input) (fun fire =>
-    input.routes fire ++ histories.filter
-      (fun history => owners history == selected fire))).get
+    learnedRoutes (input.routes fire) histories owners (selected fire))).get
   { input with
     histories := histories
     routes := routes
@@ -601,23 +603,13 @@ theorem materialized_retry_executes_proved_feedback (input : Feedback) :
   simp only [materializedRetry, finite_memo_is_extensionally_equal]
   rfl
 
-def materializedRepetitions (input : Feedback) : Nat → Feedback
-  | 0 => input
-  | count + 1 => materializedRetry (materializedRepetitions input count)
+def materializedRepetitions (input : Feedback) (count : Nat) : Feedback :=
+  Nat.repeat materializedRetry count input
 
 theorem materialized_repetitions_execute_proved_feedback (input : Feedback)
     (count : Nat) : materializedRepetitions input count = repetitions input count := by
-  induction count with
-  | zero => rfl
-  | succ count induction =>
-    simp only [materializedRepetitions, materialized_retry_executes_proved_feedback,
-      induction, repetitions]
-
-
-def recordsWithWriters (fires : List Fire) (selected : Nat → Nat)
-    (surveys : Nat → List Nat) : List (Nat × Nat) :=
-  fires.flatMap (fun fire => (surveys fire.identity).map
-    (fun datum => (selected fire.identity, datum)))
+  simp only [materializedRepetitions, repetitions,
+    funext materialized_retry_executes_proved_feedback]
 
 theorem materialized_records_execute_proved_acknowledgement (input : Feedback)
     (surveys : Nat → List Nat) :

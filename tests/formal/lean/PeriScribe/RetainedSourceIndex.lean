@@ -5,8 +5,7 @@ namespace PeriScribe.RetainedSourceIndex
 open Grouping
 
 /-- A validated summary contains at most one complete evidence identity per occurrence. -/
-def evidence (rows : List Edge) (node : Nat) : Option Nat :=
-  (rows.find? fun row => row.1 == node).map Prod.snd
+def evidence (rows : List Edge) (node : Nat) : Option Nat := rows.lookup node
 
 def changed (nodes : List Nat) (before after : List Edge) : List Nat :=
   nodes.filter fun node => evidence before node != evidence after node
@@ -67,20 +66,7 @@ theorem impact_follows_old_or_new_paths (before after : List Edge)
 theorem closure_has_no_cut (before after : List Edge) (changed : List Nat)
     (edge : Edge) (member : edge ∈ before ++ after) :
     isAffected before after changed edge.1 = isAffected before after changed edge.2 := by
-  have forward : Impacted before after changed edge.1 →
-      Impacted before after changed edge.2 := fun impacted =>
-    impact_follows_old_or_new_paths before after changed impacted (.edge member)
-  have backward : Impacted before after changed edge.2 →
-      Impacted before after changed edge.1 := fun impacted =>
-    impact_follows_old_or_new_paths before after changed impacted (.reverse (.edge member))
-  cases first : isAffected before after changed edge.1 <;>
-    cases second : isAffected before after changed edge.2 <;> try rfl
-  · have impacted := backward ((affected_iff_impacted _ _ _ _).mp second)
-    have := (affected_iff_impacted _ _ _ _).mpr impacted
-    simp [first] at this
-  · have impacted := forward ((affected_iff_impacted _ _ _ _).mp first)
-    have := (affected_iff_impacted _ _ _ _).mpr impacted
-    simp [second] at this
+  simp only [isAffected, labels_join_every_edge _ _ member]
 
 /-- Reuse complete old clean blocks and rebuild the complete current dirty blocks. -/
 def replacement (before after : List Edge) (dirty : Nat → Bool) : List Edge :=
@@ -128,17 +114,15 @@ theorem complete_summaries_preserve_full_index
       (changed nodes oldRows currentRows) edge (conservative edge present)
     have rightClean : isAffected oldDependencies currentDependencies
         (changed nodes oldRows currentRows) edge.2 = false := same.symm.trans clean
-    have oldEqual := unaffected_retains_complete_evidence nodes oldRows currentRows
-      oldDependencies currentDependencies edge.1 bounds.1
-      (fun impacted => by
-        have actual := (affected_iff_impacted _ _ _ _).mpr impacted
-        simp [clean] at actual)
-    have newEqual := unaffected_retains_complete_evidence nodes oldRows currentRows
-      oldDependencies currentDependencies edge.2 bounds.2
-      (fun impacted => by
-        have actual := (affected_iff_impacted _ _ _ _).mpr impacted
-        simp [rightClean] at actual)
-    exact stable edge oldEqual newEqual
+    have sameEvidence (node : Nat) (inside : node ∈ nodes)
+        (clean : isAffected oldDependencies currentDependencies
+          (changed nodes oldRows currentRows) node = false) :=
+      unaffected_retains_complete_evidence nodes oldRows currentRows
+        oldDependencies currentDependencies node inside
+        (fun impacted => Bool.false_ne_true (clean.symm.trans
+          ((affected_iff_impacted _ _ _ _).mpr impacted)))
+    exact stable edge (sameEvidence _ bounds.1 clean)
+      (sameEvidence _ bounds.2 rightClean)
   · have neither : edge ∉ oldEdges ∧ edge ∉ currentEdges := by simpa using present
     simp [neither.1, neither.2]
 

@@ -1,18 +1,15 @@
 import PeriScribe
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.Oracle
 
 /-- Malformed vectors fail explicitly rather than quietly changing the tested domain. -/
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => .ok value
-  | none => .error s!"Expected a natural number: {text}"
+def natural : String → Except String Nat := readNatural "Expected a natural number"
 
 /-- Signed elapsed time permits checkpoint dates later than the current clock. -/
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => .ok value
-  | none => .error s!"Expected an integer: {text}"
+def integer : String → Except String Int := readInteger "Expected an integer"
 
 /-- Boolean fields reject ambiguous text at the conformance boundary. -/
 def boolean (text : String) : Except String Bool :=
@@ -22,8 +19,7 @@ def boolean (text : String) : Except String Bool :=
   | _ => .error s!"Expected 0 or 1: {text}"
 
 /-- Missing evidence has its own representation rather than sharing the value zero. -/
-def optionalNatural (text : String) : Except String (Option Nat) :=
-  if text = "-1" then .ok none else some <$> natural text
+def optionalNatural : String → Except String (Option Nat) := readOptional "-1" natural
 
 /-- The numeric transport order agrees with the pipeline prerequisite order. -/
 def stage (text : String) : Except String Pipeline.Stage :=
@@ -159,17 +155,5 @@ def respond (words : List String) : Except String String := do
 
 end PeriScribe.Oracle
 
-/-- Batched requests keep conformance checks independent of process startup cost. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    let words := line.trimAscii.toString.splitOn " "
-    match PeriScribe.Oracle.respond words with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.Oracle.respond (line.splitOn " ")

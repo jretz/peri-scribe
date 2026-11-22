@@ -10,21 +10,14 @@ def flattenPairs : List (α × α) → List α
 theorem flatten_pairs_injective (first second : List (α × α))
     (same : flattenPairs first = flattenPairs second) : first = second := by
   induction first generalizing second with
-  | nil =>
-    cases second with
-    | nil => rfl
-    | cons pair rest => cases same
+  | nil => cases second <;> simp_all [flattenPairs]
   | cons pair rest induction =>
     cases second with
     | nil => cases same
     | cons other remaining =>
-      cases pair with
-      | mk path content =>
-        cases other with
-        | mk otherPath otherContent =>
-          simp only [flattenPairs, List.cons.injEq] at same
-          obtain ⟨rfl, rfl, sameTail⟩ := same
-          rw [induction remaining sameTail]
+      simp only [flattenPairs, List.cons.injEq] at same
+      obtain ⟨path, content, tail⟩ := same
+      rw [Prod.ext path content, induction remaining tail]
 
 /-- The complete ordered input identity uses the proved prefix-free field encoding. -/
 def inventoryFields (entries : List (List Nat × List Nat)) : List Nat :=
@@ -66,31 +59,15 @@ theorem root_retains_complete_ordered_tree
     (first second : Tree Path Content) (same : root hash first = root hash second) :
     first = second := by
   induction first generalizing second with
-  | empty =>
-    cases second with
-    | empty => rfl
-    | leaf path content => cases collisionFree same
-    | branch left right => cases collisionFree same
-  | leaf path content =>
-    cases second with
-    | empty => cases collisionFree same
-    | leaf otherPath otherContent =>
-      have equal := Node.leaf.inj (collisionFree same)
-      cases equal.1
-      cases equal.2
-      rfl
-    | branch left right => cases collisionFree same
+  | empty => cases second <;> simp_all [root, collisionFree.eq_iff]
+  | leaf path content => cases second <;> simp_all [root, collisionFree.eq_iff]
   | branch left right leftInduction rightInduction =>
     cases second with
     | empty => cases collisionFree same
-    | leaf path content => cases collisionFree same
+    | leaf _ _ => cases collisionFree same
     | branch otherLeft otherRight =>
-      have equal := Node.branch.inj (collisionFree same)
-      have leftEqual := leftInduction otherLeft equal.1
-      have rightEqual := rightInduction otherRight equal.2
-      cases leftEqual
-      cases rightEqual
-      rfl
+      obtain ⟨sameLeft, sameRight⟩ := Node.branch.inj (collisionFree same)
+      rw [leftInduction otherLeft sameLeft, rightInduction otherRight sameRight]
 
 /-- Memoized branch identity agrees with recomputation when its children match. -/
 theorem cached_branch_refines_recomputation

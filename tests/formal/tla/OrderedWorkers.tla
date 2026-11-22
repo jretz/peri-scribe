@@ -104,8 +104,8 @@ TypeOK ==
 PendingBound == Cardinality(Pending) <= PendingLimit
 WeightedBound == WeightSum(Pending) <= WeightLimit \/ Cardinality(Pending) <= 1
 WorkerBound == Cardinality(Running) <= WorkerLimit
-OrderedResults == \A index \in 1..Len(delivered) : delivered[index] = index
-OnlySuccessfulResults == \A index \in 1..Len(delivered) : status[index] = "good"
+OrderedResults == \A index \in DOMAIN delivered : delivered[index] = index
+OnlySuccessfulResults == \A index \in DOMAIN delivered : status[index] = "good"
 FirstInputError == outcome = "error" => failed \in failures
     /\ \A earlier \in 1..(failed - 1) : earlier \notin failures
 JoinedBeforeRelease == owner = "released" =>

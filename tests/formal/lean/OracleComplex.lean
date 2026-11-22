@@ -1,13 +1,13 @@
 import PeriScribe.ComplexOwnership
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.ComplexOracle
 
 open ComplexOwnership
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => .error s!"Expected natural number: {text}"
+def natural : String → Except String Nat := readNatural "Expected natural number"
 
 def alias (text : String) : Except String (Option Nat) :=
   if text = "n" then pure none else some <$> natural text
@@ -54,16 +54,5 @@ def respond (line : String) : Except String String := do
 
 end PeriScribe.ComplexOracle
 
-/-- Executable transport shares every ownership decision with the proved definitions. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.ComplexOracle.respond line.trimAscii.toString with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.ComplexOracle.respond

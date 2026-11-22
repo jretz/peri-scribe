@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.PointWindow
 
@@ -106,11 +106,7 @@ def candidates (points : List Point) (box : Box) : List Point :=
   select (sortedPoints points) box
 
 theorem sorted_points_ordered (points : List Point) : ordered (sortedPoints points) := by
-  have result := List.pairwise_mergeSort
-    (le := fun first second : Point => decide (first.longitude ≤ second.longitude))
-    (by intro first second third firstBound secondBound; simp_all; omega)
-    (by intro first second; simp; omega) points
-  simpa [ordered, sortedPoints] using result
+  exact pairwise_mergeSort_by Point.longitude points
 
 /-- The executable reference establishes its ordering and bag premises by sorting. -/
 theorem candidates_preserve_exact_counts (points : List Point) (box : Box)

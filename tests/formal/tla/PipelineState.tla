@@ -1,11 +1,10 @@
 --------------------------- MODULE PipelineState ---------------------------
-EXTENDS Naturals, Sequences, FiniteSets
+EXTENDS Naturals, Sequences, ModelCollections
 
 \* Stage numbers preserve the order shared by CLI selection and recovery markers.
 DerivedStages == 1..4
 StageOrder == <<1, 2, 3, 4>>
 Canonical(stages) == SelectSeq(StageOrder, LAMBDA stage: stage \in stages)
-Members(sequence) == {sequence[index]: index \in DOMAIN sequence}
 States == [remaining: {Canonical(stages): stages \in SUBSET DerivedStages},
            unconditional: BOOLEAN]
 EmptyState == [remaining |-> <<>>, unconditional |-> FALSE]

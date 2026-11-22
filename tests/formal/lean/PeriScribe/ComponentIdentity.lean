@@ -3,75 +3,29 @@ import Std
 namespace PeriScribe.ComponentIdentity
 
 /-- Tokens identify immutable source-row occurrences, ordered canonically. -/
-def anchor : List Nat → Option Nat
-  | [] => none
-  | first :: rest => some (min first ((anchor rest).getD first))
+def anchor : List Nat → Option Nat := List.min?
 
-theorem anchor_none_iff (rows : List Nat) : anchor rows = none ↔ rows = [] := by
-  cases rows <;> simp [anchor]
+theorem anchor_none_iff (rows : List Nat) : anchor rows = none ↔ rows = [] :=
+  List.min?_eq_none_iff
 
 theorem anchor_member (rows : List Nat) (value : Nat)
-    (selected : anchor rows = some value) : value ∈ rows := by
-  induction rows generalizing value with
-  | nil => simp [anchor] at selected
-  | cons first rest ih =>
-    cases tail : anchor rest with
-    | none =>
-      have same : value = first := by simpa [anchor, tail] using selected.symm
-      simp [same]
-    | some next =>
-      have same : min first next = value := by simpa [anchor, tail] using selected
-      by_cases order : first ≤ next
-      · simp [← same, Nat.min_eq_left order]
-      · simp only [← same, Nat.min_eq_right (Nat.le_of_not_ge order), List.mem_cons]
-        exact Or.inr (ih next tail)
+    (selected : anchor rows = some value) : value ∈ rows :=
+  List.min?_mem selected
 
 theorem anchor_le_member (rows : List Nat) (value member : Nat)
     (selected : anchor rows = some value) (present : member ∈ rows) :
-    value ≤ member := by
-  induction rows generalizing value with
-  | nil => simp at present
-  | cons first rest ih =>
-    cases tail : anchor rest with
-    | none =>
-      have empty := (anchor_none_iff rest).mp tail
-      subst rest
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at present
-      have same : first = value := by simpa [anchor] using selected
-      omega
-    | some next =>
-      have same : min first next = value := by simpa [anchor, tail] using selected
-      rcases List.mem_cons.mp present with rfl | inRest
-      · rw [← same]; exact Nat.min_le_left _ _
-      · rw [← same]
-        exact Nat.le_trans (Nat.min_le_right first next) (ih next tail inRest)
+    value ≤ member :=
+  (List.min?_eq_some_iff.mp selected).2 member present
 
 theorem anchor_unique (rows : List Nat) (value : Nat) (present : value ∈ rows)
-    (least : ∀ member ∈ rows, value ≤ member) : anchor rows = some value := by
-  cases selected : anchor rows with
-  | none => simp [(anchor_none_iff rows).mp selected] at present
-  | some found =>
-    have foundPresent := anchor_member rows found selected
-    have low := anchor_le_member rows found value selected present
-    have high := least found foundPresent
-    have same : found = value := Nat.le_antisymm low high
-    simp [same]
+    (least : ∀ member ∈ rows, value ≤ member) : anchor rows = some value :=
+  List.min?_eq_some_iff.mpr ⟨present, least⟩
 
 theorem anchor_permutation (first second : List Nat) (same : first.Perm second) :
     anchor first = anchor second := by
-  cases selected : anchor first with
-  | none =>
-    have empty := (anchor_none_iff first).mp selected
-    subst first
-    have empty := List.Perm.nil_eq same
-    subst second
-    rfl
-  | some value =>
-    symm
-    apply anchor_unique second value
-    · exact same.mem_iff.mp (anchor_member first value selected)
-    · intro member present
-      exact anchor_le_member first value member selected (same.mem_iff.mpr present)
+  apply Option.ext
+  intro value
+  simp only [anchor, List.min?_eq_some_iff, same.mem_iff]
 
 theorem separate_components_distinct (first second : List Nat) (a b : Nat)
     (apart : ∀ value ∈ first, value ∉ second)
@@ -93,18 +47,9 @@ theorem retained_anchor_stable (old added : List Nat) (value : Nat)
 theorem merged_anchor (left right : List Nat) (a b : Nat)
     (one : anchor left = some a) (two : anchor right = some b) :
     anchor (left ++ right) = some (min a b) := by
-  apply anchor_unique
-  · by_cases order : a ≤ b
-    · rw [Nat.min_eq_left order]
-      exact List.mem_append_left _ (anchor_member left a one)
-    · rw [Nat.min_eq_right (by omega)]
-      exact List.mem_append_right _ (anchor_member right b two)
-  · intro member present
-    rcases List.mem_append.mp present with oldLeft | oldRight
-    · exact Nat.le_trans (Nat.min_le_left _ _)
-        (anchor_le_member left a member one oldLeft)
-    · exact Nat.le_trans (Nat.min_le_right _ _)
-        (anchor_le_member right b member two oldRight)
+  unfold anchor at *
+  simpa only [List.minOn?_id, one, two, Option.merge, minOn_id] using
+    List.minOn?_append left right id
 
 theorem split_retaining_anchor (whole part : List Nat) (value : Nat)
     (selected : anchor whole = some value) (subset : ∀ row ∈ part, row ∈ whole)

@@ -3,21 +3,17 @@ import PeriScribe.DifferentialRows
 import PeriScribe.GrowthMeasurement
 import PeriScribe.CoordinateQuantization
 import PeriScribe.PointWindow
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.SpatialOracle
 
-def integer (value : String) : Except String Int :=
-  match value.toInt? with
-  | some result => pure result
-  | none => throw s!"Expected integer: {value}"
+def integer : String → Except String Int := readInteger "Expected integer"
 
-def natural (value : String) : Except String Nat :=
-  match value.toNat? with
-  | some result => pure result
-  | none => throw s!"Expected natural: {value}"
+def natural : String → Except String Nat := readNatural "Expected natural"
 
-def optional (value : String) : Except String (Option Int) :=
-  if value = "n" then pure none else some <$> integer value
+def optional : String → Except String (Option Int) := readOptional "n" integer
 
 def mask (cells : List Nat) : Nat :=
   cells.eraseDups.foldl (fun value cell => value + 2 ^ cell) 0
@@ -89,7 +85,7 @@ def respond (words : List String) : Except String String := do
     let queries := (← shapes queries).zipIdx.map fun (shape, index) =>
       SpatialOverlap.Query.mk index shape
     let matching := SpatialOverlap.indexed queries (← shapes features)
-    return String.intercalate " " (matching.mergeSort.map toString)
+    return renderFields matching.mergeSort
   | ["quantize", numerator, denominator] =>
     let denominator ← integer denominator
     if denominator ≤ 0 then throw "Expected positive denominator"
@@ -102,7 +98,7 @@ def respond (words : List String) : Except String String := do
     let areas := GrowthMeasurement.addedAreas (List.range weights.length)
       (fun cell => (weights[cell]?).getD 0) (fun _ => false)
       (footprints.map (fun mask cell => mask / 2 ^ cell % 2 == 1))
-    return String.intercalate " " (areas.map toString)
+    return renderFields areas
   | "rows" :: omitted :: areas :: entries =>
     let omitted ← if omitted = "n" then pure []
       else (omitted.splitOn ",").mapM natural
@@ -118,16 +114,5 @@ def respond (words : List String) : Except String String := do
 
 end PeriScribe.SpatialOracle
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    let words := (line.trimAscii.toString.splitOn " ").filter (· != "")
-    match PeriScribe.SpatialOracle.respond words with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.SpatialOracle.respond (spaceFields line)

@@ -1,5 +1,5 @@
 ------------------------- MODULE NormalizedCache ---------------------------
-EXTENDS Naturals, Sequences, FiniteSets
+EXTENDS Naturals, Sequences, TLC, ModelCollections
 
 Payloads == {1, 2}
 Keys == {1, 2}
@@ -7,10 +7,10 @@ Sequences == {<<>>, <<1>>, <<2>>, <<1, 1>>, <<1, 2>>, <<2, 1>>}
 VARIABLES original, target, durable, pending, phase, position, answer
 variables == <<original, target, durable, pending, phase, position, answer>>
 
-Decode(state) == [i \in 1..Len(state.rows) |-> state.dictionary[state.rows[i]]]
-References(state) == {state.rows[i] : i \in 1..Len(state.rows)}
+Decode(state) == [i \in DOMAIN state.rows |-> state.dictionary[state.rows[i]]]
+References(state) == Members(state.rows)
 Complete(sequence) == [dictionary |->
-                        [key \in {sequence[i] : i \in 1..Len(sequence)} |-> key],
+                        [key \in Members(sequence) |-> key],
                        rows |-> sequence, receipt |-> sequence]
 Consistent(state) == /\ References(state) \subseteq DOMAIN state.dictionary
                      /\ Decode(state) = state.receipt
@@ -34,9 +34,7 @@ WriteRow ==
            key == IF existing # {} THEN CHOOSE key \in existing : TRUE
                   ELSE CHOOSE key \in Keys \ DOMAIN pending.dictionary : TRUE
        IN /\ pending' = [pending EXCEPT
-              !.dictionary = IF existing # {} THEN @
-                ELSE [candidate \in DOMAIN @ \cup {key} |->
-                       IF candidate = key THEN payload ELSE @[candidate]],
+              !.dictionary = @ @@ (key :> payload),
               !.rows = Append(@, key)]
     /\ position' = position + 1
     /\ UNCHANGED <<original, target, durable, phase, answer>>

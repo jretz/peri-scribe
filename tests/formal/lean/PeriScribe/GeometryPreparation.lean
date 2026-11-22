@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.Memoization
 
 namespace PeriScribe.GeometryPreparation
 
@@ -36,20 +36,16 @@ def encodingPosition (history : List Nat) (payload : Nat) : Nat :=
 theorem encoding_positions_are_exact (history : List Nat) (first second : Nat)
     (one : first ∈ history) (two : second ∈ history) :
     encodingPosition history first = encodingPosition history second ↔ first = second := by
+  have indexed (value : Nat) (member : value ∈ history) :
+      (encodingClasses history)[encodingPosition history value]? = some value := by
+    have bound := List.idxOf_lt_length_of_mem
+      (show value ∈ encodingClasses history by simpa [encodingClasses] using member)
+    rw [encodingPosition, List.getElem?_eq_getElem bound, List.getElem_idxOf]
   constructor
   · intro same
-    have firstBound := List.idxOf_lt_length_of_mem
-      (show first ∈ encodingClasses history by simpa [encodingClasses] using one)
-    have secondBound := List.idxOf_lt_length_of_mem
-      (show second ∈ encodingClasses history by simpa [encodingClasses] using two)
-    have firstValue := List.getElem_idxOf firstBound
-    have secondValue := List.getElem_idxOf secondBound
-    simp only [encodingPosition] at same
-    have rewritten : (encodingClasses history)[(encodingClasses history).idxOf second] =
-        first := by simpa only [same] using firstValue
-    exact rewritten.symm.trans secondValue
-  · intro same
-    rw [same]
+    simpa only [same, indexed second two, Option.some.injEq]
+      using (indexed first one).symm
+  · exact congrArg _
 
 def addEncoding (classes : List Nat) (payload : Nat) : List Nat :=
   if payload ∈ classes then classes else classes ++ [payload]
@@ -66,31 +62,24 @@ abbrev ProjectionKey := Nat × Nat
 abbrev ProjectionMemo := ProjectionKey → Option Nat
 
 def consistent (transform : ProjectionKey → Nat) (memo : ProjectionMemo) : Prop :=
-  ∀ key value, memo key = some value → value = transform key
+  Memoization.Valid transform memo
 
 def projected (transform : ProjectionKey → Nat) (memo : ProjectionMemo)
-    (key : ProjectionKey) : Nat := (memo key).getD (transform key)
+    (key : ProjectionKey) : Nat :=
+  Memoization.result transform memo key
 
 def retain (memo : ProjectionMemo) (key : ProjectionKey) (value : Nat) : ProjectionMemo :=
-  fun query => if query = key then some value else memo query
+  Memoization.remember memo key value
 
 theorem projection_memo_preserves_transform (transform : ProjectionKey → Nat)
     (memo : ProjectionMemo) (valid : consistent transform memo) (key : ProjectionKey) :
-    projected transform memo key = transform key := by
-  cases found : memo key with
-  | none => simp [projected, found]
-  | some value => simpa [projected, found] using valid key value found
+    projected transform memo key = transform key :=
+  Memoization.result_equals_derivation transform memo valid key
 
 theorem retaining_projection_preserves_consistency (transform : ProjectionKey → Nat)
     (memo : ProjectionMemo) (valid : consistent transform memo) (key : ProjectionKey) :
     consistent transform (retain memo key (transform key)) := by
-  intro query value found
-  simp only [retain] at found
-  split at found
-  next same =>
-    cases Option.some.inj found
-    simp [same]
-  next different => exact valid query value found
+  exact Memoization.remember_derived transform memo valid key
 
 theorem projection_keys_keep_source_reference (geometry firstReference secondReference : Nat)
     (different : firstReference ≠ secondReference) :

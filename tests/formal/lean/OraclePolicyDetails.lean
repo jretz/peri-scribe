@@ -1,20 +1,16 @@
 import PeriScribe.NotableViews
 import PeriScribe.ChartEvidence
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.PolicyDetailsOracle
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => throw s!"Invalid integer: {text}"
+def integer : String → Except String Int := readInteger "Invalid integer"
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => throw s!"Invalid natural: {text}"
+def natural : String → Except String Nat := readNatural "Invalid natural"
 
-def optional (text : String) : Except String (Option Int) :=
-  if text = "n" then pure none else some <$> integer text
+def optional : String → Except String (Option Int) := readOptional "n" integer
 
 def boolean (text : String) : Except String Bool :=
   match text with
@@ -51,8 +47,6 @@ def point (text : String) : Except String ChartEvidence.Point := do
     return ⟨← natural identity, ← integer time, ← integer value, ← boolean style⟩
   | _ => throw "Expected identity,time,value,style"
 
-def numbers (values : List Int) : String := String.intercalate " " (values.map toString)
-
 def segmentNumbers (segment : ChartEvidence.Segment) : List Int :=
   let points : List Nat := match segment.edges with
     | [] => []
@@ -69,14 +63,14 @@ def respond (line : String) : Except String String := do
       let scores ← (words second).mapM score
       let resolved := NotableViews.resolved fires scores
       let selected := NotableViews.complete (← optional now) fires scores
-      return numbers ((NotableViews.threshold resolved).getD (-99999999) ::
+      return renderFields ((NotableViews.threshold resolved).getD (-99999999) ::
         Int.ofNat (NotableViews.activeScores resolved).length ::
         Int.ofNat (NotableViews.topCount (NotableViews.activeScores resolved).length) ::
         selected.flatMap (fun row => [Int.ofNat row.owner, Int.ofNat row.serial]))
     | ["estimates"] =>
       let lengths ← (words first).mapM measurement
       let percents ← (words second).mapM measurement
-      return numbers ((ChartEvidence.estimates lengths percents).flatMap fun row =>
+      return renderFields ((ChartEvidence.estimates lengths percents).flatMap fun row =>
         [row.time, row.length, row.percent])
     | _ => throw "Invalid three-section request"
   | [header, content] =>
@@ -85,22 +79,13 @@ def respond (line : String) : Except String String := do
       let points ← (words content).mapM point
       let segments := ChartEvidence.segments points
       let legend := ChartEvidence.legend points
-      return numbers (Int.ofNat segments.length :: segments.flatMap segmentNumbers ++
-        Int.ofNat legend.length :: legend.map (fun style => if style then 1 else 0))
+      return renderFields
+        (Int.ofNat segments.length :: segments.flatMap segmentNumbers ++
+         Int.ofNat legend.length :: legend.map (fun style => if style then 1 else 0))
     | _ => throw "Invalid two-section request"
   | _ => throw "Invalid policy-details request"
 
 end PeriScribe.PolicyDetailsOracle
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.PolicyDetailsOracle.respond line.trimAscii.toString with
-    | .ok result => output.putStrLn result
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.PolicyDetailsOracle.respond

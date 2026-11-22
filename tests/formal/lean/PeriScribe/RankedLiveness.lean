@@ -18,30 +18,23 @@ theorem eventuallyFinal {State : Type}
   intro absent
   have neverFinal (index : Nat) : ¬ final (trace index) :=
     fun visited => absent ⟨index, visited⟩
-  have between (start offset : Nat) : rank (trace (start + offset)) ≤ rank (trace start) := by
-    induction offset with
-    | zero => simp
-    | succ offset previous =>
-      rcases step (start + offset) with equal | smaller
-      · rw [Nat.add_succ, equal]
-        exact previous
+  have between {start later : Nat} (afterStart : start ≤ later) :
+      rank (trace later) ≤ rank (trace start) := by
+    induction afterStart with
+    | refl => exact Nat.le_refl _
+    | @step index _ previous =>
+      rcases step index with equal | smaller
+      · simpa only [equal] using previous
       · exact Nat.le_trans (Nat.le_of_lt smaller) previous
   have smallerLater (start : Nat) : ∃ index, rank (trace index) < rank (trace start) := by
     obtain ⟨index, afterStart, moved⟩ := weakFair start
       (fun later _ => nonfinalEnables (trace later) (neverFinal later))
     have lower := (step index).resolve_left moved
-    have bounded := between start (index - start)
-    rw [Nat.add_sub_of_le afterStart] at bounded
-    exact ⟨index + 1, Nat.lt_of_lt_of_le lower bounded⟩
-  have impossible : ∀ value, ∀ index, rank (trace index) = value → False := by
-    intro value
-    induction value using Nat.strongRecOn with
-    | ind value hypothesis =>
-      intro index equal
-      obtain ⟨later, smaller⟩ := smallerLater index
-      rw [equal] at smaller
-      exact hypothesis _ smaller later rfl
-  exact impossible _ 0 rfl
+    exact ⟨index + 1, Nat.lt_of_lt_of_le lower (between afterStart)⟩
+  apply (measure (rank ∘ trace)).wf.induction (C := fun _ => False) 0
+  intro index hypothesis
+  obtain ⟨later, smaller⟩ := smallerLater index
+  exact hypothesis later smaller
 
 /-- An unmoving suffix keeps one individually fair action enabled from its first state. -/
 theorem familyFairness {State Action : Type}
@@ -53,20 +46,18 @@ theorem familyFairness {State Action : Type}
   classical
   refine Classical.byContradiction ?_
   intro noMove
-  have fixed (offset : Nat) : trace (start + offset) = trace start := by
-    induction offset with
-    | zero => simp
-    | succ offset previous =>
-      have same : trace (start + offset + 1) = trace (start + offset) := by
-        refine Classical.byContradiction ?_
-        intro changed
-        exact noMove ⟨start + offset, Nat.le_add_right start offset, changed⟩
-      rw [Nat.add_succ, same, previous]
+  simp only [not_exists, not_and, Classical.not_not] at noMove
+  have fixed {index : Nat} (afterStart : start ≤ index) :
+      trace index = trace start := by
+    induction afterStart with
+    | refl => rfl
+    | @step index afterStart previous => exact (noMove index afterStart).trans previous
   obtain ⟨action, initiallyEnabled⟩ := available start (Nat.le_refl start)
-  apply noMove (eachFair action start ?_)
-  intro index afterStart
-  rw [← Nat.add_sub_of_le afterStart, fixed]
-  exact initiallyEnabled
+  have staysEnabled index (afterStart : start ≤ index) :
+      enabled action (trace index) := by
+    simpa only [fixed afterStart] using initiallyEnabled
+  obtain ⟨index, afterStart, changed⟩ := eachFair action start staysEnabled
+  exact changed (noMove index afterStart)
 
 /-- Individually fair actions suffice when at least one is enabled until completion. -/
 theorem eventuallyFinalOfFamily {State Action : Type}

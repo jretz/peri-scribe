@@ -1,9 +1,8 @@
 ----------------------------- MODULE MonitorContext -----------------------------
-EXTENDS Naturals, Sequences, FiniteSets
+EXTENDS Naturals, ModelCollections
 
 Record == [when: 0..3, run: 0..1, important: BOOLEAN]
-Histories == {<<>>} \cup {<<item>>: item \in Record}
-             \cup {<<first, second>>: first \in Record, second \in Record}
+Histories == {<<>>} \cup SequencesOfLengths(Record, 1..2)
 VARIABLES records, recent, restored, checked
 variables == <<records, recent, restored, checked>>
 RecentIndices == {index \in DOMAIN records: records[index].when >= 2}

@@ -1,3 +1,6 @@
+import PeriScribe.List
+import PeriScribe.Memoization
+import PeriScribe.OracleProtocol
 import PeriScribe.Pipeline
 import PeriScribe.FetchComposition
 import PeriScribe.AreaPolicy
@@ -12,6 +15,7 @@ import PeriScribe.SpatialIndex
 import PeriScribe.PointWindow
 import PeriScribe.IncrementalCollection
 import PeriScribe.PointConstruction
+import PeriScribe.PerimeterProvenance
 import PeriScribe.PerimeterVersions
 import PeriScribe.PublicationCandidates
 import PeriScribe.IncidentHistory

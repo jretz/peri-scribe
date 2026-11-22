@@ -59,9 +59,7 @@ Acknowledge(writer) ==
             IF @ = last[writer] THEN @ ELSE @ + 1]
     /\ UNCHANGED <<owner, first, last, force, succeeded, failures>>
 
-Release(writer) ==
-    /\ owner = writer
-    /\ phase[writer] = "release"
+ResetWriter(writer) ==
     /\ owner' = 0
     /\ phase' = [phase EXCEPT ![writer] = "idle"]
     /\ first' = [first EXCEPT ![writer] = 1]
@@ -69,19 +67,14 @@ Release(writer) ==
     /\ current' = [current EXCEPT ![writer] = 1]
     /\ force' = [force EXCEPT ![writer] = FALSE]
     /\ succeeded' = [succeeded EXCEPT ![writer] = {}]
-    /\ UNCHANGED <<state, failures>>
+
+Release(writer) ==
+    /\ owner = writer /\ phase[writer] = "release"
+    /\ ResetWriter(writer) /\ UNCHANGED <<state, failures>>
 
 Crash(writer) ==
-    /\ owner = writer
-    /\ failures > 0
-    /\ owner' = 0
-    /\ phase' = [phase EXCEPT ![writer] = "idle"]
-    /\ first' = [first EXCEPT ![writer] = 1]
-    /\ last' = [last EXCEPT ![writer] = 4]
-    /\ current' = [current EXCEPT ![writer] = 1]
-    /\ force' = [force EXCEPT ![writer] = FALSE]
-    /\ succeeded' = [succeeded EXCEPT ![writer] = {}]
-    /\ failures' = failures - 1
+    /\ owner = writer /\ failures > 0
+    /\ ResetWriter(writer) /\ failures' = failures - 1
     /\ UNCHANGED state
 
 Progress ==

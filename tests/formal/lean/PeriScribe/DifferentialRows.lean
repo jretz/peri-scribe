@@ -151,25 +151,18 @@ theorem representative_stays_in_its_block (start stop count : Nat)
   simp only [representativeIndex, Option.getD_some]
   omega
 
-def firstPresent : List (Option Int) → Option Int
-  | [] => none
-  | none :: rest => firstPresent rest
-  | some value :: _ => some value
+def firstPresent (history : List (Option Int)) : Option Int := history.findSome? id
 
 theorem previous_value_has_a_first_present_witness (history : List (Option Int))
     (value : Int) (selected : firstPresent history = some value) :
     ∃ absent rest, history = List.replicate absent none ++ some value :: rest := by
-  induction history with
-  | nil => simp [firstPresent] at selected
-  | cons first rest induction =>
-    cases first with
-    | none =>
-      rcases induction selected with ⟨absent, tail, same⟩
-      exact ⟨absent + 1, tail, by simp [List.replicate_succ, same]⟩
-    | some current =>
-      have same : current = value := by simpa [firstPresent] using selected
-      subst current
-      exact ⟨0, rest, rfl⟩
+  obtain ⟨before, item, rest, rfl, chosen, absent⟩ :=
+    List.findSome?_eq_some_iff.mp selected
+  have skipped : before = List.replicate before.length none :=
+    List.eq_replicate_iff.mpr ⟨rfl, absent⟩
+  exact ⟨before.length, rest, by
+    rw [show item = some value from chosen]
+    exact congrArg (· ++ some value :: rest) skipped⟩
 
 def difference (current : Option Int) (previous : List (Option Int)) : Option Int :=
   current.map (fun value => value - (firstPresent previous).getD 0)
@@ -181,24 +174,16 @@ theorem difference_uses_latest_present_value (current previous : Int)
     (absent : Nat) (older : List (Option Int)) :
     difference (some current) (List.replicate absent none ++ some previous :: older) =
       some (current - previous) := by
-  induction absent with
-  | zero => rfl
-  | succ count induction =>
-    simpa [List.replicate_succ, difference, firstPresent] using induction
+  simp [difference, firstPresent]
 
 /-- Inspect the original preceding attributes until one parses successfully. -/
-def scanPresent {Attribute : Type} (parse : Attribute → Option Int) :
-    List Attribute → Option Int
-  | [] => none
-  | value :: rest => (parse value).orElse (fun _ => scanPresent parse rest)
+def scanPresent {Attribute : Type} (parse : Attribute → Option Int)
+    (history : List Attribute) : Option Int := history.findSome? parse
 
 theorem scan_present_matches_mapped_history {Attribute : Type}
     (parse : Attribute → Option Int) (history : List Attribute) :
     scanPresent parse history = firstPresent (history.map parse) := by
-  induction history with
-  | nil => rfl
-  | cons value rest induction =>
-    cases present : parse value <;> simp [scanPresent, present, firstPresent, induction]
+  simp [scanPresent, firstPresent, List.findSome?_map]
 
 /-- A missing current value never demands a preceding attribute. -/
 def lazyDifference {Attribute : Type} (parse : Attribute → Option Int)

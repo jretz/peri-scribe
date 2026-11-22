@@ -1,22 +1,18 @@
 import PeriScribe.PerimeterComposition
 import PeriScribe.BorderClassification
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.PerimeterOracle
 
-def natural (value : String) : Except String Nat :=
-  match value.toNat? with
-  | some result => pure result
-  | none => throw s!"Expected natural: {value}"
+def natural : String → Except String Nat := readNatural "Expected natural"
 
-def optional (value : String) : Except String (Option Nat) :=
-  if value = "-1" then pure none else some <$> natural value
+def optional : String → Except String (Option Nat) := readOptional "-1" natural
 
 def boolean (value : String) : Except String Bool :=
   if value = "0" then pure false
   else if value = "1" then pure true else throw "Expected Boolean"
-
-def numbers (values : List Nat) : String :=
-  String.intercalate " " (values.map toString)
 
 def bits (values : List Nat) : Nat :=
   values.eraseDups.foldl (fun result value => result + 2 ^ value) 0
@@ -83,7 +79,7 @@ def respond (words : List String) : Except String String := do
     let extent ← boolean extent
     let identifier ← boolean identifier
     let classification := BorderClassification.classify geometry extent
-    return numbers [classification,
+    return renderFields [classification,
       bits (BorderClassification.evidence geometry extent identifier),
       if BorderClassification.preferWfigs classification then 1 else 0]
   | ["classification", crosses, near, inside, extent, identifier,
@@ -100,11 +96,11 @@ def respond (words : List String) : Except String String := do
     let geometry := BorderClassification.geometry (← natural total) (← natural inside)
       (← natural distance) (← natural buffer) (← natural fraction) (← natural absolute)
       (← natural majority)
-    return numbers [if geometry.crosses then 1 else 0, if geometry.near then 1 else 0,
-      if geometry.inside then 1 else 0]
+    return renderFields [if geometry.crosses then 1 else 0,
+      if geometry.near then 1 else 0, if geometry.inside then 1 else 0]
   | "union" :: parts =>
     let cells := BorderClassification.unionCells (← parts.mapM footprint)
-    return numbers cells.mergeSort
+    return renderFields cells.mergeSort
   | ["extent", first, second, differences, tolerance, ratio, symmetric] =>
     let matrix ← (differences.splitOn ",").mapM natural
     let count := matrix.length.sqrt
@@ -116,16 +112,5 @@ def respond (words : List String) : Except String String := do
 
 end PeriScribe.PerimeterOracle
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    let words := (line.trimAscii.toString.splitOn " ").filter (· != "")
-    match PeriScribe.PerimeterOracle.respond words with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.PerimeterOracle.respond (spaceFields line)

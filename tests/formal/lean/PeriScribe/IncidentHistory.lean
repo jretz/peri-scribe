@@ -1,3 +1,4 @@
+import PeriScribe.List
 import PeriScribe.Reconciliation
 import PeriScribe.AreaHistory
 
@@ -56,13 +57,11 @@ theorem winner_fold_preserves (predicate : Entry → Prop) (entries : List Entry
     (initial : Entry) (prior : predicate initial)
     (observed : ∀ entry ∈ entries, predicate entry) :
     predicate (entries.foldl winner initial) := by
-  induction entries generalizing initial with
-  | nil => exact prior
-  | cons entry rest induction =>
-    apply induction _ ?_ (fun item member => observed item (by simp [member]))
-    rcases winner_is_source initial entry with old | new
-    · rw [old]; exact prior
-    · rw [new]; exact observed entry (by simp)
+  apply List.foldlRecOn entries winner prior
+  intro previous retained current member
+  rcases winner_is_source previous current with old | new
+  · rwa [old]
+  · rw [new]; exact observed current member
 
 theorem select_is_source (entries : List Entry) (entry : Entry)
     (selected : select entries = some entry) : entry ∈ entries := by
@@ -76,10 +75,10 @@ theorem select_is_source (entries : List Entry) (entry : Entry)
 
 /-- Sorting timestamps makes chronological output a construction guarantee. -/
 def times (entries : List Entry) : List Nat :=
-  (entries.map Entry.time).eraseDups.mergeSort
+  sortedDistinct (entries.map Entry.time)
 
 def fields (entries : List Entry) : List Nat :=
-  (entries.map Entry.field).eraseDups.mergeSort
+  sortedDistinct (entries.map Entry.field)
 
 def simultaneous (entries : List Entry) (time : Nat) : List Entry :=
   (fields entries).filterMap fun field => select
@@ -255,15 +254,7 @@ theorem merged_is_chronological (entries : List Entry) :
       (simultaneous_is_source entries time second secondMember).2]
     exact Nat.le_refl time
   · have ordered : (times entries).Pairwise (fun first second => first ≤ second) := by
-      unfold times
-      apply List.Pairwise.imp (fun {_ _} relation => of_decide_eq_true relation)
-      apply List.pairwise_mergeSort
-      · intro first middle last one two
-        exact decide_eq_true (Nat.le_trans
-          (of_decide_eq_true one) (of_decide_eq_true two))
-      · intro first second
-        simp only [Bool.or_eq_true, decide_eq_true_eq]
-        omega
+      exact sortedDistinct_ordered _
     apply ordered.imp
     intro first second ordered left leftMember right rightMember
     rw [(simultaneous_is_source entries first left leftMember).2,

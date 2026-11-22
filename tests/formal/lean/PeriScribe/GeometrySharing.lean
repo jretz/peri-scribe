@@ -70,19 +70,16 @@ def height : Tree → Nat
 
 theorem difference_zero_iff (first second : Nat) :
     difference first second = 0 ↔ first = second := by
-  dsimp only [difference]
-  by_cases same : first ^^^ second = 0
-  · simp only [same, ↓reduceIte, true_iff]
-    apply Nat.eq_of_testBit_eq
-    intro index
-    have bits := congrArg (fun value : Nat => value.testBit index) same
-    simp only [Nat.testBit_xor, Nat.zero_testBit] at bits
-    simpa using bits
-  · simp only [same, ↓reduceIte, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false,
-      false_iff]
-    intro equal
-    subst second
-    simp at same
+  simp only [difference]
+  split
+  next equal =>
+    simp only [true_iff]
+    have cancel := congrArg (fun value => first ^^^ value) equal
+    simpa only [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor, Nat.xor_zero]
+      using cancel.symm
+  next different =>
+    simp only [Nat.add_one_ne_zero, false_iff]
+    exact fun equal => different (by simp [equal])
 
 theorem join_membership (tree : Tree) (digest payload split : Nat) (entry : Entry) :
     entry ∈ entries (join tree digest payload split) ↔

@@ -7,22 +7,16 @@ structure State (Filesystem : Type u) (Path : Type v) where
 
 /-- An assertion failure stops the complete history, including every later input. -/
 def run (step : State Filesystem Path → Input → Option (State Filesystem Path))
-    (initial : State Filesystem Path) : List Input → Option (State Filesystem Path)
-  | [] => some initial
-  | input :: rest => (step initial input).bind (fun next => run step next rest)
+    (initial : State Filesystem Path) (inputs : List Input) :
+    Option (State Filesystem Path) :=
+  inputs.foldlM step initial
 
 theorem run_append
     (step : State Filesystem Path → Input → Option (State Filesystem Path))
     (initial : State Filesystem Path) (leading trailing : List Input) :
     run step initial (leading ++ trailing) =
       (run step initial leading).bind (fun cached => run step cached trailing) := by
-  induction leading generalizing initial with
-  | nil => rfl
-  | cons input rest induction =>
-    simp only [List.cons_append, run]
-    cases outcome : step initial input with
-    | none => simp
-    | some next => simpa [outcome] using induction next
+  exact List.foldlM_append
 
 theorem failed_prefix_rejects_complete_history
     (step : State Filesystem Path → Input → Option (State Filesystem Path))

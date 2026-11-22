@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.PublicationBaseline
 
@@ -83,74 +83,56 @@ def matchingSources (sources : List Source) (row : Row) : List Source :=
   sources.filter (fun source => source.file == row.file && source.object == row.object)
 
 def resolve (sources : List Source) (row : Row) : Option Evidence :=
-  match matchingSources sources row with
-  | [source] => some ⟨owner row, row.name,
+  (onlyElement? (matchingSources sources row)).map fun source =>
+    ⟨owner row, row.name,
       row.identifier.toList ++ row.aliases ++ source.aliases, source.identity⟩
-  | _ => none
 
 theorem resolved_source_is_unique (sources : List Source) (row : Row)
     (evidence : Evidence) (resolved : resolve sources row = some evidence) :
     ∃ source, matchingSources sources row = [source] ∧
       evidence.source = source.identity := by
-  unfold resolve at resolved
-  cases found : matchingSources sources row with
-  | nil => simp [found] at resolved
-  | cons source rest =>
-    cases rest with
-    | nil =>
-      refine ⟨source, rfl, ?_⟩
-      simpa [found] using
-        congrArg (fun value => value.map Evidence.source) resolved.symm
-    | cons => simp [found] at resolved
+  obtain ⟨source, found, rfl⟩ := Option.map_eq_some_iff.mp resolved
+  exact ⟨source, onlyElement?_eq_some.mp found, rfl⟩
 
 theorem resolved_owner_agrees_with_displayed_row (sources : List Source) (row : Row)
     (evidence : Evidence) (resolved : resolve sources row = some evidence) :
     evidence.owner = owner row := by
-  unfold resolve at resolved
-  cases found : matchingSources sources row with
-  | nil => simp [found] at resolved
-  | cons source rest =>
-    cases rest with
-    | nil =>
-      simpa [found] using
-        congrArg (fun value => value.map Evidence.owner) resolved.symm
-    | cons => simp [found] at resolved
+  obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp resolved
+  rfl
 
-def resolveAll (sources : List Source) : List Row → Option (List Evidence)
-  | [] => some []
-  | row :: rest => do
-    let evidence ← resolve sources row
-    let others ← resolveAll sources rest
-    pure (evidence :: others)
+def resolveAll (sources : List Source) (rows : List Row) : Option (List Evidence) :=
+  rows.mapM (resolve sources)
 
 theorem invalid_source_rejects_complete_collection (sources : List Source)
     (rows : List Row) (row : Row) (present : row ∈ rows)
     (invalid : resolve sources row = none) : resolveAll sources rows = none := by
+  unfold resolveAll
   induction rows with
   | nil => simp at present
   | cons first rest ih =>
     rcases List.mem_cons.mp present with same | later
     · subst row
-      simp [resolveAll, invalid]
-    · simp [resolveAll, ih later]
+      simp [invalid]
+    · simp [ih later]
 
 theorem resolved_evidence_has_displayed_row (sources : List Source) (rows : List Row)
     (joined : List Evidence) (evidence : Evidence)
     (success : resolveAll sources rows = some joined) (member : evidence ∈ joined) :
     ∃ row ∈ rows, resolve sources row = some evidence := by
+  unfold resolveAll at success
   induction rows generalizing joined with
   | nil =>
     have empty : [] = joined := by simpa [resolveAll] using success
     simp [← empty] at member
   | cons first rest ih =>
     cases current : resolve sources first with
-    | none => simp [resolveAll, current] at success
+    | none => simp [current] at success
     | some resolved =>
-      cases remaining : resolveAll sources rest with
-      | none => simp [resolveAll, current, remaining] at success
+      cases remaining : rest.mapM (resolve sources) with
+      | none => simp [current, remaining] at success
       | some others =>
         have eq : resolved :: others = joined := by
-          simpa [resolveAll, current, remaining] using success
+          simpa [current, remaining] using success
         rw [← eq] at member
         rcases List.mem_cons.mp member with same | later
         · exact ⟨first, by simp, by simpa [same] using current⟩
@@ -163,9 +145,8 @@ def aliasesOf (previous : Option Evidence) : List Nat :=
 def accumulate (previous : Option Evidence) (current : Evidence) : Option Evidence :=
   some { current with aliases := aliasesOf previous ++ current.aliases }
 
-def fold : List Evidence → Option Evidence → Option Evidence
-  | [], previous => previous
-  | current :: rest, previous => fold rest (accumulate previous current)
+def fold (rows : List Evidence) (previous : Option Evidence) : Option Evidence :=
+  rows.foldl accumulate previous
 
 def forOwner (rows : List Evidence) (key : Owner) : List Evidence :=
   rows.filter (fun row => row.owner == key)
@@ -179,7 +160,8 @@ theorem fold_aliases_exact (rows : List Evidence) (previous : Option Evidence) :
   induction rows generalizing previous with
   | nil => simp [fold]
   | cons current rest ih =>
-    rw [fold, ih]
+    change aliasesOf (fold rest (accumulate previous current)) = _
+    rw [ih]
     simp [accumulate, aliasesOf, List.append_assoc]
 
 theorem aliases_exactly_owned_evidence (rows : List Evidence) (key : Owner)
@@ -191,15 +173,13 @@ theorem aliases_exactly_owned_evidence (rows : List Evidence) (key : Owner)
 
 theorem fold_append (before after : List Evidence) (previous : Option Evidence) :
     fold (before ++ after) previous = fold after (fold before previous) := by
-  induction before generalizing previous with
-  | nil => rfl
-  | cons first rest ih => simpa [fold] using ih (accumulate previous first)
+  exact List.foldl_append
 
 theorem final_row_supplies_source_and_name (before : List Evidence) (last : Evidence)
     (previous : Option Evidence) :
     (fold (before ++ [last]) previous).map (fun row => (row.source, row.name)) =
       some (last.source, last.name) := by
-  simp [fold_append, fold, accumulate]
+  simp [fold, accumulate]
 
 theorem fold_agrees_with_last_row (rows : List Evidence) (previous : Option Evidence) :
     (fold rows previous).map (fun row => (row.source, row.name)) =
@@ -209,7 +189,8 @@ theorem fold_agrees_with_last_row (rows : List Evidence) (previous : Option Evid
   induction rows generalizing previous with
   | nil => rfl
   | cons current rest ih =>
-    rw [fold, ih, List.getLast?_cons]
+    change (fold rest (accumulate previous current)).map _ = _
+    rw [ih, List.getLast?_cons]
     cases rest.getLast? <;> simp [accumulate]
 
 theorem final_row_source_has_input_witness (rows : List Evidence) (source name : Nat)
@@ -228,7 +209,9 @@ theorem fold_missing_iff (rows : List Evidence) (previous : Option Evidence) :
     fold rows previous = none ↔ rows = [] ∧ previous = none := by
   induction rows generalizing previous with
   | nil => simp [fold]
-  | cons current rest ih => simp [fold, ih, accumulate]
+  | cons current rest ih =>
+    change fold rest (accumulate previous current) = none ↔ _
+    simp [ih, accumulate]
 
 theorem nonempty_rows_have_baseline (rows : List Evidence) :
     fold rows none = none ↔ rows = [] := by
@@ -270,23 +253,14 @@ theorem visibility_persists_across_publication_rows (index : List IndexEntry)
   exact visibility_monotone_in_aliases index key _ _
     (aliases_monotone_across_publication_rows before after key) included
 
-def uniqueOwners : List Owner → List Owner
-  | [] => []
-  | first :: rest => first :: (uniqueOwners rest).filter (· != first)
+def uniqueOwners (owners : List Owner) : List Owner := owners.eraseDups
 
 theorem unique_owners_membership (owners : List Owner) (key : Owner) :
     key ∈ uniqueOwners owners ↔ key ∈ owners := by
-  induction owners with
-  | nil => simp [uniqueOwners]
-  | cons first rest ih =>
-    by_cases same : key = first <;> simp [uniqueOwners, ih, same]
+  exact List.mem_eraseDups
 
 theorem unique_owners_nodup (owners : List Owner) : (uniqueOwners owners).Nodup := by
-  induction owners with
-  | nil => simp [uniqueOwners]
-  | cons first rest ih =>
-    simp only [uniqueOwners, List.nodup_cons]
-    exact ⟨by simp, List.Pairwise.filter _ ih⟩
+  exact nodup_eraseDups owners
 
 def keys (rows : List Evidence) : List Owner := uniqueOwners (rows.map Evidence.owner)
 

@@ -1,12 +1,12 @@
 import PeriScribe.CoordinateReference
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 open PeriScribe.CoordinateReference
 
 def numbers (text : String) : Except String (List Int) :=
-  (text.splitOn " " |>.filter (· != "")).mapM fun value =>
-    match value.toInt? with
-    | some number => pure number
-    | none => .error s!"Expected integer: {value}"
+  (spaceFields text).mapM (readInteger "Expected integer")
 
 def candidate (bounds : List Int) (text : String) : Except String Candidate := do
   match ← numbers text with
@@ -45,15 +45,5 @@ def respond (line : String) : Except String (List Int) := do
       match item.kind with | .excluded => 0 | .outside => 1 | .matching => 2)
   | _ => throw "Expected axis, longitude, or selection"
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match respond line.trimAscii.toString with
-    | .ok response => output.putStrLn (String.intercalate " " (response.map toString))
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => renderFields <$> respond line

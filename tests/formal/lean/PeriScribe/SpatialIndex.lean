@@ -51,8 +51,7 @@ theorem tile_coordinates_are_unique (firstRow secondRow firstColumn secondColumn
 
 theorem bounded_axis_member (low value high : Nat) (lower : low ≤ value)
     (upper : value ≤ high) : value ∈ List.range' low (high + 1 - low) := by
-  apply List.mem_range'.mpr
-  exact ⟨value - low, by omega, by omega⟩
+  exact List.mem_range'_1.mpr ⟨lower, by omega⟩
 
 theorem envelope_does_not_skip_tiles (box : Box) (point : Point)
     (inside : within box point = true) : tile point ∈ tiles box := by
@@ -112,38 +111,21 @@ theorem sum_map_add (values : List Nat) (first second : Nat → Nat) :
 
 theorem sum_map_zero (values : List Nat) :
     (values.map (fun _ => (0 : Nat))).sum = 0 := by
-  induction values with
-  | nil => rfl
-  | cons first rest induction => simpa using induction
+  simp [List.map_const', List.sum_replicate_nat]
 
 theorem unique_tile_weight (identifiers : List Nat) (identifier : Nat)
     (unique : identifiers.Nodup) (present : identifier ∈ identifiers) :
     (identifiers.map
       (fun candidate => if identifier = candidate then 1 else 0)).sum = 1 := by
-  induction identifiers with
-  | nil => simp at present
-  | cons first rest induction =>
-    have distinct := List.nodup_cons.mp unique
-    rcases List.mem_cons.mp present with same | member
-    · subst first
-      have zero : (rest.map
-          (fun candidate => if identifier = candidate then 1 else 0)).sum = 0 := by
-        have allZero :
-            rest.map (fun candidate => if identifier = candidate then 1 else 0) =
-              rest.map (fun _ => 0) := by
-          apply List.map_congr_left
-          intro candidate member
-          have different : identifier ≠ candidate := by
-            intro equal
-            exact distinct.1 (equal ▸ member)
-          simp [different]
-        rw [allZero]
-        exact sum_map_zero rest
-      simp [zero]
-    · have different : identifier ≠ first := by
-        intro same
-        exact distinct.1 (same ▸ member)
-      simp [different, induction distinct.2 member]
+  have weight (tiles : List Nat) :
+      (tiles.map (fun tile => if identifier = tile then 1 else 0)).sum =
+        tiles.count identifier := by
+    induction tiles with
+    | nil => rfl
+    | cons tile rest induction =>
+      simp only [List.map_cons, List.sum_cons, induction, List.count_cons, beq_iff_eq]
+      simp [eq_comm, Nat.add_comm]
+  exact (weight identifiers).trans (unique.count_of_mem present)
 
 theorem indexed_count_equals_exhaustive (points : List Point) (box : Box)
     (contains : Point → Bool) (identifiers : List Nat)

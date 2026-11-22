@@ -2,17 +2,16 @@ import PeriScribe.AreaHistory
 import PeriScribe.Grouping
 import PeriScribe.Identity
 import PeriScribe.SpatialIndex
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.DomainOracle
 
 /-- Strict parsing keeps malformed conformance vectors from changing the test domain. -/
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => .ok value
-  | none => .error s!"Expected natural number: {text}"
+def natural : String → Except String Nat := readNatural "Expected natural number"
 
-def optional (text : String) : Except String (Option Nat) :=
-  if text = "-1" then pure none else some <$> natural text
+def optional : String → Except String (Option Nat) := readOptional "-1" natural
 
 def numbers (text : String) : Except String (List Nat) :=
   (text.splitOn ",").mapM natural
@@ -47,8 +46,6 @@ def report (text : String) : Except String AreaHistory.Report := do
       confirmation != "-1"⟩
   | _ => throw "Expected report time, acreage, source, confirmation"
 
-def text (values : List Nat) : String := String.intercalate " " (values.map toString)
-
 def optionalText (value : Option Nat) : String := (value.map toString).getD "-1"
 
 /-- The second oracle isolates domain transport from the pipeline command protocol. -/
@@ -59,10 +56,10 @@ def respond (words : List String) : Except String String := do
     let graph ← edges.mapM edge
     if graph.any (fun edge => edge.1 ≥ count || edge.2 ≥ count) then
       throw "Grouping edges must reference supplied vertices"
-    return text (Grouping.canonical count graph)
+    return renderFields (Grouping.canonical count graph)
   | ["tile", coordinates] => return toString (SpatialIndex.tile (← point coordinates))
   | ["tiles", low, high] =>
-    return text (SpatialIndex.tiles ⟨← point low, ← point high⟩)
+    return renderFields (SpatialIndex.tiles ⟨← point low, ← point high⟩)
   | "count" :: low :: high :: points =>
     let box := SpatialIndex.Box.mk (← point low) (← point high)
     let stored ← points.mapM point
@@ -82,7 +79,7 @@ def respond (words : List String) : Except String String := do
       let reporting ← (reports.trimAscii.toString.splitOn " ").filter (· != "")
         |>.mapM report
       let estimates := AreaHistory.history mappings reporting
-      return text (estimates.flatMap fun estimate =>
+      return renderFields (estimates.flatMap fun estimate =>
         [estimate.time, estimate.evidence.time, estimate.evidence.area,
           estimate.evidence.provenance, if estimate.reported then 1 else 0])
     | _ => throw "Expected mappings | reports"
@@ -116,16 +113,5 @@ def respond (words : List String) : Except String String := do
 
 end PeriScribe.DomainOracle
 
-/-- One process handles batches so exhaustive finite conformance stays inexpensive. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.DomainOracle.respond (line.trimAscii.toString.splitOn " ") with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.DomainOracle.respond (line.splitOn " ")

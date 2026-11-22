@@ -1,5 +1,5 @@
 ---------------------- MODULE BrowserSnapshotFreshness ----------------------
-EXTENDS Naturals, Integers, Sequences, FiniteSets
+EXTENDS Integers, Sequences, ModelCollections
 
 CONSTANT MaximumSteps
 Minute == 60000
@@ -42,13 +42,12 @@ Next == (\E event \in AcceptedEvents: Accept(event))
         \/ (\E event \in ClockEvents: Observe(event))
 Spec == Init /\ [][Next]_variables
 
-Latest(indices) == CHOOSE latest \in indices: \A index \in indices: latest >= index
 ClockIndices(index) == {position \in 1..index: trace[position] \in ClockEvents}
 ClockAt(index) == IF ClockIndices(index) = {} THEN 0
-                  ELSE ClockValue(trace[Latest(ClockIndices(index))])
+                  ELSE ClockValue(trace[Maximum(ClockIndices(index))])
 AcceptedIndices == {index \in DOMAIN trace: trace[index] \in AcceptedEvents}
 ExpectedGeneration == IF AcceptedIndices = {} THEN 0
-    ELSE LET index == Latest(AcceptedIndices)
+    ELSE LET index == Maximum(AcceptedIndices)
          IN GenerationValue(trace[index], ClockAt(index))
 
 TypeOK == /\ clock \in {0, Limit, Limit + 1, 402 * Minute}

@@ -1,5 +1,8 @@
 import PeriScribe.NumericalPolicy
 import PeriScribe.Scoring
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 open PeriScribe.NumericalPolicy
 
@@ -25,7 +28,7 @@ def number (text : String) : Except String Int := do
   | _ => throw s!"Invalid shifted integer: {text}"
 
 def numbers (text : String) : Except String (List Int) :=
-  (text.splitOn " " |>.filter (· != "")).mapM number
+  (spaceFields text).mapM number
 
 def bit (value : Bool) : Int := if value then 1 else 0
 
@@ -68,15 +71,5 @@ def respond (line : String) : Except String (List Int) := do
     | _ => throw "Expected value and tiers"
   | _ => throw "Expected numerical policy operation"
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match respond line.trimAscii.toString with
-    | .ok response => output.putStrLn (String.intercalate " " (response.map toString))
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => renderFields <$> respond line

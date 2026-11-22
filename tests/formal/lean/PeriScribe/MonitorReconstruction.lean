@@ -88,7 +88,7 @@ theorem ordinary_preserves_outcome (run : Run) (event : Event)
     (ordinary : event.kind = .ordinary) : (stepRun run event).status = run.status := by
   simp [stepRun, ordinary]
 
-def isPrefix (a b : Path) : Bool := a == b.take a.length
+def isPrefix (a b : Path) : Bool := a.isPrefixOf b
 
 def phaseStep (path : Path) (status : Status) (event : Kind × Path × Bool) : Status :=
   let observed :=

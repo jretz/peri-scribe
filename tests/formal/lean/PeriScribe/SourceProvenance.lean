@@ -1,35 +1,30 @@
+import PeriScribe.Memoization
 import PeriScribe.RetainedSourceIndex
 
 namespace PeriScribe.SourceProvenance
 
 /-- Keys include the lexical directory and path; values contain no filesystem evidence. -/
 def Valid {Key Value : Type} (derive : Key → Value) (memo : Key → Option Value) : Prop :=
-  ∀ key value, memo key = some value → value = derive key
+  Memoization.Valid derive memo
 
 def result {Key Value : Type} (derive : Key → Value)
     (memo : Key → Option Value) (key : Key) : Value :=
-  (memo key).getD (derive key)
+  Memoization.result derive memo key
 
 def remember {Key Value : Type} [DecidableEq Key] (memo : Key → Option Value)
     (key : Key) (value : Value) : Key → Option Value :=
-  fun query => if query = key then some value else memo query
+  Memoization.remember memo key value
 
 theorem result_equals_derivation {Key Value : Type} (derive : Key → Value)
     (memo : Key → Option Value) (valid : Valid derive memo) (key : Key) :
     result derive memo key = derive key := by
-  cases retained : memo key with
-  | none => simp [result, retained]
-  | some value => simpa [result, retained] using valid key value retained
+  exact Memoization.result_equals_derivation derive memo valid key
 
 theorem remember_preserves_validity {Key Value : Type} [DecidableEq Key]
     (derive : Key → Value) (memo : Key → Option Value) (valid : Valid derive memo)
     (key : Key) : Valid derive (remember memo key (result derive memo key)) := by
-  intro query value retained
-  by_cases same : query = key
-  · subst query
-    simp [remember] at retained
-    exact retained.symm.trans (result_equals_derivation derive memo valid key)
-  · exact valid query value (by simpa [remember, same] using retained)
+  rw [result_equals_derivation derive memo valid key]
+  exact Memoization.remember_derived derive memo valid key
 
 def trace {Key Value : Type} [DecidableEq Key] (derive : Key → Value)
     (memo : Key → Option Value) : List Key → List Value

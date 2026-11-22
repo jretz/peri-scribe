@@ -17,14 +17,16 @@ Init == /\ exited = 0
         /\ success = FALSE
         /\ admitted = 0
 
+SessionOpen == ~aborted /\ ~success
+
 OrdinaryExit ==
-    /\ ~aborted /\ ~success /\ exited < 4
+    /\ SessionOpen /\ exited < 4
     /\ exited' = exited + 1
     /\ UNCHANGED <<proof, qa, formal, ordinaryValidated, regularPassed,
                    formalPassed, aborted, success, admitted>>
 
 ProofStep ==
-    /\ ~aborted /\ ~success /\ proof \in {"models", "lean", "pristine"}
+    /\ SessionOpen /\ proof \in {"models", "lean", "pristine"}
     /\ proof' = CASE proof = "models" -> "lean"
                     [] proof = "lean" -> "pristine"
                     [] OTHER -> "done"
@@ -32,45 +34,45 @@ ProofStep ==
                    formalPassed, aborted, success, admitted>>
 
 OrdinaryValidation ==
-    /\ ~aborted /\ ~success /\ exited = 4 /\ ~ordinaryValidated
+    /\ SessionOpen /\ exited = 4 /\ ~ordinaryValidated
     /\ ordinaryValidated' = TRUE
     /\ UNCHANGED <<exited, proof, qa, formal, regularPassed,
                    formalPassed, aborted, success, admitted>>
 
 QAStart ==
-    /\ ~aborted /\ ~success /\ ordinaryValidated /\ qa = "waiting"
+    /\ SessionOpen /\ ordinaryValidated /\ qa = "waiting"
     /\ qa' = "running"
     /\ UNCHANGED <<exited, proof, formal, ordinaryValidated, regularPassed,
                    formalPassed, aborted, success, admitted>>
 
 RegularExit ==
-    /\ ~aborted /\ ~success /\ qa = "running"
+    /\ SessionOpen /\ qa = "running"
     /\ qa' = "closed" /\ regularPassed' = TRUE
     /\ UNCHANGED <<exited, proof, formal, ordinaryValidated,
                    formalPassed, aborted, success, admitted>>
 
 FormalStart ==
-    /\ ~aborted /\ ~success /\ formal = "waiting"
+    /\ SessionOpen /\ formal = "waiting"
     /\ proof = "done" /\ regularPassed /\ qa = "closed"
     /\ formal' = "running" /\ admitted' = 5
     /\ UNCHANGED <<exited, proof, qa, ordinaryValidated, regularPassed,
                    formalPassed, aborted, success>>
 
 FormalExit ==
-    /\ ~aborted /\ ~success /\ formal = "running"
+    /\ SessionOpen /\ formal = "running"
     /\ formal' = "closed" /\ formalPassed' = TRUE
     /\ UNCHANGED <<exited, proof, qa, ordinaryValidated, regularPassed,
                    aborted, success, admitted>>
 
 Finish ==
-    /\ ~aborted /\ ~success /\ formalPassed /\ regularPassed
+    /\ SessionOpen /\ formalPassed /\ regularPassed
     /\ ordinaryValidated /\ proof = "done" /\ formal = "closed"
     /\ success' = TRUE
     /\ UNCHANGED <<exited, proof, qa, formal, ordinaryValidated, regularPassed,
                    formalPassed, aborted, admitted>>
 
 Abort ==
-    /\ ~aborted /\ ~success /\ aborted' = TRUE
+    /\ SessionOpen /\ aborted' = TRUE
     /\ UNCHANGED <<exited, proof, qa, formal, ordinaryValidated, regularPassed,
                    formalPassed, success, admitted>>
 

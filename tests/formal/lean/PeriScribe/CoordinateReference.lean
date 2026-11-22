@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.CoordinateReference
 
@@ -89,9 +89,7 @@ structure Candidate where
   kind : Kind
   deriving DecidableEq, BEq, Repr
 
-def singleton : List Nat → Option Nat
-  | [key] => some key
-  | _ => none
+def singleton : List Nat → Option Nat := onlyElement?
 
 def keysOf (kind : Kind) (candidates : List Candidate) : List Nat :=
   (candidates.filter (fun candidate => decide (candidate.kind = kind))).map
@@ -105,25 +103,15 @@ def select (hasGeometry : Bool) (candidates : List Candidate) : Option Nat :=
   | foundKeys => singleton foundKeys
 
 theorem singleton_exact (keys : List Nat) (key : Nat) :
-    singleton keys = some key ↔ keys = [key] := by
-  cases keys with
-  | nil => simp [singleton]
-  | cons first rest => cases rest <;> simp [singleton]
+    singleton keys = some key ↔ keys = [key] :=
+  onlyElement?_eq_some
 
 theorem singleton_permutation (first second : List Nat) (same : first.Perm second) :
     singleton first = singleton second := by
-  cases found : singleton first with
-  | none =>
-    cases other : singleton second with
-    | none => rfl
-    | some key =>
-      have secondOne := (singleton_exact second key).mp other
-      have firstOne : first = [key] := by simpa [secondOne] using same
-      simp [firstOne, singleton] at found
-  | some key =>
-    have firstOne := (singleton_exact first key).mp found
-    have secondOne : second = [key] := by simpa [firstOne] using same.symm
-    simp [secondOne, singleton]
+  apply Option.ext
+  intro key
+  rw [singleton_exact, singleton_exact, ← List.perm_singleton, ← List.perm_singleton]
+  exact ⟨same.symm.trans, same.trans⟩
 
 theorem keys_of_permutation (kind : Kind) (first second : List Candidate)
     (same : first.Perm second) : (keysOf kind first).Perm (keysOf kind second) :=

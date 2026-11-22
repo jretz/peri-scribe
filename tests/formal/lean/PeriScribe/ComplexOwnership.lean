@@ -52,21 +52,9 @@ theorem unique_ignores_order_and_duplicates {α : Type} [BEq α] [LawfulBEq α]
     (first second : List α)
     (sameMembers : ∀ value, value ∈ first ↔ value ∈ second) :
     unique first = unique second := by
-  have same : ∀ value, unique first = some value ↔ unique second = some value := by
-    intro value
-    rw [unique_iff, unique_iff]
-    constructor
-    · rintro ⟨present, allSame⟩
-      exact ⟨(sameMembers value).mp present,
-        fun other member => allSame other ((sameMembers other).mpr member)⟩
-    · rintro ⟨present, allSame⟩
-      exact ⟨(sameMembers value).mpr present,
-        fun other member => allSame other ((sameMembers other).mp member)⟩
-  cases one : unique first <;> cases two : unique second
-  · rfl
-  · exact False.elim (by simpa [one] using (same _).mpr two)
-  · exact False.elim (by simpa [two] using (same _).mp one)
-  · exact ((same _).mp one).symm.trans two
+  apply Option.ext
+  intro value
+  simp only [unique_iff, sameMembers]
 
 theorem parent_aliases_have_one_key (aliases : Aliases) (first second parent : Nat)
     (one : aliases first = some parent) (two : aliases second = some parent) :

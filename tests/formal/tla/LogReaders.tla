@@ -89,10 +89,9 @@ TypeOK ==
     /\ owner \in {"none", "writer", "reader"}
     /\ reading \in {"idle", "reset", "archive", "plain", "release"}
     /\ completed \in 0..MaximumReads
-    /\ selectedArchive \in Seq({1, 2}) /\ selectedPlain \in Seq({1, 2})
-    /\ observed \in Seq({1, 2}) /\ snapshot \in Seq({1, 2})
-    /\ delivered \in Seq({1, 2}) /\ retained \in Seq({1, 2})
-    /\ seenArchive \in Seq({1, 2}) /\ cursor \in 0..2 /\ needsReplay \in BOOLEAN
+    /\ {selectedArchive, selectedPlain, observed, snapshot, delivered, retained,
+        seenArchive} \subseteq Rotation!RecordSequences
+    /\ cursor \in 0..2 /\ needsReplay \in BOOLEAN
 NoLossOrDuplication == Rotation!NoLossOrDuplication
 CoherentSelection == owner = "reader" =>
     selectedArchive \o selectedPlain = snapshot /\ snapshot = expected

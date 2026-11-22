@@ -16,16 +16,6 @@ def corrected {Point : Type} : List (Footprint Point) → List (Footprint Point)
   | footprint :: rest =>
     (fun point => footprint point ∧ suffixIntersection rest point) :: corrected rest
 
-/-- Each observation intersects the already corrected successor. -/
-def reverseIntersections {Point : Type} :
-    List (Footprint Point) → List (Footprint Point)
-  | [] => []
-  | footprint :: rest =>
-    match reverseIntersections rest with
-    | [] => [footprint]
-    | later :: remaining =>
-      (fun point => footprint point ∧ later point) :: later :: remaining
-
 /-- Concrete representations share the reverse recurrence through intersection. -/
 def reverseCombine {Value : Type} (combine : Value → Value → Value) :
     List Value → List Value
@@ -35,6 +25,11 @@ def reverseCombine {Value : Type} (combine : Value → Value → Value) :
     | [] => [value]
     | later :: remaining => combine value later :: later :: remaining
 
+/-- Each observation intersects the already corrected successor. -/
+def reverseIntersections {Point : Type} (history : List (Footprint Point)) :
+    List (Footprint Point) :=
+  reverseCombine (fun left right point => left point ∧ right point) history
+
 theorem concrete_recurrence_refines_set_recurrence {Value Point : Type}
     (combine : Value → Value → Value) (encode : Value → Footprint Point)
     (intersection : ∀ left right,
@@ -42,10 +37,11 @@ theorem concrete_recurrence_refines_set_recurrence {Value Point : Type}
     (history : List Value) :
     (reverseCombine combine history).map encode =
       reverseIntersections (history.map encode) := by
+  unfold reverseIntersections
   induction history with
   | nil => rfl
   | cons first rest induction =>
-    rw [reverseCombine, List.map_cons, reverseIntersections, ← induction]
+    rw [reverseCombine, List.map_cons, reverseCombine, ← induction]
     cases reverseCombine combine rest with
     | nil => rfl
     | cons later remaining =>
@@ -69,17 +65,15 @@ theorem boolean_recurrence_matches_ideal_sets {Point : Type}
 theorem reverse_recurrence_matches_all_later_intersections {Point : Type}
     (history : List (Footprint Point)) :
     reverseIntersections history = corrected history := by
+  unfold reverseIntersections
   induction history with
   | nil => rfl
   | cons first rest induction =>
     cases rest with
     | nil =>
-      simp only [reverseIntersections, corrected]
-      congr 1
-      funext point
-      exact propext (by simp [suffixIntersection])
+      simp [reverseCombine, corrected, suffixIntersection]
     | cons next tail =>
-      rw [reverseIntersections, induction]
+      rw [reverseCombine, induction]
       rfl
 
 theorem corrected_length {Point : Type} (history : List (Footprint Point)) :
@@ -137,16 +131,14 @@ def Nested {Point : Type} (previous : Footprint Point) : List (Footprint Point) 
   | current :: rest => (∀ point, previous point → current point) ∧ Nested current rest
 
 /-- Rings start from an explicit baseline, normally the empty set. -/
-def rings {Point : Type} (previous : Footprint Point) :
-    List (Footprint Point) → List (Footprint Point)
-  | [] => []
-  | current :: rest => ring previous current :: rings current rest
+def rings {Point : Type} (previous : Footprint Point)
+    (history : List (Footprint Point)) : List (Footprint Point) :=
+  List.zipWith ring (previous :: history) history
 
 /-- Carrying a baseline makes the empty-history case total. -/
-def finalFootprint {Point : Type} (previous : Footprint Point) :
-    List (Footprint Point) → Footprint Point
-  | [] => previous
-  | current :: rest => finalFootprint current rest
+def finalFootprint {Point : Type} (previous : Footprint Point)
+    (history : List (Footprint Point)) : Footprint Point :=
+  history.getLastD previous
 
 theorem corrected_nested_from_baseline {Point : Type}
     (history : List (Footprint Point)) (previous : Footprint Point)
@@ -171,10 +163,9 @@ theorem correction_preserves_final_observation {Point : Type}
   | cons first rest induction =>
     cases rest with
     | nil =>
-      funext point
-      exact propext (by simp [corrected, finalFootprint, suffixIntersection])
+      simp [corrected, finalFootprint, suffixIntersection]
     | cons next tail =>
-      simpa only [corrected, finalFootprint] using induction previous
+      simpa only [corrected, finalFootprint, List.getLastD_cons] using induction next
 
 theorem ring_union_reconstructs_final_footprint {Point : Type}
     (history : List (Footprint Point)) (previous : Footprint Point)
@@ -187,7 +178,8 @@ theorem ring_union_reconstructs_final_footprint {Point : Type}
     have step := growth_ring_reconstructs_nested_footprint
       previous current nested.1 point
     have later := induction current nested.2
-    simp only [rings, List.mem_cons, exists_eq_or_imp, finalFootprint]
+    simp only [rings, List.zipWith_cons_cons, List.mem_cons, exists_eq_or_imp,
+      finalFootprint, List.getLastD_cons] at later ⊢
     rw [← later, ← step]
     exact or_assoc.symm
 
@@ -199,7 +191,7 @@ theorem rings_avoid_baseline {Point : Type}
   induction history generalizing previous with
   | nil => simp [rings] at present
   | cons current rest induction =>
-    simp only [rings, List.mem_cons] at present
+    simp only [rings, List.zipWith_cons_cons, List.mem_cons] at present
     rcases present with first | later
     · subst boundary
       exact inside.2

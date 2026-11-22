@@ -10,11 +10,22 @@ The proofs use Lean's standard libraries without external packages. The tool ver
 comes from the repository's mise configuration and lockfile; this directory has no
 independent toolchain pin.
 
+The [list helpers](PeriScribe/List.lean) cover unique matches, sorted timelines, and
+selection of the latest eligible observation. Both perimeter models use the same
+[provenance lemmas](PeriScribe/PerimeterProvenance.lean) to account for every source
+when they merge observations. Source paths, geometry projections, and identity
+lookups share the [memoization contract](PeriScribe/Memoization.lean) that a valid
+cached result equals a fresh computation.
+
 Run `mise formal-lean` from the repository root. The task builds every proof and
 all executable references registered as default targets in `lakefile.toml`. Run
 `mise formal-conformance` to compare executable Lean definitions with the Python
 implementation. For direct development, enter this directory under the mise
 environment and run `lake build`.
+
+The executables share a [line protocol](PeriScribe/OracleProtocol.lean) for reading
+requests, parsing numbers, and reporting errors. Each executable defines its request
+fields and evaluates the corresponding policy.
 
 Lake treats warnings as errors. `PeriScribe/Audit.lean` checks the transitive axiom
 dependencies of every theorem in the `PeriScribe` namespace. Only Lean's standard

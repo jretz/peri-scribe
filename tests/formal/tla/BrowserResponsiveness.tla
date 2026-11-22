@@ -1,5 +1,5 @@
 ------------------------- MODULE BrowserResponsiveness -------------------------
-EXTENDS Naturals, Integers, Sequences, FiniteSets
+EXTENDS Integers, Sequences, FiniteSets, ModelCollections
 
 CONSTANT MaximumSteps
 Events == {"response", "reject", "advance", "delay", "dispatch"}
@@ -34,9 +34,7 @@ Spec == Init /\ [][Next]_variables
 TimeAt(index) == Cardinality({step \in 1..index:
     trace[step] \in {"advance", "delay"}})
 Responses == {index \in DOMAIN trace: trace[index] = "response"}
-LatestResponse == IF Responses = {} THEN 0
-                  ELSE CHOOSE latest \in Responses:
-                      \A previous \in Responses: latest >= previous
+LatestResponse == IF Responses = {} THEN 0 ELSE Maximum(Responses)
 ExpectedResponseTime == IF LatestResponse = 0 THEN -1 ELSE TimeAt(LatestResponse)
 ExpectedDeadline == IF LatestResponse = 0 THEN 2 ELSE TimeAt(LatestResponse) + 2
 ProcessedSilence == \E index \in (LatestResponse + 1)..Len(trace):

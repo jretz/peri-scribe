@@ -1,11 +1,11 @@
 import PeriScribe.LogSeeking
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 open PeriScribe.LogSeeking
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => throw s!"Invalid natural number: {text}"
+def natural : String → Except String Nat := readNatural "Invalid natural number"
 
 def record (text : String) : Except String Record := do
   match text.splitOn ":" with
@@ -33,18 +33,8 @@ def respond (line : String) : Except String String := do
     let compressed := safeWindow since upperBound records
     let values := [start, searched, plain.length] ++ plain.map Record.serial ++
       [compressed.length] ++ compressed.map Record.serial
-    return String.intercalate " " (values.map toString)
+    return renderFields values
   | _ => throw "Expected cutoff|upper|unfinished-bytes|records"
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match respond line.trimAscii.toString with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle respond

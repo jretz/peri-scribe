@@ -91,21 +91,17 @@ theorem exact_overlap_has_candidate (first second : Shape)
     (hit : overlap first second = true) : candidate first second = true := by
   obtain ⟨part, present, other, included, overlap⟩ := by
     simpa [overlap] using hit
-  cases firstBounds : envelope first with
-  | none =>
-    have empty := (empty_envelope_iff first).mp firstBounds
-    simp [empty] at present
-  | some firstBox =>
-    cases secondBounds : envelope second with
-    | none =>
-      have empty := (empty_envelope_iff second).mp secondBounds
-      simp [empty] at included
-    | some secondBox =>
-      simp only [candidate, firstBounds, secondBounds]
-      exact intersections_survive_enclosures part other firstBox secondBox
-        (envelope_encloses_every_part first firstBox part firstBounds present)
-        (envelope_encloses_every_part second secondBox other secondBounds included)
-        overlap
+  have boundsFor {shape : Shape} {box : Box} (member : box ∈ shape) :
+      ∃ bounds, envelope shape = some bounds ∧ encloses bounds box := by
+    have nonempty : envelope shape ≠ none :=
+      fun missing => List.ne_nil_of_mem member ((empty_envelope_iff shape).mp missing)
+    obtain ⟨bounds, computed⟩ := Option.ne_none_iff_exists'.mp nonempty
+    exact ⟨bounds, computed, envelope_encloses_every_part _ _ _ computed member⟩
+  obtain ⟨firstBox, firstBounds, firstEncloses⟩ := boundsFor present
+  obtain ⟨secondBox, secondBounds, secondEncloses⟩ := boundsFor included
+  simpa [candidate, firstBounds, secondBounds] using
+    intersections_survive_enclosures part other firstBox secondBox
+      firstEncloses secondEncloses overlap
 
 structure Query where
   identity : Nat

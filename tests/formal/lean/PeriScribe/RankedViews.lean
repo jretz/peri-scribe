@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.RankedViews
 
@@ -130,21 +130,29 @@ theorem retain_keeps_owner_maximum (key : α → Nat) (value : α → Int)
           exact False.elim (absent (by simp [← same]))
         · exact induction (key first :: seen) remaining tail belongs
 
-def precedes (first second : Score) : Bool :=
-  decide (second.value < first.value ∨
-    (first.value = second.value ∧ first.name ≤ second.name))
+/-- A higher score comes first. Tied scores use ascending names in both ranked views. -/
+def scoreOrder (score : α → Int) (name : α → Nat) (first second : α) : Bool :=
+  decide (score second < score first ∨
+    (score first = score second ∧ name first ≤ name second))
+
+theorem score_order_sorted (score : α → Int) (name : α → Nat) (rows : List α) :
+    (rows.mergeSort (scoreOrder score name)).Pairwise
+      (fun a b => scoreOrder score name a b = true) := by
+  apply List.pairwise_mergeSort
+  · intro first middle last one two
+    simp only [scoreOrder, decide_eq_true_eq] at *
+    omega
+  · intro first second
+    simp only [scoreOrder, Bool.or_eq_true, decide_eq_true_eq]
+    omega
+
+def precedes : Score → Score → Bool := scoreOrder Score.value Score.name
 
 def sorted (scores : List Score) : List Score := scores.mergeSort precedes
 
 theorem scores_are_ordered (scores : List Score) :
-    (sorted scores).Pairwise (fun a b => precedes a b = true) := by
-  apply List.pairwise_mergeSort
-  · intro first middle last one two
-    simp only [precedes, decide_eq_true_eq] at *
-    omega
-  · intro first second
-    simp only [precedes, Bool.or_eq_true, decide_eq_true_eq]
-    omega
+    (sorted scores).Pairwise (fun a b => precedes a b = true) :=
+  score_order_sorted Score.value Score.name scores
 
 def candidates (fires : List Fire) (scores : List Score) : List Nat :=
   (sorted scores).filterMap fun score => (resolve fires score).map Fire.owner
@@ -197,7 +205,7 @@ theorem associated_score_is_owner_maximum (fires : List Fire) (scores : List Sco
     obtain ⟨firstFire, _, firstSame⟩ := Option.map_eq_some_iff.mp firstMapped
     obtain ⟨secondFire, _, secondSame⟩ := Option.map_eq_some_iff.mp secondMapped
     rw [← firstSame, ← secondSame]
-    simp only [precedes, decide_eq_true_eq] at ordered
+    simp only [precedes, scoreOrder, decide_eq_true_eq] at ordered
     change second.value ≤ first.value
     omega
   have member : (owner, candidate) ∈ rows := by
@@ -303,44 +311,23 @@ structure Measurement where
   deriving Repr, DecidableEq
 
 def latest (now : Int) (rows : List Measurement) : Option Measurement :=
-  ((rows.filter (fun row => decide (row.time ≤ now))).mergeSort
-    (fun a b => decide (a.time ≤ b.time))).getLast?
+  latestAtOrBefore Measurement.time now rows
 
 theorem latest_has_past_evidence (now : Int) (rows : List Measurement)
     (row : Measurement) (chosen : latest now rows = some row) :
-    row ∈ rows ∧ row.time ≤ now := by
-  have member := List.mem_of_getLast? chosen
-  unfold latest at member
-  simpa [latest] using member
+    row ∈ rows ∧ row.time ≤ now :=
+  latestAtOrBefore_mem chosen
 
 theorem latest_ignores_future_append (now : Int) (rows : List Measurement)
     (future : Measurement) (later : now < future.time) :
     latest now (rows ++ [future]) = latest now rows := by
-  simp [latest, List.filter_append, Int.not_le.mpr later]
+  simp [latest, latestAtOrBefore, List.filter_append, Int.not_le.mpr later]
 
 theorem latest_is_maximum_past_time (now : Int) (rows : List Measurement)
     (selected candidate : Measurement) (chosen : latest now rows = some selected)
     (member : candidate ∈ rows) (past : candidate.time ≤ now) :
-    candidate.time ≤ selected.time := by
-  let ordered := (rows.filter (fun row => decide (row.time ≤ now))).mergeSort
-    (fun a b => decide (a.time ≤ b.time))
-  have ordering : ordered.Pairwise (fun a b => a.time ≤ b.time) := by
-    apply List.Pairwise.imp (fun {_ _} relation => of_decide_eq_true relation)
-    apply List.pairwise_mergeSort
-    · intro a b c one two
-      simp only [decide_eq_true_eq] at *
-      omega
-    · intro a b
-      simp only [Bool.or_eq_true, decide_eq_true_eq]
-      omega
-  have present : candidate ∈ ordered := by simp [ordered, member, past]
-  obtain ⟨before, decomposition⟩ := List.getLast?_eq_some_iff.mp chosen
-  change ordered = before ++ [selected] at decomposition
-  rw [decomposition] at ordering present
-  rcases List.mem_append.mp present with earlier | last
-  · exact (List.pairwise_append.mp ordering).2.2 candidate earlier selected (by simp)
-  · have same : candidate = selected := by simpa using last
-    simp [same]
+    candidate.time ≤ selected.time :=
+  latestAtOrBefore_maximal chosen member past
 
 def growth (now width : Int) (rows : List Measurement) : Option (Int × Int) := do
   let current ← latest now rows

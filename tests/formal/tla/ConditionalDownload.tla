@@ -23,11 +23,12 @@ Request ==
     /\ phase' = "response"
     /\ UNCHANGED <<previous, validators, final, staged, validated, outcome>>
 
-NotModified ==
-    /\ phase = "response"
+ReturnPrevious ==
     /\ phase' = "done"
     /\ outcome' = IF previous = 1 THEN "cached" ELSE "fatal"
     /\ UNCHANGED <<previous, validators, final, request, staged, validated>>
+
+NotModified == phase = "response" /\ ReturnPrevious
 
 Download ==
     /\ phase = "response"
@@ -54,11 +55,7 @@ Publish ==
     /\ outcome' = "fresh"
     /\ UNCHANGED <<previous, validators, request, staged, validated>>
 
-Fail ==
-    /\ phase \in {"response", "convert", "validate", "publish"}
-    /\ phase' = "done"
-    /\ outcome' = IF previous = 1 THEN "cached" ELSE "fatal"
-    /\ UNCHANGED <<previous, validators, final, request, staged, validated>>
+Fail == phase \in {"response", "convert", "validate", "publish"} /\ ReturnPrevious
 
 Crash ==
     /\ phase \in {"response", "convert", "validate", "publish", "done"}

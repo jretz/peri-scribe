@@ -28,9 +28,7 @@ def triangle (origin a b : Point) : Moment :=
   ⟨cross, (origin.x + a.x + b.x) * cross,
     (origin.y + a.y + b.y) * cross⟩
 
-def sum : List Moment → Moment
-  | [] => zero
-  | a :: rest => add a (sum rest)
+def sum : List Moment → Moment := List.foldr add zero
 
 def normalize (a : Moment) : Moment :=
   if a.area < 0 then negate a else if a.area = 0 then zero else a
@@ -55,16 +53,15 @@ theorem add_commutative (a b : Moment) : add a b = add b a := by
   cases a; cases b; simp [add, Int.add_comm]
 
 theorem sum_append (a b : List Moment) : sum (a ++ b) = add (sum a) (sum b) := by
-  induction a with
-  | nil => simp [sum, add, zero]
-  | cons first rest induction => simp [sum, induction, add_associative]
+  haveI : Std.Associative add := ⟨add_associative⟩
+  have identity (moment : Moment) : add zero moment = moment := by simp [zero, add]
+  simpa only [sum, List.foldr_append, identity] using
+    (List.foldr_assoc (op := add) (l := a) (a₁ := zero) (a₂ := b.foldr add zero))
 
 theorem sum_reordered (a b : List Moment) (same : a.Perm b) : sum a = sum b := by
-  induction same with
-  | nil => rfl
-  | cons a same induction => simp [sum, induction]
-  | swap a b rest => simp [sum, ← add_associative, add_commutative a b]
-  | trans _ _ first second => exact first.trans second
+  apply same.foldr_eq' _ zero
+  intro x _ y _ z
+  rw [← add_associative, add_commutative y x, add_associative]
 
 theorem triangle_orientation (origin a b : Point) :
     triangle origin b a = negate (triangle origin a b) := by
@@ -86,22 +83,19 @@ theorem fan_matches_translated_shoelace (origin a b : Point) :
 
 theorem sum_negated (values : List Moment) :
     sum (values.map negate) = negate (sum values) := by
-  induction values with
-  | nil => rfl
-  | cons first rest induction =>
-    simp only [List.map_cons, sum, induction, add, negate, Moment.mk.injEq]
-    omega
+  apply List.foldr_map_hom (g := negate) (a := zero)
+  intro first second
+  simp [add, negate, Int.neg_add]
 
 theorem sum_translated (moments : List Moment) (offset : Point) :
     sum (moments.map (translated · offset)) = translated (sum moments) offset := by
-  induction moments with
-  | nil => simp [sum, translated, zero]
-  | cons first rest induction =>
-    change add (translated first offset) (sum (rest.map (translated · offset))) =
-      translated (add first (sum rest)) offset
-    rw [induction]
-    simp only [add, translated, Moment.mk.injEq]
-    grind
+  have translatedZero : translated zero offset = zero := by simp [translated, zero]
+  unfold sum
+  conv => lhs; rw [← translatedZero]
+  apply List.foldr_map_hom (g := (translated · offset))
+  intro first second
+  simp only [translated, add, Moment.mk.injEq]
+  grind
 
 theorem fan_translation (origin offset : Point) (edges : List (Point × Point)) :
     fan (move origin offset) (edges.map fun (a, b) => (move a offset, move b offset)) =
@@ -152,7 +146,9 @@ theorem multipart_flatten (parts : List (List Moment)) :
     sum (parts.map sum) = sum parts.flatten := by
   induction parts with
   | nil => rfl
-  | cons first rest induction => simp [sum, sum_append, induction]
+  | cons first rest induction =>
+    change add (sum first) (sum (rest.map sum)) = sum (first ++ rest.flatten)
+    rw [sum_append, induction]
 
 /-- Cross-multiplication states centroid weighting without rounding rational results. -/
 theorem weighted_centroid (a b : Moment) (x y : Int)
@@ -270,14 +266,7 @@ theorem converted_chunks_preserve_features (limit budget : Nat)
   rw [← List.map_flatten, chunks_preserve]
 
 theorem archive_member_boundaries (members : List (List Feature)) :
-    accepted members.flatten = (members.map accepted).flatten := by
-  induction members with
-  | nil => rfl
-  | cons first rest induction =>
-    change accepted (first ++ rest.flatten) =
-      accepted first ++ (rest.map accepted).flatten
-    rw [accepted, List.filter_append]
-    change accepted first ++ accepted rest.flatten = _
-    rw [induction]
+    accepted members.flatten = (members.map accepted).flatten :=
+  List.filter_flatten
 
 end PeriScribe.BuildingCentroids

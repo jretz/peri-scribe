@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.FireActivity
 
@@ -19,15 +19,9 @@ def lastSamples : List Observation → List Observation
 def visible (reference : Int) (rows : List Observation) : List Observation :=
   lastSamples (rows.filter (fun row => row.time ≤ reference))
 
-/-- Select the greatest eligible timestamp independently of input ordering. -/
-def baseline (cutoff : Int) : List Observation → Option Observation
-  | [] => none
-  | first :: rest =>
-    match baseline cutoff rest with
-    | none => if first.time ≤ cutoff then some first else none
-    | some selected =>
-      if first.time ≤ cutoff ∧ selected.time < first.time then some first
-      else some selected
+/-- The latest eligible observation supplies the starting area of a growth window. -/
+def baseline (cutoff : Int) (rows : List Observation) : Option Observation :=
+  latestAtOrBefore Observation.time cutoff rows
 
 /-- A peak counts a rebound once and never turns a decrease into growth. -/
 def peak (initial : Nat) (rows : List Observation) : Nat :=
@@ -83,85 +77,25 @@ theorem last_samples_single_time (time : Int) (first last : Nat) :
 
 theorem baseline_is_past (cutoff : Int) (rows : List Observation)
     (selected : Observation) (found : baseline cutoff rows = some selected) :
-    selected ∈ rows ∧ selected.time ≤ cutoff := by
-  induction rows generalizing selected with
-  | nil => simp [baseline] at found
-  | cons first rest induction =>
-    simp only [baseline] at found
-    cases previous : baseline cutoff rest with
-    | none =>
-      simp only [previous] at found
-      split at found
-      · simp only [Option.some.injEq] at found
-        subst selected
-        simp_all
-      · simp at found
-    | some row =>
-      simp only [previous] at found
-      split at found
-      · simp only [Option.some.injEq] at found
-        subst selected
-        simp_all
-      · simp only [Option.some.injEq] at found
-        subst selected
-        obtain ⟨member, past⟩ := induction row previous
-        exact ⟨List.mem_cons_of_mem _ member, past⟩
+    selected ∈ rows ∧ selected.time ≤ cutoff :=
+  latestAtOrBefore_mem found
 
 theorem baseline_none_is_all_future (cutoff : Int) (rows : List Observation)
     (missing : baseline cutoff rows = none) (row : Observation) (member : row ∈ rows) :
     cutoff < row.time := by
-  induction rows with
-  | nil => simp at member
-  | cons first rest induction =>
-    simp only [baseline] at missing
-    cases previous : baseline cutoff rest with
-    | none =>
-      simp only [previous] at missing
-      split at missing
-      · simp at missing
-      · rename_i after
-        rcases List.mem_cons.mp member with same | later
-        · subst row; omega
-        · exact induction previous later
-    | some selected =>
-      simp only [previous] at missing
-      split at missing <;> simp at missing
+  apply Int.lt_of_not_ge
+  intro eligible
+  have present : row ∈ (rows.filter (fun row => row.time ≤ cutoff)).reverse := by
+    simp [member, eligible]
+  have found := List.isSome_maxOn?_of_mem (f := Observation.time) present
+  unfold baseline latestAtOrBefore at missing
+  simp [missing] at found
 
 theorem baseline_is_latest (cutoff : Int) (rows : List Observation)
     (selected candidate : Observation) (found : baseline cutoff rows = some selected)
     (member : candidate ∈ rows) (past : candidate.time ≤ cutoff) :
-    candidate.time ≤ selected.time := by
-  induction rows generalizing selected candidate with
-  | nil => simp at member
-  | cons first rest induction =>
-    simp only [baseline] at found
-    cases previous : baseline cutoff rest with
-    | none =>
-      simp only [previous] at found
-      split at found
-      · simp only [Option.some.injEq] at found
-        subst selected
-        rcases List.mem_cons.mp member with same | later
-        · subst candidate; omega
-        · have := baseline_none_is_all_future cutoff rest previous candidate later
-          omega
-      · simp at found
-    | some row =>
-      simp only [previous] at found
-      split at found
-      · rename_i condition
-        simp only [Option.some.injEq] at found
-        subst selected
-        rcases List.mem_cons.mp member with same | later
-        · subst candidate; omega
-        · have before := induction row candidate previous later past
-          omega
-      · rename_i condition
-        simp only [Option.some.injEq] at found
-        subst selected
-        rcases List.mem_cons.mp member with same | later
-        · subst candidate; omega
-        · exact induction row candidate previous later past
+    candidate.time ≤ selected.time :=
+  latestAtOrBefore_maximal found member past
 
 theorem visible_ignores_future (reference : Int) (rows future : List Observation)
     (later : ∀ row ∈ future, reference < row.time) :

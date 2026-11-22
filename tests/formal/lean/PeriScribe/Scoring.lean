@@ -5,28 +5,19 @@ namespace PeriScribe.Scoring
 /-- Thresholds and awarded points are exact natural numbers at this policy boundary. -/
 abbrev Tier := Nat × Nat
 
-def tiered (value : Nat) : List Tier → Nat
-  | [] => 0
-  | (threshold, points) :: rest =>
-    if threshold ≤ value then points else tiered value rest
+def tiered (value : Nat) (tiers : List Tier) : Nat :=
+  ((tiers.find? (fun tier => tier.1 ≤ value)).map Prod.snd).getD 0
 
 /-- Earlier tiers must award at least as many points as any later tier. -/
-def Ordered : List Tier → Prop
-  | [] => True
-  | first :: rest => (∀ tier ∈ rest, tier.2 ≤ first.2) ∧ Ordered rest
+def Ordered (tiers : List Tier) : Prop :=
+  tiers.Pairwise (fun earlier later => later.2 ≤ earlier.2)
 
 theorem tiered_bounded (tiers : List Tier) (value bound : Nat)
     (bounded : ∀ tier ∈ tiers, tier.2 ≤ bound) : tiered value tiers ≤ bound := by
-  induction tiers with
-  | nil => simp [tiered]
-  | cons first rest induction =>
-    obtain ⟨threshold, points⟩ := first
-    simp only [tiered]
-    split
-    · exact bounded (threshold, points) List.mem_cons_self
-    · apply induction
-      intro tier present
-      exact bounded tier (List.mem_cons_of_mem _ present)
+  unfold tiered
+  cases found : tiers.find? (fun tier => tier.1 ≤ value) with
+  | none => exact Nat.zero_le _
+  | some tier => exact bounded tier (List.mem_of_find?_eq_some found)
 
 theorem tiered_monotone (tiers : List Tier) (ordered : Ordered tiers)
     (smaller larger : Nat) (increasing : smaller ≤ larger) :
@@ -35,14 +26,15 @@ theorem tiered_monotone (tiers : List Tier) (ordered : Ordered tiers)
   | nil => simp [tiered]
   | cons first rest induction =>
     obtain ⟨threshold, points⟩ := first
+    obtain ⟨bounds, restOrdered⟩ := List.pairwise_cons.mp ordered
     by_cases reached : threshold ≤ smaller
     · have largerReached : threshold ≤ larger := Nat.le_trans reached increasing
       simp [tiered, reached, largerReached]
     · by_cases largerReached : threshold ≤ larger
       · simp [tiered, reached, largerReached]
-        exact tiered_bounded rest smaller points ordered.1
+        exact tiered_bounded rest smaller points bounds
       · simp [tiered, reached, largerReached]
-        exact induction ordered.2
+        exact induction restOrdered
 
 def sizeTiers : List Tier :=
   [(100000, 5), (50000, 4), (25000, 3), (10000, 2), (1000, 1)]

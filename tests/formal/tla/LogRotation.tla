@@ -2,6 +2,7 @@
 EXTENDS Naturals, Sequences
 
 CONSTANT MaximumFailures
+RecordSequences == Seq({1, 2})
 VARIABLES plain, archive, receipt, source, base, target, staged, expected,
           phase, failures, late
 variables == <<plain, archive, receipt, source, base, target, staged, expected,
@@ -43,7 +44,7 @@ ForgetReceipt ==
 \* Late diagnostic content may be byte-identical to an earlier record.
 AppendLate ==
     /\ phase = "idle" /\ ~late /\ late' = TRUE
-    /\ plain' = <<1>> /\ expected' = expected \o <<1>> /\ phase' = "check"
+    /\ plain' = <<1>> /\ expected' = Append(expected, 1) /\ phase' = "check"
     /\ UNCHANGED <<archive, receipt, source, base, target, staged, failures>>
 Crash ==
     /\ phase # "idle" /\ failures > 0
@@ -55,10 +56,9 @@ Next == Progress \/ Crash
 Spec == Init /\ [][Next]_variables
 LiveSpec == Spec /\ WF_variables(Progress)
 TypeOK ==
-    /\ plain \in Seq({1, 2}) /\ archive \in Seq({1, 2})
-    /\ source \in Seq({1, 2}) /\ base \in Seq({1, 2})
-    /\ target \in Seq({1, 2}) /\ staged \in Seq({1, 2})
-    /\ expected \in Seq({1, 2}) /\ Len(expected) <= 4
+    /\ {plain, archive, source, base, target, staged, expected}
+           \subseteq RecordSequences
+    /\ Len(expected) <= 4
     /\ receipt \in BOOLEAN /\ late \in BOOLEAN
     /\ failures \in 0..MaximumFailures
     /\ phase \in {"check", "prepare", "receipt", "publish", "unlink", "forget",

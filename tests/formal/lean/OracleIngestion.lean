@@ -1,17 +1,14 @@
 import PeriScribe.IncrementalCollection
 import PeriScribe.PointConstruction
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.IngestionOracle
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => throw s!"Expected natural number: {text}"
+def natural : String → Except String Nat := readNatural "Expected natural number"
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => throw s!"Expected integer: {text}"
+def integer : String → Except String Int := readInteger "Expected integer"
 
 def boolean (text : String) : Except String Bool :=
   match text with
@@ -19,8 +16,7 @@ def boolean (text : String) : Except String Bool :=
   | "1" => pure true
   | _ => throw "Expected Boolean 0 or 1"
 
-def optional (text : String) : Except String (Option Int) :=
-  if text = "null" then pure none else some <$> integer text
+def optional : String → Except String (Option Int) := readOptional "null" integer
 
 def row (text : String) : Except String IncrementalCollection.Row := do
   match text.splitOn "," with
@@ -37,12 +33,10 @@ def point (text : String) : Except String SpatialIndex.Point := do
   | [longitude, latitude] => return ⟨← natural longitude, ← natural latitude⟩
   | _ => throw "Expected offset longitude,latitude"
 
-def text (values : List Nat) : String := String.intercalate " " (values.map toString)
-
 def respond (words : List String) : Except String String := do
   match words with
   | ["select", full, cutoff, stored, current] =>
-    return text (IncrementalCollection.select (← rows stored) (← rows current)
+    return renderFields (IncrementalCollection.select (← rows stored) (← rows current)
       (← integer cutoff) (← boolean full))
   | "recent" :: cutoff :: times =>
     return if IncrementalCollection.recent (← integer cutoff) (← times.mapM optional)
@@ -55,28 +49,18 @@ def respond (words : List String) : Except String String := do
       then "1" else "0"
   | "partition" :: identifier :: points =>
     let input ← points.mapM point
-    return text ((PointConstruction.bucket input (← natural identifier)).flatMap
+    return renderFields ((PointConstruction.bucket input (← natural identifier)).flatMap
       fun point => [point.longitude, point.latitude])
   | "build" :: identifier :: points =>
     let input ← points.mapM point
-    return text ((PointConstruction.buildTile input (← natural identifier)).flatMap
-      fun point => [point.longitude, point.latitude])
+    return renderFields
+      ((PointConstruction.buildTile input (← natural identifier)).flatMap
+        fun point => [point.longitude, point.latitude])
   | "tiles" :: points =>
-    return text (PointConstruction.occupiedTiles (← points.mapM point))
+    return renderFields (PointConstruction.occupiedTiles (← points.mapM point))
   | _ => throw s!"Unknown ingestion request: {words}"
 
 end PeriScribe.IngestionOracle
 
-/-- Batch transport for the proved ingestion definitions. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.IngestionOracle.respond (line.trimAscii.toString.splitOn " ") with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => PeriScribe.IngestionOracle.respond (line.splitOn " ")

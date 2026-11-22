@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.BorderClassification
 
@@ -21,20 +21,8 @@ theorem one_sided_union_stays_on_that_side (parts : List (List Nat))
   rcases (union_membership parts cell).mp present with ⟨part, member, inside⟩
   exact allParts part member cell inside
 
-theorem deduplicated_cells_are_unique (cells : List Nat) : cells.eraseDups.Nodup := by
-  cases cells with
-  | nil => simp
-  | cons first rest =>
-    rw [List.eraseDups_cons]
-    apply List.nodup_cons.mpr
-    constructor
-    · simp
-    · exact deduplicated_cells_are_unique (rest.filter (fun cell => !cell == first))
-termination_by cells.length
-decreasing_by
-  have bound := List.length_filter_le (fun cell => !cell == first) rest
-  simp only [List.length_cons]
-  omega
+theorem deduplicated_cells_are_unique (cells : List Nat) : cells.eraseDups.Nodup :=
+  nodup_eraseDups cells
 
 theorem union_counts_each_cell_at_most_once (parts : List (List Nat)) (cell : Nat) :
     (unionCells parts).count cell ≤ 1 := by
@@ -199,67 +187,39 @@ def dominates (winner other : Extent) : Prop :=
   (recency other).1 < (recency winner).1 ∨
     ((recency other).1 = (recency winner).1 ∧ other.serial ≤ winner.serial)
 
-def freshest : List Extent → Option Extent
-  | [] => none
-  | first :: rest => match freshest rest with
-    | none => some first
-    | some winner => some (if earlier first winner then winner else first)
+local instance : LE Extent := ⟨fun first second => dominates second first⟩
+
+local instance : DecidableLE Extent := fun first second =>
+  decidable_of_iff (¬ earlier second first) (by
+    change ¬ earlier second first ↔ dominates second first
+    unfold earlier dominates
+    omega)
+
+local instance : Std.IsLinearPreorder Extent where
+  le_refl a := Or.inr ⟨rfl, Nat.le_refl a.serial⟩
+  le_trans a b c := by
+    change dominates b a → dominates c b → dominates c a
+    unfold dominates
+    omega
+  le_total a b := by
+    change dominates b a ∨ dominates a b
+    unfold dominates
+    omega
+
+def freshest (values : List Extent) : Option Extent := values.maxOn? id
 
 theorem freshest_is_existing_evidence (values : List Extent) (winner : Extent)
-    (selected : freshest values = some winner) : winner ∈ values := by
-  induction values with
-  | nil => simp [freshest] at selected
-  | cons first rest induction =>
-    simp only [freshest] at selected
-    split at selected
-    · cases Option.some.inj selected
-      simp
-    next candidate found =>
-      split at selected
-      · cases Option.some.inj selected
-        exact List.mem_cons_of_mem _ (induction found)
-      · cases Option.some.inj selected
-        simp
+    (selected : freshest values = some winner) : winner ∈ values :=
+  List.maxOn?_mem selected
 
 theorem freshest_is_maximal (values : List Extent) (winner : Extent)
     (selected : freshest values = some winner) :
     ∀ other ∈ values, dominates winner other := by
-  induction values generalizing winner with
-  | nil => simp [freshest] at selected
-  | cons first rest induction =>
-    simp only [freshest] at selected
-    split at selected
-    next missing =>
-      cases Option.some.inj selected
-      intro other member
-      rcases List.mem_cons.mp member with same | later
-      · subst other
-        simp [dominates]
-      · cases rest with
-        | nil => simp at later
-        | cons head tail =>
-          simp [freshest] at missing
-          split at missing <;> simp at missing
-    next candidate found =>
-      have maximal := induction candidate found
-      split at selected
-      next newer =>
-        cases Option.some.inj selected
-        intro other member
-        rcases List.mem_cons.mp member with same | later
-        · subst other
-          simp only [earlier, dominates] at *
-          omega
-        · exact maximal other later
-      next notNewer =>
-        cases Option.some.inj selected
-        intro other member
-        rcases List.mem_cons.mp member with same | later
-        · subst other
-          simp [dominates]
-        · have previous := maximal other later
-          simp only [earlier, dominates] at *
-          omega
+  intro other member
+  have bound := List.le_apply_get_maxOn?_of_mem (f := id) member
+  unfold freshest at selected
+  change other ≤ winner
+  simpa [selected] using bound
 
 def contemporaneous (first second : Extent) (tolerance : Nat) : Bool :=
   match first.time, second.time with

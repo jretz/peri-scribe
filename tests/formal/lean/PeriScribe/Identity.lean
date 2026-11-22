@@ -1,4 +1,4 @@
-import Std
+import PeriScribe.List
 
 namespace PeriScribe.Identity
 
@@ -43,10 +43,8 @@ def candidates (histories : List History) (reserved : List Nat)
 /-- A singleton candidate is usable only when no other fire can claim it. -/
 def uniqueOwner (fires : List Nat) (options : Nat → List Nat)
     (fire : Nat) : Option Nat :=
-  match options fire with
-  | [key] => if fires.all (fun other => other == fire || !(options other).contains key)
-      then some key else none
-  | _ => none
+  (onlyElement? (options fire)).filter fun key =>
+    fires.all (fun other => other == fire || !(options other).contains key)
 
 theorem prefer_never_invents_candidate (base preferredKeys : List Nat)
     (preferred : Option Nat)
@@ -97,19 +95,10 @@ theorem reserved_histories_cannot_be_adopted (histories : List History)
 theorem unique_owner_has_one_candidate (fires : List Nat) (options : Nat → List Nat)
     (fire key : Nat) (owned : uniqueOwner fires options fire = some key) :
     options fire = [key] ∧ ∀ other ∈ fires, other ≠ fire → key ∉ options other := by
-  unfold uniqueOwner at owned
-  split at owned
-  next candidate shape =>
-    split at owned
-    next sole =>
-      have same : candidate = key := Option.some.inj owned
-      subst candidate
-      refine ⟨shape, ?_⟩
-      intro other member different
-      have allowed := List.all_eq_true.mp sole other member
-      simpa [different] using allowed
-    next => contradiction
-  next => contradiction
+  obtain ⟨single, sole⟩ := Option.filter_eq_some_iff.mp owned
+  refine ⟨onlyElement?_eq_some.mp single, ?_⟩
+  intro other member different
+  simpa [different] using List.all_eq_true.mp sole other member
 
 theorem adopted_histories_have_only_one_owner (fires : List Nat)
     (options : Nat → List Nat) (first second key : Nat)
@@ -124,12 +113,8 @@ theorem adopted_histories_have_only_one_owner (fires : List Nat)
     simp [secondRule.1] at forbidden
 
 /-- Sorted identifiers choose the first known association, irrespective of fire name. -/
-def stable : List Nat → (Nat → Option Nat) → Option Nat
-  | [], _ => none
-  | identifier :: rest, aliases =>
-    match aliases identifier with
-    | some key => some key
-    | none => stable rest aliases
+def stable (identifiers : List Nat) (aliases : Nat → Option Nat) : Option Nat :=
+  identifiers.findSome? aliases
 
 theorem renamed_identified_fire_retains_history (identifiers : List Nat)
     (aliases : Nat → Option Nat) (identifier key : Nat)
@@ -142,5 +127,13 @@ def resolve (known adopted : Option Nat) (fresh : Nat) : Nat :=
 
 theorem known_identifier_keeps_ownership (key fresh : Nat) (adopted : Option Nat) :
     resolve (some key) adopted fresh = key := rfl
+
+/-- An observation adds history when at least one current datum has no prior record. -/
+def hasNewEvidence (previous current : List Nat) : Bool :=
+  current.any (fun datum => !previous.contains datum)
+
+theorem hasNewEvidence_iff (previous current : List Nat) :
+    hasNewEvidence previous current ↔ ∃ datum ∈ current, datum ∉ previous := by
+  simp [hasNewEvidence]
 
 end PeriScribe.Identity

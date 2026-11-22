@@ -1,51 +1,19 @@
 import PeriScribe.Grouping
+import PeriScribe.List
 
 namespace PeriScribe.PublicationCandidates
 
 /-- A minimum over a nonempty component has no sentinel collision with real clocks. -/
-def minimum : List Nat → Option Nat
-  | [] => none
-  | first :: rest => some (min first ((minimum rest).getD first))
+def minimum (values : List Nat) : Option Nat := values.min?
 
 theorem minimum_is_below_members (values : List Nat) (value result : Nat)
     (present : value ∈ values) (selected : minimum values = some result) :
     result ≤ value := by
-  induction values generalizing result with
-  | nil => simp at present
-  | cons first rest induction =>
-    simp only [minimum, Option.some.injEq] at selected
-    rcases List.mem_cons.mp present with same | later
-    · subst value
-      omega
-    · cases tail : minimum rest with
-      | none =>
-        have nonempty : minimum rest ≠ none := by
-          cases rest with
-          | nil => simp at later
-          | cons => simp [minimum]
-        exact False.elim (nonempty tail)
-      | some old =>
-        have bounded := induction old later tail
-        simp [tail] at selected
-        omega
+  exact (List.min?_eq_some_iff.mp selected).2 value present
 
 theorem minimum_is_existing_evidence (values : List Nat) (result : Nat)
     (selected : minimum values = some result) : result ∈ values := by
-  induction values generalizing result with
-  | nil => simp [minimum] at selected
-  | cons first rest induction =>
-    cases tail : minimum rest with
-    | none =>
-      have same : result = first := by simpa [minimum, tail] using selected.symm
-      simp [same]
-    | some old =>
-      have present := induction old tail
-      simp only [minimum, tail, Option.getD_some, Option.some.injEq] at selected
-      by_cases earlier : first ≤ old
-      · simp [Nat.min_eq_left earlier] at selected
-        simp [← selected]
-      · simp [Nat.min_eq_right (by omega : old ≤ first)] at selected
-        simp [← selected, present]
+  exact List.min?_mem selected
 
 def captured (nodes : List Nat) (component times : Nat → Nat) (node : Nat) : Nat :=
   (minimum ((nodes.filter (fun other => component other == component node)).map times))
@@ -59,16 +27,7 @@ theorem connected_aliases_have_same_capture (nodes : List Nat)
 
 theorem constant_component_minimum (nodes : List Nat) (value : Nat)
     (nonempty : nodes ≠ []) : minimum (nodes.map (fun _ => value)) = some value := by
-  induction nodes with
-  | nil => contradiction
-  | cons first rest induction =>
-    cases rest with
-    | nil => simp [minimum]
-    | cons next tail =>
-      change some (min value
-        ((minimum ((next :: tail).map (fun _ => value))).getD value)) = some value
-      rw [induction (by simp)]
-      simp
+  simp [minimum, List.map_const', List.min?_replicate, nonempty]
 
 theorem capture_propagation_is_idempotent (nodes : List Nat)
     (component times : Nat → Nat)
@@ -193,7 +152,7 @@ structure Candidates where
   deriving Repr
 
 def lookup (aliases : List (Nat × Nat)) (identifier : Nat) : Option Nat :=
-  (aliases.find? (fun pair => pair.1 == identifier)).map Prod.snd
+  aliases.lookup identifier
 
 def replaceCandidate (mappings : List (Nat × Mapping)) (key : Nat) (current : Mapping) :
     List (Nat × Mapping) :=
@@ -205,7 +164,7 @@ def replaceCandidate (mappings : List (Nat × Mapping)) (key : Nat) (current : M
     else (oldKey, previous) :: replaceCandidate rest key current
 
 def candidate (mappings : List (Nat × Mapping)) (key : Nat) : Option Mapping :=
-  (mappings.find? (fun pair => pair.1 == key)).map Prod.snd
+  mappings.lookup key
 
 def newest (previous : Option Mapping) (current : Mapping) : Mapping :=
   match previous with
@@ -233,7 +192,8 @@ theorem candidate_replacement_selects_latest (mappings : List (Nat × Mapping))
     by_cases same : oldKey = key
     · subst oldKey
       simp [candidate, replaceCandidate, newest]
-    · simpa [candidate, replaceCandidate, same] using induction
+    · simpa [candidate, replaceCandidate, List.lookup_cons, same,
+        beq_eq_false_iff_ne.mpr (Ne.symm same)] using induction
 
 theorem candidate_replacement_never_selects_an_older_mapping
     (mappings : List (Nat × Mapping)) (key : Nat) (current result : Mapping)
@@ -251,9 +211,9 @@ def addCandidate (state : Candidates) (current : Mapping) : Option Candidates :=
       state.aliases.filter (fun pair => !current.identifiers.contains pair.1),
       replaceCandidate state.mappings key current⟩
 
-def candidateFold (state : Option Candidates) : List Mapping → Option Candidates
-  | [] => state
-  | current :: rest => candidateFold (state.bind (addCandidate · current)) rest
+def candidateFold (state : Option Candidates) (mappings : List Mapping) :
+    Option Candidates :=
+  state.bind (fun candidates => mappings.foldlM addCandidate candidates)
 
 theorem collapsed_mapping_cannot_change_candidates (state : Candidates)
     (current : Mapping) (collapsed : current.collapsed = true) :
@@ -261,9 +221,7 @@ theorem collapsed_mapping_cannot_change_candidates (state : Candidates)
 
 theorem uncertain_candidates_cannot_become_a_skip (mappings : List Mapping) :
     candidateFold none mappings = none := by
-  induction mappings with
-  | nil => rfl
-  | cons first rest induction => simpa [candidateFold] using induction
+  rfl
 
 /-- An observation's order is the lexicographic mapping order, abstracted as a rank. -/
 structure Comparison where
@@ -290,53 +248,47 @@ structure Signal where
   identity : Option Nat := none
   deriving Repr
 
+private def Signal.magnitude (signal : Signal) : Nat := signal.amount.natAbs
+
 def stronger (previous : Signal) (current : Int) (identity : Nat) : Signal :=
-  if previous.amount.natAbs < current.natAbs then ⟨current, some identity⟩ else previous
+  maxOn Signal.magnitude previous ⟨current, some identity⟩
 
 def largest (changes : List (Int × Nat)) (previous : Signal := {}) : Signal :=
   changes.foldl (fun result value => stronger result value.1 value.2) previous
 
+private theorem largest_eq_maxOn (changes : List (Int × Nat)) (previous : Signal) :
+    largest changes previous =
+      (previous :: changes.map (fun value => ⟨value.1, some value.2⟩)).maxOn
+        Signal.magnitude (by simp) := by
+  simp [largest, stronger, List.maxOn, List.minOn, List.foldl_map, maxOn_eq_minOn]
+
 theorem stronger_dominates_both (previous : Signal) (current : Int) (identity : Nat) :
     previous.amount.natAbs ≤ (stronger previous current identity).amount.natAbs ∧
       current.natAbs ≤ (stronger previous current identity).amount.natAbs := by
-  unfold stronger
-  split <;> simp_all <;> omega
+  exact ⟨left_le_apply_maxOn (f := Signal.magnitude),
+    right_le_apply_maxOn (f := Signal.magnitude) (y := ⟨current, some identity⟩)⟩
 
 theorem largest_preserves_prior_magnitude (changes : List (Int × Nat))
     (previous : Signal) :
     previous.amount.natAbs ≤ (largest changes previous).amount.natAbs := by
-  induction changes generalizing previous with
-  | nil => exact Nat.le_refl _
-  | cons first rest induction =>
-    exact Nat.le_trans (stronger_dominates_both previous first.1 first.2).1
-      (induction (stronger previous first.1 first.2))
+  rw [largest_eq_maxOn]
+  exact List.le_apply_maxOn_of_mem (f := Signal.magnitude) List.mem_cons_self
 
 theorem largest_dominates_every_change (changes : List (Int × Nat))
     (previous : Signal) (value : Int × Nat) (present : value ∈ changes) :
     value.1.natAbs ≤ (largest changes previous).amount.natAbs := by
-  induction changes generalizing previous with
-  | nil => simp at present
-  | cons first rest induction =>
-    rcases List.mem_cons.mp present with same | later
-    · subst value
-      exact Nat.le_trans (stronger_dominates_both previous first.1 first.2).2
-        (largest_preserves_prior_magnitude rest (stronger previous first.1 first.2))
-    · exact induction _ later
+  rw [largest_eq_maxOn]
+  apply List.le_apply_maxOn_of_mem (f := Signal.magnitude)
+    (y := ⟨value.1, some value.2⟩)
+  exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨value, present, rfl⟩)
 
 theorem largest_has_an_actual_measurement_witness (changes : List (Int × Nat))
     (previous : Signal) : largest changes previous = previous ∨
       ∃ value ∈ changes, largest changes previous = ⟨value.1, some value.2⟩ := by
-  induction changes generalizing previous with
-  | nil => exact Or.inl rfl
-  | cons first rest induction =>
-    change largest rest (stronger previous first.1 first.2) = previous ∨ _
-    rcases induction (stronger previous first.1 first.2) with unchanged | changed
-    · by_cases larger : previous.amount.natAbs < first.1.natAbs
-      · exact Or.inr ⟨first, by simp,
-          by simpa [largest, stronger, larger] using unchanged⟩
-      · exact Or.inl (by simpa [stronger, larger] using unchanged)
-    · rcases changed with ⟨value, present, selected⟩
-      exact Or.inr ⟨value, by simp [present], selected⟩
+  have witness := List.maxOn_mem (f := Signal.magnitude)
+    (xs := previous :: changes.map (fun value => ⟨value.1, some value.2⟩))
+    (h := by simp)
+  simpa [← largest_eq_maxOn, List.mem_map, eq_comm] using witness
 
 /-- Unknown comparisons force publication independently of earlier known changes. -/
 def comparisons (values : List Comparison) (previous : Signal := {}) : Option Signal :=
@@ -407,9 +359,7 @@ def matchingSources (rows : List RawSource) (file object : Nat) : List RawSource
   rows.filter (fun row => row.file == file && row.object == object)
 
 def rawSource (rows : List RawSource) (file object : Nat) : Option Mapping :=
-  match matchingSources rows file object with
-  | [row] => some row.mapping
-  | _ => none
+  (onlyElement? (matchingSources rows file object)).map RawSource.mapping
 
 def publishedBaseline (rows : List RawSource) (file object : Nat) (included : Bool) :
     Option (Option Mapping) :=
@@ -421,24 +371,18 @@ theorem published_source_has_unique_raw_witness (rows : List RawSource)
     (selected : rawSource rows file object = some mapping) :
     ∃ row ∈ rows, row.file = file ∧ row.object = object ∧ row.mapping = mapping ∧
       ∀ other ∈ matchingSources rows file object, other = row := by
-  unfold rawSource at selected
-  cases matching : matchingSources rows file object with
-  | nil => simp [matching] at selected
-  | cons row rest =>
-    cases rest with
-    | cons => simp [matching] at selected
-    | nil =>
-      have same : row.mapping = mapping := by simpa [matching] using selected
-      have present : row ∈ matchingSources rows file object := by simp [matching]
-      have valid := List.mem_filter.mp present
-      simp only [Bool.and_eq_true, beq_iff_eq] at valid
-      exact ⟨row, valid.1, valid.2.1, valid.2.2, same,
-        by intro other member; simpa [matching] using member⟩
+  obtain ⟨row, found, same⟩ := Option.map_eq_some_iff.mp selected
+  have matching := onlyElement?_eq_some.mp found
+  have present : row ∈ matchingSources rows file object := by simp [matching]
+  have valid := List.mem_filter.mp present
+  simp only [Bool.and_eq_true, beq_iff_eq] at valid
+  exact ⟨row, valid.1, valid.2.1, valid.2.2, same,
+    fun other member => by simpa [matching] using member⟩
 
 theorem duplicate_raw_sources_cannot_supply_a_baseline (rows : List RawSource)
     (file object : Nat) (first second : RawSource) (rest : List RawSource)
     (duplicate : matchingSources rows file object = first :: second :: rest) :
-    rawSource rows file object = none := by simp [rawSource, duplicate]
+    rawSource rows file object = none := by simp [rawSource, duplicate, onlyElement?]
 
 theorem excluded_fire_has_no_displayed_area_baseline (rows : List RawSource)
     (file object : Nat) (mapping : Mapping)

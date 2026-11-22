@@ -17,62 +17,32 @@ def decode : Candidate α → Option α
   | .usable value => some value
   | _ => none
 
-def first (parser : α → Option β) : List α → Option β
-  | [] => none
-  | value :: rest => match parser value with
-    | some result => some result
-    | none => first parser rest
+def first (parser : α → Option β) (values : List α) : Option β :=
+  values.findSome? parser
 
 theorem first_eq_successful_head (parser : α → Option β) (values : List α) :
-    first parser values = (values.filterMap parser).head? := by
-  induction values with
-  | nil => rfl
-  | cons value rest ih =>
-    simp only [first, List.filterMap_cons]
-    cases parser value <;> simp_all
+    first parser values = (values.filterMap parser).head? :=
+  List.head?_filterMap.symm
 
 theorem first_none_iff (parser : α → Option β) (values : List α) :
-    first parser values = none ↔ ∀ value ∈ values, parser value = none := by
-  induction values with
-  | nil => simp [first]
-  | cons value rest ih =>
-    cases h : parser value <;> simp [first, h, ih]
+    first parser values = none ↔ ∀ value ∈ values, parser value = none :=
+  List.findSome?_eq_none_iff
 
 theorem first_append (parser : α → Option β) (left right : List α) :
     first parser (left ++ right) =
       match first parser left with
       | some value => some value
       | none => first parser right := by
-  induction left with
-  | nil => rfl
-  | cons value rest ih =>
-    cases h : parser value <;> simp [first, h, ih]
+  unfold first
+  rw [List.findSome?_append]
+  cases left.findSome? parser <;> rfl
 
 theorem first_some_iff (parser : α → Option β) (values : List α) (result : β) :
     first parser values = some result ↔
       ∃ before value after, values = before ++ value :: after ∧
         (∀ skipped ∈ before, parser skipped = none) ∧ parser value = some result := by
-  induction values with
-  | nil => simp [first]
-  | cons value rest ih =>
-    constructor
-    · intro found
-      cases h : parser value with
-      | some decoded =>
-        have same : decoded = result := by simpa [first, h] using found
-        exact ⟨[], value, rest, rfl, by simp, by simp [h, same]⟩
-      | none =>
-        obtain ⟨before, selected, after, eq, skipped, chosen⟩ :=
-          ih.mp (by simpa [first, h] using found)
-        exact ⟨value :: before, selected, after, by simp [eq],
-          by
-            intro item member
-            rcases List.mem_cons.mp member with eq | old
-            · simpa [eq] using h
-            · exact skipped item old, chosen⟩
-    · rintro ⟨before, selected, after, eq, skipped, chosen⟩
-      rw [eq, first_append, (first_none_iff parser before).mpr skipped]
-      simp [first, chosen]
+  simpa only [first, and_comm, and_left_comm, and_assoc] using
+    (List.findSome?_eq_some_iff (f := parser) (l := values) (b := result))
 
 theorem first_preserves_priority (parser : α → Option β) (left right : List α)
     (value : β) (found : first parser left = some value) :
@@ -86,10 +56,8 @@ theorem unusable_prefix_irrelevant (parser : α → Option β) (before values : 
 
 theorem first_result_from_input (parser : α → Option β) (values : List α) (result : β)
     (found : first parser values = some result) :
-    ∃ value ∈ values, parser value = some result := by
-  obtain ⟨before, value, after, eq, _, chosen⟩ :=
-    (first_some_iff parser values result).mp found
-  exact ⟨value, by simp [eq], chosen⟩
+    ∃ value ∈ values, parser value = some result :=
+  List.exists_of_findSome?_eq_some found
 
 theorem zero_preserved (rest : List (Candidate Int)) :
     first decode (.usable 0 :: rest) = some 0 := rfl

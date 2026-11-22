@@ -1,3 +1,4 @@
+import PeriScribe.List
 import PeriScribe.SpatialIndex
 
 namespace PeriScribe.PointConstruction
@@ -16,19 +17,7 @@ def buildTile (points : List Point) (identifier : Nat) : List Point :=
 def occupiedTiles (points : List Point) : List Nat := (points.map tile).eraseDups
 
 theorem deduplicated_keys_unique (values : List Nat) : values.eraseDups.Nodup := by
-  cases values with
-  | nil => simp
-  | cons first rest =>
-    rw [List.eraseDups_cons]
-    apply List.nodup_cons.mpr
-    constructor
-    · simp [List.mem_eraseDups]
-    · exact deduplicated_keys_unique (rest.filter (fun value => !value == first))
-termination_by values.length
-decreasing_by
-  have bound := List.length_filter_le (fun value => !value == first) rest
-  simp only [List.length_cons]
-  omega
+  exact nodup_eraseDups values
 
 theorem one_row_per_tile (points : List Point) : (occupiedTiles points).Nodup :=
   deduplicated_keys_unique _
@@ -70,9 +59,7 @@ theorem construction_append (first second : List Point) (identifier : Nat) :
 theorem chunk_boundaries_irrelevant (chunks : List (List Point)) (identifier : Nat) :
     buildTile chunks.flatten identifier =
       (chunks.map (fun chunk => buildTile chunk identifier)).flatten := by
-  induction chunks with
-  | nil => simp [built_tile_equals_exhaustive]
-  | cons first rest induction => simp [construction_append, induction]
+  simp only [built_tile_equals_exhaustive, List.filter_flatten]
 
 theorem order_independent (first second : List Point) (identifier : Nat)
     (reordered : first.Perm second) :

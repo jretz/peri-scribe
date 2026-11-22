@@ -3,6 +3,7 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS BatchCount, MaximumFailures
 Batches == 1..BatchCount
+ZeroPerBatch == [batch \in Batches |-> 0]
 Phases == {"prepare", "kmz", "publication", "journal", "rotate", "remove plain",
            "publish archive", "forget rotation", "append", "checkpoint", "unlink",
            "viewer", "invalidate publication",
@@ -16,12 +17,9 @@ variables == <<durable, phase, resume, target, baseline, failures, oldMonth,
 Init ==
     /\ durable = [kmz |-> 0, publication |-> 0, journal |-> 0, checkpoint |-> 0,
                    viewer |-> 0, journalTime |-> 0, rotationReceipt |-> FALSE,
-                   rotationTarget |-> [batch \in Batches |-> 0],
-                   plain |-> [batch \in Batches |-> 0],
-                   archive |-> [batch \in Batches |-> 0],
-                   appends |-> [batch \in Batches |-> 0],
-                   savedTimes |-> [batch \in Batches |-> 0],
-                   loggedTimes |-> [batch \in Batches |-> 0]]
+                   rotationTarget |-> ZeroPerBatch, plain |-> ZeroPerBatch,
+                   archive |-> ZeroPerBatch, appends |-> ZeroPerBatch,
+                   savedTimes |-> ZeroPerBatch, loggedTimes |-> ZeroPerBatch]
     /\ phase = "prepare"
     /\ resume = "viewer"
     /\ target = 1
@@ -91,14 +89,14 @@ PublishArchive ==
 
 RemovePlain ==
     /\ phase = "remove plain"
-    /\ durable' = [durable EXCEPT !.plain = [batch \in Batches |-> 0]]
+    /\ durable' = [durable EXCEPT !.plain = ZeroPerBatch]
     /\ phase' = "forget rotation"
     /\ UNCHANGED <<resume, target, baseline, failures, oldMonth, hasRecords>>
 
 ForgetRotation ==
     /\ phase = "forget rotation"
     /\ durable' = [durable EXCEPT !.rotationReceipt = FALSE,
-                  !.rotationTarget = [batch \in Batches |-> 0]]
+                  !.rotationTarget = ZeroPerBatch]
     /\ phase' = "append"
     /\ UNCHANGED <<resume, target, baseline, failures, oldMonth, hasRecords>>
 

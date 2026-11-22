@@ -10,6 +10,7 @@ VARIABLES stamps, workers, captured, cancelled, active, sameProcess, joined,
 variables == <<stamps, workers, captured, cancelled, active, sameProcess, joined,
                phase, pending>>
 Empty == <<0, 0>>
+MustStop == cancelled \/ (\E path \in Paths: workers[path] = 2)
 
 Init ==
     /\ stamps = <<1, 1>> /\ workers = Empty /\ captured = Empty
@@ -17,8 +18,7 @@ Init ==
     /\ joined = FALSE /\ phase = "reading" /\ pending = Empty
 
 Read(path) ==
-    /\ phase = "reading" /\ workers[path] = 0 /\ ~cancelled
-    /\ ~\E other \in Paths: workers[other] = 2
+    /\ phase = "reading" /\ workers[path] = 0 /\ ~MustStop
     /\ workers' = [workers EXCEPT ![path] = 1]
     /\ captured' = [captured EXCEPT ![path] = stamps[path]]
     /\ UNCHANGED <<stamps, cancelled, active, sameProcess, joined, phase, pending>>
@@ -35,8 +35,7 @@ Cancel ==
                     phase, pending>>
 
 Stop(path) ==
-    /\ phase = "reading" /\ workers[path] = 0
-    /\ cancelled \/ (\E other \in Paths: workers[other] = 2)
+    /\ phase = "reading" /\ workers[path] = 0 /\ MustStop
     /\ workers' = [workers EXCEPT ![path] = 3]
     /\ UNCHANGED <<stamps, captured, cancelled, active, sameProcess, joined,
                     phase, pending>>

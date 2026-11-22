@@ -1,3 +1,4 @@
+import PeriScribe.List
 import PeriScribe.PerimeterVersions
 
 namespace PeriScribe.PerimeterComposition
@@ -77,9 +78,7 @@ theorem merged_attribute_fills_only_absence (winner loser : Entry) (key : Nat)
 theorem merged_attribute_has_source (winner loser : Entry) (key value : Nat)
     (selected : (merge winner loser).attributes key = some value) :
     winner.attributes key = some value ∨ loser.attributes key = some value := by
-  cases found : winner.attributes key with
-  | none => exact Or.inr (by simpa [merge, normalized, found] using selected)
-  | some previous => exact Or.inl (by simpa [merge, normalized, found] using selected)
+  exact (Option.or_eq_some_iff.mp selected).imp_right And.right
 
 theorem merge_keeps_winners_geometry_and_measurement (winner loser : Entry) :
     (merge winner loser).observation.start = winner.observation.start ∧
@@ -98,12 +97,11 @@ theorem absent_capture_inherits_losing_capture (winner loser : Entry)
       (loser.policy.capture.getD (none, true)).1 := by
   simp [merge, normalized, mergePolicy, absent]
 
+def chronologicalKey (entry : Entry) : List Nat :=
+  PerimeterVersions.orderKey (·.time) entry.observation
+
 def before (first second : Entry) : Bool :=
-  decide (first.observation.time < second.observation.time ∨
-    (first.observation.time = second.observation.time ∧
-      (first.observation.serial < second.observation.serial ∨
-        (first.observation.serial = second.observation.serial ∧
-          first.observation.object ≤ second.observation.object))))
+  decide (chronologicalKey first ≤ chronologicalKey second)
 
 def ordered (entries : List Entry) : List Entry := entries.mergeSort before
 
@@ -112,15 +110,8 @@ theorem ordering_conserves_provenance (entries : List Entry) (source : Nat) :
   simp [ordered, covered]
 
 def collapseStep (retained : List Entry) (current : Entry) : List Entry :=
-  match retained with
-  | [] => [current]
-  | previous :: rest =>
-    if PerimeterVersions.sameShape previous.observation current.observation &&
-        !PerimeterVersions.newCapture previous.observation current.observation then
-      { inherit current previous with observation :=
-          { (inherit current previous).observation with
-            time := previous.observation.time } } :: rest
-    else current :: retained
+  PerimeterVersions.collapseStepBy Entry.observation
+    (fun entry updated => { entry with observation := updated }) retained current
 
 def collapse (entries : List Entry) : List Entry :=
   ((ordered entries).foldl collapseStep []).reverse
@@ -128,27 +119,17 @@ def collapse (entries : List Entry) : List Entry :=
 theorem collapse_step_conserves_provenance (retained : List Entry)
     (current : Entry) (source : Nat) :
     covered (collapseStep retained current) source ↔
-      covered retained source ∨ source ∈ lineage current := by
-  cases retained with
-  | nil => simp [collapseStep, covered]
-  | cons previous rest =>
-    simp only [collapseStep]
-    split
-    · simp only [covered, List.mem_cons, exists_eq_or_imp]
-      change (source ∈ lineage (inherit current previous) ∨ _) ↔ _
-      rw [inherit_conserves_provenance]
-      simp only [or_assoc, or_comm]
-    · simp [covered, or_comm]
+      covered retained source ∨ source ∈ lineage current :=
+  PerimeterVersions.collapseStepBy_conserves Entry.observation
+    (fun entry updated => { entry with observation := updated }) (fun _ _ => rfl) _ _ _
 
 theorem collapse_fold_conserves_provenance (entries retained : List Entry)
     (source : Nat) :
     covered (entries.foldl collapseStep retained) source ↔
       covered retained source ∨ covered entries source := by
-  induction entries generalizing retained with
-  | nil => simp [covered]
-  | cons current rest induction =>
-    rw [List.foldl_cons, induction, collapse_step_conserves_provenance]
-    simp [covered, or_assoc, or_left_comm, or_comm]
+  exact PerimeterProvenance.foldl_conserves (covered := (covered · source))
+    (fun retained current => collapse_step_conserves_provenance retained current source)
+    entries retained
 
 theorem collapse_conserves_provenance (entries : List Entry) (source : Nat) :
     covered (collapse entries) source ↔ covered entries source := by
@@ -193,11 +174,9 @@ theorem merge_fold_conserves_provenance (preferred : Nat)
     (entries retained : List Entry) (source : Nat) :
     covered (entries.foldl (fun old current => mergeOne preferred current old) retained)
       source ↔ covered retained source ∨ covered entries source := by
-  induction entries generalizing retained with
-  | nil => simp [covered]
-  | cons current rest induction =>
-    rw [List.foldl_cons, induction, merge_one_conserves_provenance]
-    simp [covered, or_assoc]
+  exact PerimeterProvenance.foldl_conserves (covered := (covered · source))
+    (fun old current => merge_one_conserves_provenance preferred current old source)
+    entries retained
 
 theorem merge_identical_conserves_provenance (preferred : Nat) (entries : List Entry)
     (source : Nat) :
@@ -205,46 +184,22 @@ theorem merge_identical_conserves_provenance (preferred : Nat) (entries : List E
   rw [mergeIdentical, merge_fold_conserves_provenance]
   simp [covered]
 
-def absorb (current : Entry) : List Entry → Option (List Entry)
-  | [] => none
-  | first :: rest =>
-    if PerimeterVersions.canReplace current.observation first.observation then
-      some (inherit first current :: rest)
-    else (absorb current rest).map (first :: ·)
+def absorb (current : Entry) : List Entry → Option (List Entry) :=
+  PerimeterProvenance.absorbFirst
+    (fun entry => PerimeterVersions.canReplace current.observation entry.observation)
+    (fun preferred => inherit preferred current)
 
 theorem absorbed_has_witness (current : Entry) (preferred result : List Entry)
     (replaced : absorb current preferred = some result) :
     ∃ witness ∈ preferred,
       PerimeterVersions.canReplace current.observation witness.observation = true := by
-  induction preferred generalizing result with
-  | nil => simp [absorb] at replaced
-  | cons first rest induction =>
-    simp only [absorb] at replaced
-    split at replaced
-    next eligible => exact ⟨first, by simp, eligible⟩
-    next =>
-      rcases Option.map_eq_some_iff.mp replaced with ⟨later, replaced, _⟩
-      rcases induction later replaced with ⟨witness, present, valid⟩
-      exact ⟨witness, by simp [present], valid⟩
+  exact PerimeterProvenance.absorbFirst_has_witness replaced
 
 theorem absorb_conserves_provenance (current : Entry) (preferred result : List Entry)
     (replaced : absorb current preferred = some result) (source : Nat) :
     covered result source ↔ covered preferred source ∨ source ∈ lineage current := by
-  induction preferred generalizing result with
-  | nil => simp [absorb] at replaced
-  | cons first rest induction =>
-    simp only [absorb] at replaced
-    split at replaced
-    · cases Option.some.inj replaced
-      simp only [covered, List.mem_cons, exists_eq_or_imp]
-      rw [inherit_conserves_provenance]
-      simp only [or_assoc, or_comm]
-    · rcases Option.map_eq_some_iff.mp replaced with ⟨later, changed, same⟩
-      cases same
-      have remaining := induction later changed
-      simp only [covered, List.mem_cons, exists_eq_or_imp] at *
-      rw [remaining]
-      simp only [or_assoc]
+  exact PerimeterProvenance.absorbFirst_conserves
+    (fun preferred => inherit_conserves_provenance preferred current source) replaced
 
 /-- Each competitor either keeps a row or transfers its lineage to an eligible row. -/
 def absorbAll : List Entry → List Entry → List Entry
@@ -301,9 +256,8 @@ def revisionStep (groups : List RevisionGroup) (current : Entry) : List Revision
   match groups with
   | [] => [⟨current, current⟩]
   | previous :: rest =>
-    if PerimeterVersions.revisionPair previous.anchor.observation current.observation &&
-        PerimeterVersions.revisionPair previous.retained.observation
-          current.observation then
+    if PerimeterVersions.joinsRevision previous.anchor.observation
+        previous.retained.observation current.observation then
       ⟨previous.anchor, revisionWinner previous.retained current⟩ :: rest
     else ⟨current, current⟩ :: groups
 
@@ -335,11 +289,10 @@ theorem revision_fold_conserves_provenance (entries : List Entry)
     (groups : List RevisionGroup) (source : Nat) :
     covered ((entries.foldl revisionStep groups).map RevisionGroup.retained) source ↔
       covered (groups.map RevisionGroup.retained) source ∨ covered entries source := by
-  induction entries generalizing groups with
-  | nil => simp [covered]
-  | cons current rest induction =>
-    rw [List.foldl_cons, induction, revision_step_conserves_provenance]
-    simp [covered, or_assoc]
+  exact PerimeterProvenance.foldl_conserves
+    (covered := fun groups => covered (groups.map RevisionGroup.retained) source)
+    (fun groups current => revision_step_conserves_provenance groups current source)
+    entries groups
 
 theorem revisions_conserve_provenance (entries : List Entry) (source : Nat) :
     covered (revisions entries) source ↔ covered entries source := by
@@ -408,19 +361,8 @@ theorem output_is_chronological (preferred : Nat) (entries : List Entry) :
     (reconcile preferred entries).Pairwise
       (fun first second => first.observation.time ≤ second.observation.time) := by
   apply List.Pairwise.filter
-  have sorted : ((reconciled preferred entries)).Pairwise
-      (fun first second => before first second = true) := by
-    unfold reconciled ordered
-    apply List.pairwise_mergeSort
-    · intro first second third left right
-      simp only [before, decide_eq_true_eq] at *
-      omega
-    · intro first second
-      simp only [before, Bool.or_eq_true, decide_eq_true_eq]
-      omega
-  exact sorted.imp (by
-    intro first second relation
-    simp only [before, decide_eq_true_eq] at relation
-    omega)
+  unfold reconciled ordered
+  exact (PeriScribe.pairwise_mergeSort_by chronologicalKey _).imp
+    (fun {_ _} ordered => List.left_le_left_of_cons_le_cons ordered)
 
 end PeriScribe.PerimeterComposition

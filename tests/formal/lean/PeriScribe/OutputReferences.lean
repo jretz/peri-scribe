@@ -60,19 +60,13 @@ theorem unique_names_prevent_wrong_owner (resources : List Resource)
     (unique : (resources.map Resource.name).Nodup) (a b : Resource)
     (one : a ∈ resources) (two : b ∈ resources) (same : a.name = b.name) :
     a.owner = b.owner := by
-  induction resources with
-  | nil => simp at one
-  | cons first rest induction =>
-    obtain ⟨fresh, remaining⟩ := List.nodup_cons.mp unique
-    rcases List.mem_cons.mp one with one | one
-    · subst a
-      rcases List.mem_cons.mp two with two | two
-      · subst b; rfl
-      · exact False.elim (fresh (List.mem_map.mpr ⟨b, two, same.symm⟩))
-    · rcases List.mem_cons.mp two with two | two
-      · subst b
-        exact False.elim (fresh (List.mem_map.mpr ⟨a, one, same⟩))
-      · exact induction remaining one two
+  obtain ⟨i, firstIn, rfl⟩ := List.mem_iff_getElem.mp one
+  obtain ⟨j, secondIn, rfl⟩ := List.mem_iff_getElem.mp two
+  have equal := unique.eq_of_getElem_eq (i := i) (j := j)
+    (by simpa using firstIn) (by simpa using secondIn)
+    (by simpa only [List.getElem_map] using same)
+  subst j
+  rfl
 
 /-- A folder occurrence, rather than fire identity, owns every repeated view's ring. -/
 def ringTargets (folder count : Nat) : List (Nat × Nat) :=

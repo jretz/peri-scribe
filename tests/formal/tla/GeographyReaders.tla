@@ -1,5 +1,5 @@
 -------------------------- MODULE GeographyReaders ---------------------------
-EXTENDS Naturals, Sequences
+EXTENDS Naturals, Sequences, FiniteSets, ModelCollections
 
 VARIABLES full, differential, fullSignature, differentialSignature, parent,
           writer, writerPhase, reader, readerPhase, tolerant, result
@@ -78,8 +78,6 @@ TypeOK ==
     /\ readerPhase \in {"start", "authenticate", "empty", "read", "refused", "done"}
     /\ result \in Seq(0..2) /\ Len(result) <= 4
 ReaderWriterExclusion == ~(reader /\ writer)
-OnlyAuthenticatedReads == Len(result) > 0 =>
-    \A index \in DOMAIN result: result[index] # 0
-OneGenerationPerResult == Len(result) > 0 =>
-    \A index \in DOMAIN result: result[index] = result[1]
+OnlyAuthenticatedReads == 0 \notin Members(result)
+OneGenerationPerResult == Cardinality(Members(result)) <= 1
 =============================================================================

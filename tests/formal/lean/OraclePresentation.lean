@@ -1,20 +1,16 @@
 import PeriScribe.IdentityOutput
 import PeriScribe.SparseEvidence
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 namespace PeriScribe.PresentationOracle
 
-def integer (text : String) : Except String Int :=
-  match text.toInt? with
-  | some value => pure value
-  | none => .error s!"Expected integer: {text}"
+def integer : String → Except String Int := readInteger "Expected integer"
 
-def natural (text : String) : Except String Nat :=
-  match text.toNat? with
-  | some value => pure value
-  | none => .error s!"Expected natural number: {text}"
+def natural : String → Except String Nat := readNatural "Expected natural number"
 
-def optional (text : String) : Except String (Option Int) :=
-  if text = "n" then pure none else some <$> integer text
+def optional : String → Except String (Option Int) := readOptional "n" integer
 
 def values (text : String) : List String :=
   text.trimAscii.toString.splitOn " " |>.filter (· != "")
@@ -55,9 +51,6 @@ def keyed (text : String) : Except String IdentityOutput.Observation := do
 def optionalText (value : Option Int) : String :=
   toString (value.getD (-99999999))
 
-def naturalText (values : List Nat) : String :=
-  String.intercalate " " (values.map toString)
-
 def respond (line : String) : Except String String := do
   match line.splitOn "|" with
   | [header, rawPerimeters, rawPoints, rawIncidents] =>
@@ -77,7 +70,7 @@ def respond (line : String) : Except String String := do
     | ["matched", name] =>
       let identifiers ← (values parameters).mapM natural
       let rows ← (values rawRows).mapM keyed
-      return naturalText
+      return renderFields
         ((IdentityOutput.matched identifiers (← natural name) rows).map (·.serial))
     | ["compose", representative] =>
       let edges ← (values parameters).mapM edge
@@ -85,7 +78,7 @@ def respond (line : String) : Except String String := do
       let owner := Grouping.labels edges (← natural representative)
       let selected := IdentityOutput.grouped edges owner rows
       let drawn := IdentityOutput.drawable edges owner rows
-      return naturalText ([selected.length] ++ selected.map (·.serial) ++
+      return renderFields ([selected.length] ++ selected.map (·.serial) ++
         [drawn.length] ++ drawn.map (·.serial) ++ drawn.map (·.time) ++
         [if IdentityOutput.qualified 25 selected then 1 else 0]) ++ " " ++
         optionalText (drawn.getLast?.map (·.area)) ++ " " ++
@@ -98,22 +91,11 @@ def respond (line : String) : Except String String := do
         else IdentityOutput.Key.name owner
       let selected := IdentityOutput.history
         (fun identifier => (aliases[identifier]?).getD identifier) key rows
-      return naturalText (selected.map (·.serial))
+      return renderFields (selected.map (·.serial))
     | _ => throw "Expected composition or tagged-key selection"
   | _ => throw "Unexpected number of presentation sections"
 
 end PeriScribe.PresentationOracle
 
-/-- Transport evaluates the same definitions used by the presentation proofs. -/
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match PeriScribe.PresentationOracle.respond line.trimAscii.toString with
-    | .ok response => output.putStrLn response
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle PeriScribe.PresentationOracle.respond

@@ -263,28 +263,21 @@ theorem text_content_survives (reserved : Nat → Bool) (values : List Nat) :
 
 theorem complete_structure_is_exactly_trusted_markup (reserved : Nat → Bool)
     (pieces : List Piece) : syntaxTokens (render reserved pieces) = skeleton pieces := by
-  induction pieces with
-  | nil => rfl
-  | cons piece rest induction =>
-    cases piece <;>
-      simp_all [render, skeleton, syntaxTokens, renderPiece, List.filterMap_append,
-        List.filterMap_map, Function.comp_def]
+  unfold syntaxTokens render skeleton
+  rw [List.filterMap_flatMap]
+  congr 1
+  funext piece
+  cases piece <;> simp [renderPiece, List.filterMap_map, Function.comp_def]
 
 theorem complete_content_preserves_text_order_and_multiplicity (reserved : Nat → Bool)
     (pieces : List Piece) : payload (render reserved pieces) = textContent pieces := by
-  induction pieces with
-  | nil => rfl
-  | cons piece rest induction =>
-    have separate : payload (render reserved (piece :: rest)) =
-        payload (renderPiece reserved piece) ++ payload (render reserved rest) := by
-      simp [payload, render]
-    rw [separate, induction]
-    cases piece with
-    | text values =>
-      rw [text_content_survives]
-      simp [textContent]
-    | markup values =>
-      simp [payload, renderPiece, textContent, List.filterMap_map, Function.comp_def]
+  unfold payload render textContent
+  rw [List.filterMap_flatMap]
+  congr 1
+  funext piece
+  cases piece with
+  | text values => exact text_content_survives reserved values
+  | markup values => simp [renderPiece, List.filterMap_map, Function.comp_def]
 
 def cell (values : List Nat) : List Piece :=
   [.markup [1], .text values, .markup [2]]

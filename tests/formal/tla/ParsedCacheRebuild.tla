@@ -4,13 +4,14 @@ EXTENDS Naturals
 VARIABLES source, phase, tables, receipt, rows, memberships, restarted, answer
 variables == <<source, phase, tables, receipt, rows, memberships, restarted, answer>>
 
-Read(t, c, r, m) ==
-    IF t = {"snapshots", "rows", "memberships"} /\ c = source
-    THEN <<r, m>> ELSE <<>>
+RequiredTables == {"snapshots", "rows", "memberships"}
+Read(availableTables, checksum, rowData, membershipData) ==
+    IF availableTables = RequiredTables /\ checksum = source
+    THEN <<rowData, membershipData>> ELSE <<>>
 
 Init ==
     /\ source \in 1..2 /\ phase = 0
-    /\ tables = {"snapshots", "rows", "memberships"}
+    /\ tables = RequiredTables
     /\ receipt = 1 /\ rows = 1 /\ memberships = 1 /\ restarted = FALSE
     /\ answer = Read(tables, receipt, rows, memberships)
 

@@ -1,13 +1,13 @@
 import PeriScribe.SourceDigest
 import PeriScribe.SourceManifest
+import PeriScribe.OracleProtocol
+
+open PeriScribe.OracleProtocol
 
 open PeriScribe.SourceDigest
 
 def numbers (text : String) : Except String (List Nat) :=
-  (text.splitOn " " |>.filter (· != "")).mapM fun value =>
-    match value.toNat? with
-    | some number => pure number
-    | none => .error s!"Expected natural number: {value}"
+  (spaceFields text).mapM (readNatural "Expected natural number")
 
 def inventoryPairs : List (List Nat) → Except String (List (List Nat × List Nat))
   | [] => return []
@@ -26,15 +26,5 @@ def respond (line : String) : Except String (List Nat) := do
     return header.length :: (header ++ ordered)
   | _ => throw "Expected inventory, fields, rows, or content request"
 
-def main : IO UInt32 := do
-  let input ← IO.getStdin
-  let output ← IO.getStdout
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    match respond line.trimAscii.toString with
-    | .ok response => output.putStrLn (String.intercalate " " (response.map toString))
-    | .error message =>
-      (← IO.getStderr).putStrLn message
-      return 1
-  return 0
+def main : IO UInt32 :=
+  runOracle fun line => renderFields <$> respond line

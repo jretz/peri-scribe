@@ -1,9 +1,9 @@
 ------------------------ MODULE MonitorBackwardContext ------------------------
-EXTENDS Naturals, Sequences, FiniteSets
+EXTENDS Naturals, Sequences, ModelCollections
 
 Record == {item \in [run: 0..1, important: BOOLEAN, start: BOOLEAN]:
                item.start => item.important}
-Histories == UNION {[1..length -> Record]: length \in 0..4}
+Histories == SequencesOfLengths(Record, 0..4)
 StartFirst(history) == \A index \in DOMAIN history:
     history[index].start => \A earlier \in 1..(index - 1):
         history[earlier].run # history[index].run
@@ -35,7 +35,7 @@ Next == Scan \/ Finish
 Spec == Init /\ [][Next]_variables
 FairSpec == Spec /\ WF_variables(Next)
 ExactContext == ready => result = Expected
-NoDuplicates == Cardinality({selected[index]: index \in DOMAIN selected}) = Len(selected)
+NoDuplicates == NoRepeats(selected)
 PreservesOrder == \A first, second \in DOMAIN selected:
     first < second => selected[first] < selected[second]
 ContextComplete == <>ready
