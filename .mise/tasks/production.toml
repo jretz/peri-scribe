@@ -15,6 +15,6 @@ run = [
 
 [sync-kmz]
 description = "Sync maps and viewer files to public download storage"
-depends = ["install-tools"]
+depends = ["venv"]
 raw_args = true
-run = 'rclone sync "data/$(date +%Y)/maps/" PeriScribe:peri-scribe'
+run = "uv run --locked peri_scribe --stderr-log-level warning --file-log-level info sync-kmz"

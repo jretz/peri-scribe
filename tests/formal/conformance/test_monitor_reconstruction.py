@@ -9,6 +9,10 @@ def test_append_records_and_phase_tree_match_lean_interleaved_histories() -> Non
     tests.formal.helpers.monitor_reconstruction.replay_histories()
 
 
+def test_exception_groups_match_lean_phase_recovery() -> None:
+    tests.formal.helpers.monitor_reconstruction.replay_recoveries()
+
+
 def test_omission_reason_matches_lean_evidence_categories() -> None:
     tests.formal.helpers.monitor_reconstruction.replay_omissions()
 

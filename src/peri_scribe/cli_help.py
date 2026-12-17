@@ -2,6 +2,8 @@
 
 RUN_HELP = "Run the PeriScribe pipeline."
 
+SYNC_KMZ_HELP = "Sync the KMZ and viewer files to public download storage."
+
 COLORMAP_HELP = "Preview the progression-ring colors in a truecolor terminal."
 
 VALIDATE_HELP = (

@@ -11,15 +11,19 @@ import tests.helpers.factories.peri_scribe.monitor.events
 
 
 def test_planned_paths_reaches_every_declared_phase() -> None:
+    branches = tests.helpers.factories.peri_scribe.monitor.events.BRANCHES
     paths = tuple(
         path
         for gated in (True, False)
-        for path in peri_scribe.phases.planned_paths(
-            tests.helpers.factories.peri_scribe.monitor.events.BRANCHES,
-            gated=gated,
-        )
+        for path in peri_scribe.phases.planned_paths(branches, gated=gated)
     )
-    assert {path[-1].phase for path in paths} == {
+    upload = peri_scribe.phases.planned_paths(
+        branches,
+        gated=False,
+        roots=(peri_scribe.phases.Phase.UPLOAD_MAPS,),
+    )
+    assert set(upload).isdisjoint(paths)
+    assert {path[-1].phase for path in (*paths, *upload)} == {
         *peri_scribe.phases.Phase,
         *peri_scribe.pipeline_stages.Stage,
     }

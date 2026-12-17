@@ -50,6 +50,7 @@ class Phase(enum.StrEnum):
     PREPARE_PLOT_IMAGES = "prepare-plot-images"
     SERIALIZE_AND_WRITE_KMZ = "serialize-and-write-kmz"
     BUILD_KML = "build-kml"
+    UPLOAD_MAPS = "upload-maps"
 
 
 type Identifier = Phase | peri_scribe.pipeline_stages.Stage
@@ -126,6 +127,7 @@ CHILDREN: collections.abc.Mapping[Identifier, tuple[Identifier, ...]] = (
             Phase.SOURCE_INDEX,
             Phase.PREPARE_FIRE_HISTORIES,
         ),
+        Phase.UPLOAD_MAPS: (),
     })
 )
 

@@ -148,6 +148,45 @@ theorem failed_history_has_evidence (path : Path)
       · exact Or.inr ⟨first, by simp, witness⟩
     · exact Or.inr ⟨event, by simp [present], witness⟩
 
+/-- Zero also represents absence because no origin lies before ordinal zero. -/
+def lastCompletion (path : Path) : List ((Kind × Path × Bool) × Nat) → Nat
+  | [] => 0
+  | (event, i) :: rest =>
+    max (if event = (.phaseFinish, path, false) ∧ path ≠ [] then i else 0)
+      (lastCompletion path rest)
+
+theorem lastCompletion_spec (path : Path) (origin : Nat)
+    (events : List ((Kind × Path × Bool) × Nat)) :
+    origin < lastCompletion path events ↔
+      path ≠ [] ∧ ∃ i, origin < i ∧ ((.phaseFinish, path, false), i) ∈ events := by
+  induction events with
+  | nil => simp [lastCompletion]
+  | cons first rest ih =>
+    obtain ⟨event, i⟩ := first
+    have ltMax (a b : Nat) : origin < max a b ↔ origin < a ∨ origin < b := by omega
+    simp only [lastCompletion, ltMax, ih, List.mem_cons, Prod.mk.injEq,
+      and_or_left, exists_or]
+    by_cases same : event = (Kind.phaseFinish, path, false)
+    · by_cases valid : path ≠ [] <;> simp [same, valid]
+    · simp [same, Ne.symm same]
+
+def recovered (origin : Nat) (path : Path) (events : List (Kind × Path × Bool)) : Bool :=
+  (List.range (path.length + 1)).any fun n =>
+    origin < lastCompletion (path.take n) events.zipIdx
+
+theorem recovered_iff (origin : Nat) (path : Path) (events : List (Kind × Path × Bool)) :
+    recovered origin path events ↔ ∃ i, origin < i ∧ ∃ scope, scope <+: path ∧
+      scope ≠ [] ∧ events[i]? = some (.phaseFinish, scope, false) := by
+  simp only [recovered, List.any_eq_true, List.mem_range, Nat.lt_succ_iff,
+    decide_eq_true_eq, lastCompletion_spec, List.mem_zipIdx_iff_getElem?]
+  constructor
+  · rintro ⟨n, _, nonempty, i, later, finished⟩
+    exact ⟨i, later, _, List.take_prefix n path, nonempty, finished⟩
+  · rintro ⟨i, later, scope, included, nonempty, finished⟩
+    refine ⟨scope.length, included.length_le, ?_⟩
+    rw [← List.prefix_iff_eq_take.mp included]
+    exact ⟨nonempty, i, later, finished⟩
+
 def outcome : Status → Option Bool
   | .completed => some false
   | .failed => some true

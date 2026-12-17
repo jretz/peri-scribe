@@ -187,6 +187,14 @@ recursively collecting them costs O(PD) time and output storage, with O(D) call 
 The current catalogue has fixed shallow depth. The catalogue is a plan of possible work;
 recorded selection/skip evidence separately explains which branches were executed.
 
+The [upload command](../../src/peri_scribe/upload.py) records `upload-maps` as its own
+root phase outside both pipeline plans. A completed `kmz` phase can refresh the local
+file's age while an earlier upload failure remains unresolved. The
+[upload tests](../../tests/tests/standard/peri_scribe/test_upload.py) follow the log
+through failure, a local build and a successful upload. This adapter uses the same
+command and phase records as other work, so the existing reconstruction and recovery
+rules apply without a new formal model.
+
 [Phase tests](../../tests/tests/standard/peri_scribe/test_phases.py),
 [catalogue tests](../../tests/tests/standard/peri_scribe/sources/test_catalog.py), and
 [logging-phase tests](../../tests/tests/standard/peri_scribe/test_logging_phases.py)
@@ -218,6 +226,33 @@ runs, and retain the worst unresolved outcome. The overview selects the most sev
 problems across output, activity, source, publication, failure, coverage and exceptions;
 "no exceptions" cannot override unavailable history.
 
+### Recovery during repeated failures
+
+An upload that fails every minute can produce 2,880 failures in 48 hours. Each one
+needs a recovery decision whenever new evidence arrives. The exception table only
+needs to know whether a matching completion exists. **Last failed run** also shows
+when recovery happened, so it still looks up the first matching completion for that
+one failure.
+
+For the table, [`exception_groups`](../../src/peri_scribe/monitor/status.py) indexes
+the last successful completion position for each nonempty phase path. Positions refer
+to the ordered observations, so two events in the same second remain distinguishable.
+An exception at position i has recovered if any nonempty prefix of its path has a
+completion position greater than i. If a matching completion follows i, the last one
+must also follow it. Conversely, that last completion is itself a witness. The empty
+path cannot establish recovery for any phase.
+
+Suppose uploads fail at positions 2 and 5, a KMZ build succeeds at 6, an upload
+succeeds at 7 and another upload fails at 8. The entry for `upload-maps` points to 7.
+It resolves both earlier failures and leaves the last one visible. The entry for
+`kmz` has no bearing on any of the three.
+
+The lookup is **2/1/0/2/0 = 5 (involved)**. It depends on occurrence order, checks a
+single prefix rule, and indexes positions by complete paths including source branches.
+The [Lean check](../../tests/formal/lean/centroids_monitor.md) covers the witness
+property. [Conformance tests](../../tests/formal/conformance/test_monitor_reconstruction.py)
+compare the table's recovery decisions with the checked definition.
+
 ## Worked examples and boundaries
 
 At hour 0 a verbose event is observed and later trimmed; it still contributes coverage
@@ -245,13 +280,18 @@ source assumption, not exactly-once delivery for arbitrary file mutation.
 For N incoming records and K existing coverage intervals, coverage insertion sorts
 O((N + K) log(N + K)) intervals; compact retention sorts runs by evidence time. Cached
 snapshot reuse avoids these status calculations between relevant boundaries, but new
-evidence can require sorting and grouping all retained events. Exception recovery
-currently scans later observations for each origin, so E retained exceptions among N
-observations can cost O(EN), with O(N + groups) evidence/summary memory. File polling is
-bounded per cursor, while startup, changed-archive replay and context recovery can scan
-substantial history. Archive decode is streaming; an individual oversized record and
-retained exceptions/structural events can still be large. Interactive row limits do not
-bound all progress evidence or all 48-hour exception history.
+evidence can require sorting and grouping all retained events. For N observations, E
+exceptions and maximum path depth D, the recovery index takes O(ND) expected time to
+build and O(ED²) expected time to query, including slicing and hashing prefixes. It
+stores one position per distinct completed path. The catalogue has fixed shallow
+depth. Copying each group's immutable set of run identifiers can still cost O(E²)
+across repeated failures in distinct runs.
+
+File polling is bounded per cursor, while startup, changed-archive replay and context
+recovery can scan substantial history. Archive decoding streams records, but an
+individual oversized record and retained exceptions or structural events can still be
+large. Interactive row limits do not bound all progress evidence or all 48 hours of
+exception history.
 
 Stable report reads compare metadata before/after reading one open file; a changed file
 retains the prior snapshot. Directory notifications are hints, with periodic reconciliation

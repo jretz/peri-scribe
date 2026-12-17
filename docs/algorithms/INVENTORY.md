@@ -91,6 +91,7 @@ supply these local contracts. The [rubric](../algorithm_design.md) determines th
 | [publication.py](../../src/peri_scribe/publication.py) | [pipeline publication](pipeline-publication.md) |
 | [terminal_images.py](../../src/peri_scribe/terminal_images.py) | [terminal rendering](terminal-rendering.md) |
 | [updates.py](../../src/peri_scribe/updates.py) | [update viewer](update-viewer.md) |
+| [upload.py](../../src/peri_scribe/upload.py) | Straightforward **1/1/0/1/1** (4). One logged phase wraps one rclone invocation, translates its exit status and keeps a bounded diagnostic summary. [Monitor evidence](monitor-evidence.md) covers recovery. |
 
 ### `peri_scribe/fires`
 

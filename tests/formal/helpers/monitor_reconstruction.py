@@ -7,8 +7,10 @@ import itertools
 import typing
 
 import peri_scribe.monitor.model
+import peri_scribe.monitor.status
 import peri_scribe.phases
 import tests.formal.helpers.oracle
+import tests.helpers.factories.peri_scribe.monitor.status
 
 
 if typing.TYPE_CHECKING:
@@ -31,6 +33,8 @@ SEGMENTS = (
     peri_scribe.phases.Segment(phase="collect-feed", branch="second"),
     peri_scribe.phases.Segment(phase="query-features"),
     peri_scribe.phases.Segment(phase="geography"),
+    peri_scribe.phases.Segment(phase="upload-maps"),
+    peri_scribe.phases.Segment(phase="kmz"),
 )
 
 
@@ -258,6 +262,53 @@ def replay_histories() -> None:
         executable="oracleObservers",
     )
     assert actual_phases == [response[1] for response in phase_responses]
+
+
+def replay_recoveries() -> None:
+    """Check equal-time recovery across branches, ancestors, and upload attempts."""
+    scenarios = tests.helpers.factories.peri_scribe.monitor.status
+    paths = ((), (0,), (0, 1), (0, 2), (0, 1, 3), (5,), (6,))
+    candidates = (
+        *(Input(owner=1, kind=2, explicit=path) for path in paths),
+        Input(owner=1, kind=1, explicit=(5,)),
+        Input(owner=1, kind=2, explicit=(5,), failed=True),
+        Input(owner=1, kind=3, explicit=()),
+    )
+    commands = []
+    actual = []
+    for path, first, second, index in itertools.product(
+        paths,
+        candidates,
+        candidates,
+        range(3),
+    ):
+        events = [first, second]
+        events.insert(index, Input(owner=0, kind=4, explicit=path))
+        encoded = " ".join(
+            encoded_observation(event, event.explicit or ()) for event in events
+        )
+        commands.append(f"recovered {index} {path_text(path)} {encoded}")
+        records = [
+            event.record()
+            | {
+                "timestamp": scenarios.NOW.isoformat(),
+                "status": "failed" if event.failed else "completed",
+            }
+            for event in events
+        ]
+        records[index]["exception"] = "Upload or source failure"
+        history = scenarios.history(*records)
+        (group,) = peri_scribe.monitor.status.exception_groups(
+            history,
+            peri_scribe.monitor.status.evidence(history),
+            scenarios.NOW,
+        )
+        recovered = group.outcome == peri_scribe.monitor.status.RecoveryState.RECOVERED
+        actual.append((int(recovered),))
+    assert actual == tests.formal.helpers.oracle.evaluate(
+        commands,
+        executable="oracleObservers",
+    )
 
 
 def omission_code(reason: str) -> int:

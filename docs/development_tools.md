@@ -191,6 +191,23 @@ It runs as the owner of the user service manager, with no `User` override. The a
 needs access to the checkout, Git remote, mise configuration, and the `PeriScribe` rclone
 remote used by `run-production`.
 
+The production task runs `peri_scribe sync-kmz` after the local pipeline succeeds.
+This uses mise's rclone and the service account's rclone configuration. A deployment
+that replaces `~/.config/rclone/rclone.conf` needs to preserve the `PeriScribe` remote.
+To check which file rclone reads and which remotes it defines, run
+`mise exec -- rclone config file` and `mise exec -- rclone listremotes` in the checkout
+as the service account.
+
+If the website falls behind a recent local build, look for `upload-maps` under
+**Last failed run** and **Exceptions** on the monitor's Status tab. The next successful
+pipeline invocation retries the sync even if it has no new files to build.
+
+`mise sync-kmz` also runs the upload on its own. It accepts the same optional year
+directory as `peri_scribe sync-kmz`. Every year targets the same public destination,
+where rclone removes files absent from the selected maps directory. For a preview,
+run `mise exec -- rclone sync --dry-run "data/$(date +%Y)/maps/" PeriScribe:peri-scribe`
+directly. This keeps the preview out of the monitor's successful uploads.
+
 `TimeoutStartSec=infinity` disables the startup timeout, so deployment can take as long
 as needed. If deployment hangs, production and the next cycle must wait for it to exit.
 Sequencing and failure handling use [systemd's service lifecycle][systemd-service], and

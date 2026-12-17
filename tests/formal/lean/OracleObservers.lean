@@ -115,6 +115,10 @@ def respond (words : List String) : Except String String := do
       (← observations.mapM observation)
     return renderFields [statusCode result,
       statusCode (MonitorReconstruction.displayed (← status run) result)]
+  | "recovered" :: origin :: selected :: observations =>
+    let result := MonitorReconstruction.recovered (← natural origin) (← path selected)
+      (← observations.mapM observation)
+    return if result then "1" else "0"
   | "omission" :: run :: explicit :: parents =>
     return toString (MonitorReconstruction.omission (← status run)
       ((← natural explicit) != 0) (← parents.mapM status))

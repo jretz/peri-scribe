@@ -62,8 +62,8 @@ large geometry and integer-array capacity limits are also outside that evidence.
 
 ## Monitor run and phase reconstruction
 
-The 19 monitor theorems map to `src/peri_scribe/monitor/model.py`, with context parsing
-through `src/peri_scribe/monitor/events.py`:
+The 21 monitor theorems cover `monitor.model`, context parsing through `monitor.events`,
+and the recovery lookup in `monitor.status.exception_groups`.
 
 - A record changes only its owning run and obtains inferred context from that run.
   Steps belonging to different runs commute; the resulting run equals folding just
@@ -78,8 +78,13 @@ through `src/peri_scribe/monitor/events.py`:
 - Retention preserves structural observations in their original order and multiplicity.
   Therefore it preserves phase completion/failure outcomes even when verbose rows leave
   the retained suffix. A positive run-count limit bounds the retained run list.
+- For any ordered history, `lastCompletion_spec` and `recovered_iff` show that checking
+  the greatest successful completion position for every prefix of an exception's path
+  is equivalent to finding a strictly later successful finish on a nonempty prefix.
+  Positions reflect the supplied order. The proof assumes the observations are already
+  ordered and scoped, and leaves exception grouping and display severity to Python.
 
-`test_monitor_reconstruction.py` contains ten conformance tests. They compare 792 scoped
+`test_monitor_reconstruction.py` contains eleven conformance tests. They compare 792 scoped
 histories with real `append_records`, `event_path` and `phase_tree`, including every
 three-event history over eight event classes and all 70 interleavings of two four-event
 commands under four branch/failure choices. Same-named phase instances on different feed
@@ -91,6 +96,12 @@ and two ancestor statuses. Eight further scenarios compose the policies across t
 planned phase catalogue, checking visible phases and topmost omitted branches. Four
 positive event limits check actual retained structural records and phase outcomes; three
 positive run limits check the actual bounded run list.
+
+The recovery check compares 2,100 three-event histories with Lean. It places an
+exception at each of three positions for seven paths and all pairs of ten observations.
+All timestamps are equal, so the recorded sequence determines which events came later.
+Cases include sibling feed branches, a containing phase, an empty path, local KMZ
+completion, and successful and failed uploads.
 
 These proofs assume scoped run identities and valid explicit/inferred phase metadata.
 Legacy unscoped command grouping, malformed fields, the phase catalogue itself, publication

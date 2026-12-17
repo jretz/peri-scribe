@@ -349,6 +349,11 @@ Run `peri_scribe --help` for the available commands:
 
 - `run` runs the end-to-end pipeline; `--list-stages` prints each stage and its
   description without running anything.
+- `sync-kmz` syncs the selected year's maps and update viewer to public storage.
+  Production runs it after each successful pipeline invocation, including checks that
+  skip rebuilding. An upload failure must fail the command, record the reason in the
+  year's diagnostic log, and appear in the monitor. Only a successful upload can
+  establish recovery while the failure remains in the monitor's history.
 - `validate-sources` compares incremental snapshots with complete fresh downloads.
 - `show-colormap` previews the progression-ring colormap in a truecolor terminal.
 - `show-latencies` charts completed run durations and estimates the delay from source

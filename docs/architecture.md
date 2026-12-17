@@ -307,6 +307,13 @@ does not recover or modify the log files.
 
 ### Monitor
 
+The production task logs the local `run` and the subsequent
+[`sync-kmz` command](../src/peri_scribe/upload.py) separately. The latter records an
+`upload-maps` phase around `rclone sync`. If rclone fails, the exception includes its
+exit status and the end of its diagnostic output. The monitor can then show a fresh
+local KMZ alongside an unresolved upload failure. A successful sync establishes
+recovery for that phase. It does not check what a browser receives from the website.
+
 The monitor reads the diagnostic series. Timestamp queries assume nondecreasing recorded
 timestamps within each monthly occurrence stream, preserving distinct equal-time
 records. Plain-log startup binary-searches for the first eligible timestamp; retained

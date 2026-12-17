@@ -25,6 +25,7 @@ def test_commands_list_commands_keeps_source_writer_audit_complete() -> None:
         peri_scribe.main.cli.list_commands(click.Context(peri_scribe.main.cli)),
     ) == {
         "run",
+        "sync-kmz",
         "validate-sources",
         "monitor",
         "show-colormap",

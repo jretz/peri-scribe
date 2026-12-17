@@ -511,7 +511,8 @@ def exception_groups(
     groups: dict[tuple[str, peri_scribe.phases.Path, str], ExceptionSummary] = {}
     previous: dict[str, Target] = {}
     runs = {run.identifier: run for run in history.state.runs}
-    for item in observations:
+    last_completion: dict[peri_scribe.phases.Path, int] | None = None
+    for index, item in enumerate(observations):
         event = item.event
         if not event.fields.get("exception"):
             continue
@@ -540,7 +541,17 @@ def exception_groups(
         )
         key = (description, event.path, context)
         prior_group = groups.get(key)
-        recovered = recovery(item, observations)
+        # Index successes once so each retry only checks its phase and ancestors.
+        if last_completion is None:
+            last_completion = {
+                candidate.event.path: position
+                for position, candidate in enumerate(observations)
+                if completed(candidate)
+            }
+        recovered = any(
+            last_completion.get(event.path[:depth], -1) > index
+            for depth in range(1, len(event.path) + 1)
+        )
         failed = runs[item.run].status == peri_scribe.monitor.model.Status.FAILED
         health = Health.GOOD if recovered else Health.BAD if failed else Health.WARNING
         outcome = (

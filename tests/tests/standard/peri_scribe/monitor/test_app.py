@@ -68,6 +68,20 @@ async def test_monitor_app_renders_every_possible_phase(
             node.data is not None and node.data.status == "open"
             for node in monitor_session.app.tree_nodes.values()
         )
+    upload = (peri_scribe.phases.Segment(phase="upload-maps"),)
+    record = tests.helpers.factories.peri_scribe.monitor.events.record
+    tests.helpers.factories.peri_scribe.monitor.events.write_log(
+        monitor_session.directory,
+        record("Starting command", command="sync-kmz"),
+        record("Starting phase", path=upload),
+        record("Finished phase", path=upload, status="failed", level="error"),
+        record("Finished command", command="sync-kmz", status="failed", level="error"),
+    )
+    await monitor_session.app.refresh_files()
+    (node,) = monitor_session.app.tree_nodes.values()
+    assert node.data is not None
+    assert node.data.status == "failed"
+    seen.update(path[-1].phase for path in monitor_session.app.tree_nodes)
     assert seen == {*peri_scribe.phases.Phase, *peri_scribe.pipeline_stages.Stage}
 
 

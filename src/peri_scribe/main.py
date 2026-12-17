@@ -18,6 +18,7 @@ import peri_scribe.cli_help
 
 DEFERRED_COMMANDS = {
     "run": ("peri_scribe.supervision", "run", peri_scribe.cli_help.RUN_HELP),
+    "sync-kmz": ("peri_scribe.upload", "sync_kmz", peri_scribe.cli_help.SYNC_KMZ_HELP),
     "show-colormap": (
         "peri_scribe.pipeline",
         "show_colormap",

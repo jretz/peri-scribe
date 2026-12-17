@@ -9,9 +9,10 @@ new source data without a recorded requirement to rebuild derived output.
 `SourceWriters` extends the existing run-only exclusion and recovery checks to the
 `validate-sources` command. The public CLI audit covers `main.Commands.list_commands`:
 `run` and `validate-sources` can change authoritative source data. `monitor`,
-`show-latencies`, `show-colormap`, and `version` are observers. Command log files are
-outside the authoritative source/geography contract. `pipeline.fetch_external_source` is
-an internal helper called within `run`, not a registered standalone command.
+`show-latencies`, `show-colormap`, and `version` are observers. `sync-kmz` reads the
+finished maps and writes to remote storage. It leaves source data, geography, and
+rebuild intent unchanged. Remote storage and command logs are outside this contract.
+`pipeline.fetch_external_source` is an internal helper called within `run`.
 
 The model maps to `pipeline.run`, `pipeline.validate_sources`,
 `pipeline.validate_locked_sources`, and `pipeline_state.run_lock`. It checks two
