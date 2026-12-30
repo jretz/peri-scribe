@@ -67,13 +67,17 @@ declared in `.mise/config.toml`; the `java` version selector remains `latest`.
 The workflow in `.forgejo/workflows/test.yml` runs on pushes and pull requests using
 the `ci-base` runner label. It runs `mise test-all`, which runs the standard Python and
 viewer tests, coverage checks, linting, type checking, formatting checks, and the formal
-suite. Setup dependencies install tools with `mise install --locked`, prepare GEOS,
-sync Python dependencies with `uv sync --locked`, install JavaScript dependencies with
-`npm ci`, and install the Chromium revision required by Playwright. Mise uses recorded
-tool versions from `.mise/mise.lock`. Automatic installation before tasks run is disabled;
-tasks that need managed tools depend on `install-tools`. This keeps missing lock entries
-from being resolved before the strict installer checks them. [Strict installation][mise-lock]
-also requires the recorded download URLs and checksums for backends that support them.
+suite. Setup tasks install the project tools, prepare GEOS, sync Python dependencies
+with `uv sync --locked`, install JavaScript dependencies with `npm ci`, and install the
+Chromium revision required by Playwright.
+
+Run `mise run install-tools` to install the versions recorded in `.mise/mise.lock`.
+The task passes the tool names from `.mise/config.toml` to `mise install --locked`.
+Without those names, mise also requires lock entries for global tools. Tasks that need
+managed tools depend on `install-tools`. Automatic installation is disabled so mise
+checks for missing lock entries before it can resolve new versions.
+[Strict installation][mise-lock] also requires the recorded download URLs and checksums
+for backends that support them.
 Run `mise lock` to prepare missing entries and review the changes before committing them.
 
 The job enables `container.init` so Docker's init process reaps orphaned descendants.

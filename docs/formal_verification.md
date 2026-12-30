@@ -206,7 +206,7 @@ have the same default and accept an explicit `-n` override. A test's own complet
 remains sequential; parallelism distributes independent tests without reducing model
 bounds or checked cases.
 
-Use `mise install --locked` to reproduce the recorded toolchain. Use mise's upgrade or
+Use `mise run install-tools` to reproduce the recorded toolchain. Use mise's upgrade or
 lock-bump commands to update tools, review the lockfile, and rerun the full formal suite.
 Refresh Python dependencies through uv and retain their resolved versions in `uv.lock`.
 Do not introduce duplicate pins in task commands or a Lean toolchain file.

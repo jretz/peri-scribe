@@ -1,6 +1,10 @@
 [install-tools]
 description = "Install tools from the committed mise lockfile"
-run = "mise install --locked"
+# Without tool names, mise also requires lock entries for global tools.
+run = '''
+{% set project = read_toml(path=".mise/config.toml") %}
+mise install --locked {{ project.tools | keys | sort | join(sep=" ") }}
+'''
 
 [upgrade-dependencies]
 description = "Upgrade tools managed by mise and packages managed by uv and npm"
@@ -74,6 +78,7 @@ description = "Regenerate .gitignore from gitnr templates"
 depends = ["install-tools"]
 run = [
     "gitnr create tt:Python tt:linux tt:macOS tt:VisualStudioCode > .gitignore",
+    "echo '.codegraph/' >> .gitignore",
     "echo '.codewhale/' >> .gitignore",
     "echo '.hypothesis/' >> .gitignore",
     "echo '*.kml' >> .gitignore",
