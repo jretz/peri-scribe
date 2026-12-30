@@ -84,6 +84,7 @@ addopts = [
     "--dist=worksteal",
     "--numprocesses=8",
 ]
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     # Third-party imports emit NumPy's timedelta deprecation warning.
     "ignore:The 'generic' unit for NumPy timedelta is deprecated:DeprecationWarning",
