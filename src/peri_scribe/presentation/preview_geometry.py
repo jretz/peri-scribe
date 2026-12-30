@@ -74,7 +74,7 @@ class Transform:
         east, north = self.projection.transform(longitude, latitude)
         rotated = rotate(np.column_stack((east, north)), self.angle)
         pixels = (rotated * self.scale + self.offset) * SUPERSAMPLING
-        return list(map(tuple, pixels.tolist()))
+        return [(x, y) for x, y in pixels.tolist()]
 
 
 def rotation_axes(angle: float) -> tuple[tuple[float, float], tuple[float, float]]:

@@ -371,7 +371,7 @@ async def test_controller_schedule_display_surfaces_completed_preparation_failur
     monkeypatch.setattr(controller, "available", unittest.mock.Mock(return_value=True))
     with pytest.raises(RuntimeError, match="preparation failed"):
         controller.schedule_display()
-    with pytest.raises(ExceptionGroup, match="Monitor presentation tasks failed"):
+    with pytest.RaisesGroup(RuntimeError, match="Monitor presentation tasks failed"):
         await controller.close()
 
 
@@ -503,6 +503,6 @@ async def test_finish_presentations_waits_for_peers_before_reporting_failure() -
         assert not finishing.done()
     finally:
         released.set()
-    with pytest.raises(ExceptionGroup, match="Monitor presentation tasks failed"):
+    with pytest.RaisesGroup(RuntimeError, match="Monitor presentation tasks failed"):
         await finishing
     assert peer.done()

@@ -9,12 +9,6 @@ dependencies = [
     "geopandas",
     "hypothesis",
     "ijson",
-
-    # ArcGIS's spatial accessor imports a private pandas API removed in 3.1.
-    # https://github.com/Esri/arcgis-python-api/issues/2568
-    # When an ArcGIS contains a fix, this explicit dependency can be removed.
-    "pandas<3.1",
-
     "pillow",
     "pint",
     "pydantic",
@@ -46,7 +40,7 @@ dependencies = [
 peri_scribe = "peri_scribe.main:cli"
 
 [build-system]
-requires = ["uv_build < 0.14"]
+requires = ["uv_build < 0.15"]
 build-backend = "uv_build"
 
 [tool.coverage.json]
@@ -120,13 +114,13 @@ ignore = [
     "missing-copyright-notice",
 
     # https://docs.astral.sh/ruff/rules/too-many-arguments/
-    "too-many-arguments",
+    "too-many-parameters",
 
     # https://docs.astral.sh/ruff/rules/subprocess-without-shell-equals-true/
     "subprocess-without-shell-equals-true",
 
     # https://docs.astral.sh/ruff/rules/hardcoded-sql-expression/
-    "hardcoded-sql-expression",
+    "suspicious-sql-string-construction",
 
     # https://docs.astral.sh/ruff/rules/typing-only-standard-library-import/
     "typing-only-standard-library-import",
@@ -150,7 +144,7 @@ lines-after-imports = 2
     # Specific rules
 
     # https://docs.astral.sh/ruff/rules/unused-function-argument/
-    "unused-function-argument",
+    "unused-function-parameter",
 
     # https://docs.astral.sh/ruff/rules/compare-to-empty-string/
     "compare-to-empty-string",

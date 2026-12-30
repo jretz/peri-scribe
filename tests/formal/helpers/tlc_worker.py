@@ -22,7 +22,7 @@ import tests.formal.helpers.process
 
 SOURCE = pathlib.Path(__file__).resolve().parents[1] / "tla" / "TlcWorker.java"
 FRAME_SOURCE = SOURCE.with_name("FrameChecker.java")
-FRAME_ARCHIVE = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+FRAME_ARCHIVE = "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
 FRAME_REQUEST = "--peri-scribe-frame"
 FRAME_UNSUPPORTED = 125
 JAVA_OPTIONS = (

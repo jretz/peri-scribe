@@ -26,12 +26,6 @@ including `datetime as dt`. Tests also follow its
 sleep overrides belong to the code under test so unrelated threads and tasks keep their
 real clocks. See [test isolation](testing.md#inputoutput).
 
-Pandas is constrained below 3.1 because ArcGIS 2.4.4's spatial accessor imports
-`infer_dtype_from_object`, a private pandas API removed in pandas 3.1.
-[ArcGIS issue #2568](https://github.com/Esri/arcgis-python-api/issues/2568) tracks the
-failure. Verify actual ArcGIS spatial-dataframe conversions with a fixed SDK before
-removing the upper bound.
-
 Pint 0.26.2 uses the international acre, 4046.8564224 square meters. Pint 0.26.1 used
 the US survey acre, about 4046.87261 square meters. The same mapped geometry therefore
 measures about four parts per million more acres after upgrading. See
@@ -53,7 +47,7 @@ Pint also parses string magnitudes as expressions. The monitor checks for numeri
 magnitudes before conversion so damaged records keep their zero-duration fallback.
 
 Dependency refreshes respect mise's three-day release-age window and uv's seven-day
-window. The `uv_build < 0.14` build requirement follows [uv's compatibility
+window. The `uv_build < 0.15` build requirement follows [uv's compatibility
 guidance](https://docs.astral.sh/uv/concepts/build-backend/#using-the-uv-build-backend):
 the upper bound excludes the next potentially incompatible minor release.
 

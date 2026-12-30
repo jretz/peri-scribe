@@ -192,7 +192,8 @@ theorem bucket_exists_exactly_in_window (age : Int) :
 theorem bucket_membership (age : Int) (index : Nat) :
     bucket age = some index ↔ index < 5 ∧
       (bounds index).1 ≤ age ∧ age < (bounds index).2 := by
-  grind (splits := 20) [bucket, bounds]
+  unfold bucket
+  repeat' first | split | grind [bounds]
 
 theorem bucket_is_unique (age : Int) (first second : Nat)
     (one : bucket age = some first) (two : bucket age = some second) :

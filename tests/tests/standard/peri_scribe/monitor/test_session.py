@@ -82,9 +82,8 @@ async def test_monitor_session_close_reports_observer_failure_after_cleanup(
     )
     subscription = session.subscribe()
     await session.start()
-    with pytest.raises(ExceptionGroup, match="Monitor observation failed") as failure:
+    with pytest.RaisesGroup(OSError, match="Monitor observation failed") as failure:
         await session.close()
-    assert len(failure.value.exceptions) == 1
     assert str(failure.value.exceptions[0]) == "observer failed"
     assert session.owner.closed.is_set()
     assert await subscription.receive() is None

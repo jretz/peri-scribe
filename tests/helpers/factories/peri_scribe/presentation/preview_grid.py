@@ -67,7 +67,7 @@ class CachedGrid(typing.Protocol):
 
 SCHEMA = 1
 GRID_COUNT = 7201
-RENDERER_DIGEST = "f439806bf56cc646170ff6c0c8c2684025db0b4041c2a9b125d270c9575f48fa"
+RENDERER_DIGEST = "ccf5f14eb2f1a0a3af6050a9ea72b9c668f3c5485fd27965f0593e45658dea48"
 
 
 def executable(value: object, seen: set[int] | None = None) -> Snapshot:
