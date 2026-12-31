@@ -99,9 +99,7 @@ def contract(
             for node, state in graph.states.items()
         },
         actions={
-            edge: edge.action.partition("(")[0]
-            for edges in graph.outgoing.values()
-            for edge in edges
+            edge: edge.action for edges in graph.outgoing.values() for edge in edges
         },
         internal=frozenset(),
     )

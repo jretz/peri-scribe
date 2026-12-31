@@ -75,10 +75,9 @@ def test_explore_isolates_bundled_modules_and_cleans_temporary_storage(
     monkeypatch.setenv("JAVA_TOOL_OPTIONS", f'-Djava.io.tmpdir="{inherited}"')
     directory = tmp_path / "exploration"
     dump, output = tests.formal.helpers.tlc.explore("RunState", "RunState", directory)
-    diagnostics = (line.partition(" (jar:file:")[0] for line in output.splitlines())
     modules = [
         pathlib.Path(line.removeprefix("Parsing file "))
-        for line in diagnostics
+        for line in output.splitlines()
         if line.startswith("Parsing file ") and line.endswith("/Naturals.tla")
     ]
     assert dump

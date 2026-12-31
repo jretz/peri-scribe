@@ -95,7 +95,6 @@ async def explore_async(
             "final",
             "-seed",
             "1",
-            "-noGenerateSpecTE",
             "-metadir",
             str(directory / "metadata"),
             "-dump",

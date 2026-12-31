@@ -264,7 +264,6 @@ async def run_stock_model(
         "final",
         "-seed",
         "1",
-        "-noGenerateSpecTE",
         "-metadir",
         str(directory),
         "-config",

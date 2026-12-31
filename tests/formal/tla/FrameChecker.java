@@ -60,7 +60,7 @@ public final class FrameChecker {
     private static final int MAX_SOURCE_BYTES = 64 * 1024;
     private static final int ITEMS = 3;
     private static final String TLC_SHA256 =
-            "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8";
+            "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
     private static final String MODEL_COLLECTIONS_SHA256 =
             "0116892a6ebbd344210c6449e4db9c5b00cd7ced8aa33cee9af786eea2aa0b50";
     private static final String BOUNDARY_SPILL_SHA256 =
@@ -585,7 +585,7 @@ public final class FrameChecker {
         require(config.getSpec().equals(model.spec())
                 && config.getOverrides().isEmpty() && config.getModOverrides().isEmpty()
                 && config.getView().isEmpty()
-                && config.getAlias().isEmpty() && config.getPostConditions().isEmpty());
+                && config.getType().isEmpty() && config.getTypeConstraint().isEmpty());
         require(tool.getImpliedInits().length == 0
                 && tool.getImpliedActions().length == model.properties().size()
                 && List.of(tool.getImpliedActNames()).equals(model.properties()));
