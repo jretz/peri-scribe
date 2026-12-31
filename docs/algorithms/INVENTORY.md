@@ -227,7 +227,7 @@ supply these local contracts. The [rubric](../algorithm_design.md) determines th
 | [row_values.py](../../src/peri_scribe/presentation/row_values.py) | [prepared product representations](prepared-product-representations.md) |
 | [score_association.py](../../src/peri_scribe/presentation/score_association.py) | [presentation selection](presentation-selection.md) |
 | [selection.py](../../src/peri_scribe/presentation/selection.py) | [presentation selection](presentation-selection.md) |
-| [text.py](../../src/peri_scribe/presentation/text.py) | [output serialization](output-serialization.md); [prepared product representations](prepared-product-representations.md) |
+| [text.py](../../src/peri_scribe/presentation/text.py) | [discovery time](presentation-selection.md#discovery-time), [output serialization](output-serialization.md), [prepared product representations](prepared-product-representations.md) |
 | [views.py](../../src/peri_scribe/presentation/views.py) | [presentation selection](presentation-selection.md) |
 
 ### `peri_scribe/report`

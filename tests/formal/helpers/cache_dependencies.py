@@ -94,6 +94,7 @@ DESCRIPTION = Contract(
         "metadata",
         "perimeter",
         "point",
+        "discovery",
         "history",
         "empty_history",
         "history_units",
@@ -363,7 +364,7 @@ def history(change: str) -> bytes:
 
 
 def description(change: str) -> bytes:
-    """Check complete histories plus latest row facts and live score explanations.
+    """Check historical discovery, latest row facts, and live score explanations.
 
     Args:
         change: One source of description content or the current score explanation.
@@ -372,6 +373,11 @@ def description(change: str) -> bytes:
         The complete description with original units and the current note.
     """
     perimeters, points = evidence(change)
+    perimeters["discovery_time"] = [
+        dt.datetime(2026, 6, 28 if change == "discovery" else 29, tzinfo=dt.UTC),
+        None,
+    ]
+    points["discovery_time"] = None
     entry = tests.helpers.factories.peri_scribe.kml.parsing.fire_index_entry(
         "Changed" if change == "metadata" else "Bug",
         "active",

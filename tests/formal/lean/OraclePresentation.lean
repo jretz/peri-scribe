@@ -20,6 +20,11 @@ def perimeter (text : String) : Except String SparseEvidence.Perimeter := do
   | [measured, supplied] => return ⟨← optional measured, ← optional supplied⟩
   | _ => throw "Expected measured,supplied"
 
+def discoveryRow (text : String) : Except String SparseEvidence.DiscoveryRow := do
+  match text.splitOn "," with
+  | [rank, discovery] => return (← natural rank, ← optional discovery)
+  | _ => throw "Expected observation rank,discovery time"
+
 def report (text : String) : Except String SparseEvidence.Report := do
   match text.splitOn "," with
   | [size, discovery, final] =>
@@ -67,6 +72,11 @@ def respond (line : String) : Except String String := do
     | _ => throw "Expected sparse header"
   | [header, parameters, rawRows] =>
     match values header with
+    | ["discovery"] =>
+      let perimeters ← (values parameters).mapM discoveryRow
+      let points ← (values rawRows).mapM discoveryRow
+      let selected := SparseEvidence.latestDiscovery perimeters points
+      return optionalText (selected.map Prod.snd)
     | ["matched", name] =>
       let identifiers ← (values parameters).mapM natural
       let rows ← (values rawRows).mapM keyed

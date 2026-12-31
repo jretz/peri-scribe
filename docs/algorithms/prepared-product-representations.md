@@ -81,12 +81,13 @@ a measurement in place, or changing nested mutable evidence rebuilds the complet
 payload. A frozen dataclass alone does not authorize bypassing these checks.
 
 Description preparation materializes shared source columns once per call. Each fire
-selects its latest perimeter and point by position. Complete source schemas are hashed
-once, and the selected scalar rows are hashed directly from those columns. The current
-row digests accompany the views to description preparation; they are not retained as
-an unchecked identity hint for later mutable frame calls. Independent public frame
-callers still fingerprint their current latest rows. Unusual column schemas retain the
-DataFrame fallback, and unsupported cache values use fresh computation.
+selects its full perimeter and point histories by position. The cache key includes
+the [discovery time](presentation-selection.md#discovery-time) selected from these
+histories alongside the latest row from each source. Complete source schemas are hashed
+once, and the latest rows are hashed directly from those columns. The row digests
+belong to the current call. Independent public frame callers fingerprint their own
+latest rows. Unusual column schemas retain the DataFrame fallback, and unsupported
+cache values use fresh computation.
 
 The row views borrow source scalars and must remain unchanged during the synchronous
 preparation call, matching the existing history-column contract. They do not duplicate

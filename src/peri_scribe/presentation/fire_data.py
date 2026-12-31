@@ -528,11 +528,11 @@ def prepare_fire_data(
     for position, prepared in enumerate(pending):
         perimeter_rows = peri_scribe.history_columns.select_rows(
             columns[0],
-            prepared.perimeter_positions[-1:],
+            prepared.perimeter_positions,
         )
         point_rows = peri_scribe.history_columns.select_rows(
             columns[1],
-            prepared.point_positions[-1:],
+            prepared.point_positions,
         )
         local_points = (
             point_indexes.by_component.get(prepared.entry.component_id, ({}, {}))
@@ -614,7 +614,7 @@ def latest_row_fingerprints(
     """Carry current row identities directly from shared source columns.
 
     Args:
-        rows: Latest-row views from this preparation call.
+        rows: Selected histories from this preparation call.
         schemas: Complete source schema digests, or none when caching is inactive.
 
     Returns:
@@ -626,28 +626,32 @@ def latest_row_fingerprints(
         return tuple(
             spatial_data.frame_fingerprints.FrameRows(
                 schema=schema,
-                rows=tuple(
-                    hashlib.sha256(
-                        spatial_data.cache_values.dumps(
-                            tuple(
-                                values[position]
-                                for values in frame.columns.fields.values()
-                            ),
-                        ),
-                    ).digest()
-                    for position in frame.positions
-                )
-                if not frame.empty
-                else (),
-            )
-            if isinstance(frame, peri_scribe.history_columns.HistoryRows)
-            else spatial_data.frame_fingerprints.frame_rows(
-                typing.cast("geopandas.GeoDataFrame", frame),
+                rows=latest_row_digests(frame),
             )
             for frame, schema in zip(rows, schemas, strict=True)
         )
     except ValueError:
         return None
+
+
+def latest_row_digests(frame: peri_scribe.history_columns.Frame) -> tuple[bytes, ...]:
+    """Fingerprint the row used for raw description fields in its source schema.
+
+    Args:
+        frame: One fire's ordered observations.
+
+    Returns:
+        The final row's digest, or an empty tuple for an empty selection.
+    """
+    if frame.empty:
+        return ()
+    if not isinstance(frame, peri_scribe.history_columns.HistoryRows):
+        return spatial_data.frame_fingerprints.frame_rows(
+            typing.cast("geopandas.GeoDataFrame", frame),
+        ).rows[-1:]
+    position = frame.positions[-1]
+    row = tuple(values[position] for values in frame.columns.fields.values())
+    return (hashlib.sha256(spatial_data.cache_values.dumps(row)).digest(),)
 
 
 def latest_type_one(points: peri_scribe.history_columns.Frame) -> bool:

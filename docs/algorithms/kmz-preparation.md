@@ -88,7 +88,9 @@ attributes at A's last selected position, 2. Its feature ID is 27, rather than p
 plus one. A's complete prepared history supplies reporting facts from its earlier row.
 
 The latest full-perimeter and point rows supply raw description fields. The latest
-point also supplies the incident complexity designation. Prepared histories supply all
+point also supplies the incident complexity designation. The projected layers retain
+the normalized discovery and observation times for every row, so [discovery selection](presentation-selection.md#discovery-time)
+needs no additional raw attributes. Prepared histories supply all
 area selection and reporting evolution. Charts consume that history plus complete
 perimeter geometry, observation order and exterior measurements. Growth rings and
 publication provenance use retained normalized columns rather than differential source

@@ -1,12 +1,14 @@
 """Building the KML description text for each fire placemark.
 
 Design notes:
-[Output serialization](../../../docs/algorithms/output-serialization.md).
+[Discovery selection](../../../docs/algorithms/presentation-selection.md#discovery-time)
+and [output serialization](../../../docs/algorithms/output-serialization.md).
 """
 
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 import typing
 
 import peri_scribe.areas
@@ -51,6 +53,45 @@ FUEL_MODEL_ATTRIBUTE_KEYS: dict[int, tuple[str, str]] = {
 }
 
 
+def latest_discovery_time(
+    perimeter_rows: peri_scribe.history_columns.Frame,
+    point_rows: peri_scribe.history_columns.Frame,
+) -> dt.datetime | None:
+    """Keep the discovery time from the newest observation that supplies one.
+
+    A correction can move discovery in either direction. Dated observations outrank
+    undated ones. Visiting points first and replacing on ties favors perimeters and
+    the last tied row within each source.
+
+    Args:
+        perimeter_rows: One fire's complete selected perimeter history.
+        point_rows: The same fire's complete selected point history.
+
+    Returns:
+        The reported discovery time in UTC, or None if no row supplies one.
+    """
+    latest_observation = None
+    discovery_time = None
+    for frame in (point_rows, perimeter_rows):
+        for row in peri_scribe.history_columns.rows(frame):
+            discovery = peri_scribe.presentation.row_values.datetime_value(
+                row,
+                "discovery_time",
+            )
+            if discovery is None:
+                continue
+            observed = peri_scribe.presentation.row_values.datetime_value(
+                row,
+                "observation_time",
+            )
+            if latest_observation is None or (
+                observed is not None and observed >= latest_observation
+            ):
+                latest_observation = observed
+                discovery_time = discovery
+    return discovery_time
+
+
 def fire_description(
     entry: peri_scribe.models.FireIndexEntry,
     perimeter_rows: peri_scribe.history_columns.Frame,
@@ -82,12 +123,14 @@ def fire_description(
     Returns:
         The fire's latest state.
     """
+    discovery_time = latest_discovery_time(perimeter_rows, point_rows)
     if not spatial_data.product_cache.active():
         return build_fire_description(
             entry,
             perimeter_rows,
             point_rows,
             of_note,
+            discovery_time=discovery_time,
             incident_rows=incident_rows,
             history=history,
         )
@@ -104,6 +147,7 @@ def fire_description(
             tuple(tuple(range(len(frame.rows))) for frame in frames),
             (
                 entry.model_dump_json(),
+                discovery_time,
                 peri_scribe.presentation.prepared_cache.history_digest(history),
             ),
         )
@@ -113,6 +157,7 @@ def fire_description(
             perimeter_rows,
             point_rows,
             of_note,
+            discovery_time=discovery_time,
             incident_rows=incident_rows,
             history=history,
         )
@@ -130,6 +175,7 @@ def fire_description(
         entry,
         perimeter_rows,
         point_rows,
+        discovery_time=discovery_time,
         incident_rows=incident_rows,
         history=history,
     )
@@ -175,6 +221,7 @@ def build_fire_description(
     point_rows: peri_scribe.history_columns.Frame,
     of_note: str | None = None,
     *,
+    discovery_time: dt.datetime | None,
     incident_rows: peri_scribe.history_columns.Frame | None = None,
     history: peri_scribe.areas.PreparedHistory | None = None,
 ) -> peri_scribe.presentation.descriptions.FireDescription:
@@ -185,6 +232,7 @@ def build_fire_description(
         perimeter_rows: Selected perimeter history in chronological order.
         point_rows: Selected point history in chronological order.
         of_note: The current score explanation, when supplied.
+        discovery_time: The latest reported discovery from both selected histories.
         incident_rows: Independent reporting evidence, when available.
         history: Reconciled evidence and selected acreage, when already prepared.
 
@@ -232,16 +280,6 @@ def build_fire_description(
             point_row,
             "TotalIncidentPersonnel",
             "attr_TotalIncidentPersonnel",
-        )
-
-    discovery_time = peri_scribe.presentation.row_values.datetime_value(
-        perimeter_row,
-        "discovery_time",
-    )
-    if discovery_time is None:
-        discovery_time = peri_scribe.presentation.row_values.datetime_value(
-            point_row,
-            "discovery_time",
         )
 
     observation_time = max(

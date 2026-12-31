@@ -101,6 +101,27 @@ The dated cases use fresh mappings and exercise the actual selector before fallb
 The complete mixed mapping/report chronology is covered separately by `AreaHistory`
 and the incident-history conformance suite.
 
+## Reported discovery time
+
+`SparseEvidence.latestDiscovery` takes the perimeter and point rows for one fire.
+Positive ranks preserve observation order and equality. Undated observations have
+rank zero. Each row can report a discovery time independently of its observation
+rank. The proofs establish that the chosen value comes from a row of maximal rank
+among those reporting discovery. A result is missing exactly when every row lacks
+discovery. Inserting a row with no discovery leaves the candidates unchanged.
+
+The reference orders points before perimeters and reverses the combined candidates
+before choosing the first maximum. The final eligible row at the maximum rank wins.
+This gives a tied perimeter precedence over a point and lets a later row within
+either source correct an earlier one, even if the discovery time moves backwards.
+
+`conformance/test_sparse_evidence.py` compares `presentation.text.latest_discovery_time`
+with the executable reference on all 144 pairs of twelve histories. These include
+empty inputs, undated rows, time ties, missing updates, reversed observations and
+corrections in both directions. The adapter uses UTC timestamps with whole-second
+differences. Fire matching, source truth and timestamp parsing are outside this
+selection proof.
+
 ## Boundaries and maintenance
 
 The proofs are unbounded over their declared finite-list, integer-acre, and
@@ -121,10 +142,11 @@ extend the real-path adapter with inputs that would distinguish the new contract
 from the old one. Keep the distinction between tagged area ownership and descriptive
 name fallback explicit when adding consumers.
 
-The `oraclePresentation` protocol uses `|`-separated sections. `compose` evaluates
-grouped observation membership, chronological drawing, and area eligibility;
-`keyed` evaluates tagged canonical ownership; `matched` evaluates descriptive lookup;
-and `sparse` evaluates current/historical area and threshold visibility. Missing input
-is `n`; the bounded adapter reserves `-99999999` for missing output. Boolean output
-uses `0` or `1`. Unparseable numeric fields and incorrect section or argument counts
-fail explicitly.
+The `oraclePresentation` protocol uses `|`-separated sections. The `compose` command
+checks grouped observation membership, chronological drawing and area eligibility.
+The `keyed` and `matched` commands check tagged ownership and descriptive lookup.
+The `sparse` command checks current and historical area and threshold visibility.
+The `discovery` command selects a discovery time from perimeter and point histories.
+The bounded adapter uses `n` for missing input and `-99999999` for missing output.
+Boolean output uses `0` or `1`. Unparseable numeric fields and incorrect section or
+argument counts fail explicitly.

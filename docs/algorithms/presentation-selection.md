@@ -45,6 +45,35 @@ digest. The [growth-ring note](corrected-growth-rings.md) explains this order de
 Descriptions, geometry views, and charts consume these prepared facts; they do not
 independently select a different current area.
 
+## Discovery time
+
+A fire's discovery time can be corrected in either direction. Suppose a perimeter at
+noon says the fire was discovered at 10 a.m. A point at 1 p.m. corrects that to 9 a.m.
+and a perimeter at 2 p.m. omits discovery. Maps, reports and New, Notable use 9 a.m.
+because the point is the most recent observation that reports a discovery time.
+
+[Description preparation](../../src/peri_scribe/presentation/text.py) reads the
+normalized discovery and observation times from the fire's selected point and
+perimeter histories. Both use UTC. Skip rows with missing or unparseable discovery.
+Keep the most recent observation seen so far, ranking dated rows ahead of undated
+ones. Process points first and replace on equal observation times. This preserves
+perimeter precedence on ties and lets the last tied row in each source win. With
+no usable discovery, the result stays unknown.
+
+This scan is **involved (2/2/0/1/0 = 5)**. Corrections depend on observation order,
+ties depend on source and row order, and the scan uses existing in-memory selections.
+After each row the retained value belongs to the highest ranked eligible row in the
+prefix. Missing values leave it unchanged and each eligible row competes with that
+winner. For K selected rows this takes O(K) time and O(1) extra space. The description
+cache key includes the result, so a correction to an older row can invalidate a
+description even when the final rows are unchanged.
+
+The [selection tests](../../tests/tests/standard/peri_scribe/presentation/test_text.py)
+cover ties and sparse observations. The [shared summary regression](../../tests/tests/standard/peri_scribe/presentation/test_fire_data.py)
+checks corrections across cached runs. The [Lean specification](../../tests/formal/lean/presentation.md#reported-discovery-time)
+and [conformance cases](../../tests/formal/conformance/test_sparse_evidence.py) check
+selection independently of timestamp parsing and the accuracy of agency reports.
+
 ## Sharing columns during history preparation
 
 Every fire reads a small selection from the same source layers. Materialize each source

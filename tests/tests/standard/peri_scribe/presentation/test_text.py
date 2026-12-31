@@ -111,6 +111,69 @@ def test_score_explanation_for_returns_none_without_match() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("perimeter_hour", "point_hour", "expected_hour"),
+    [
+        (12, 13, 9),
+        (13, 12, 10),
+        (12, 12, 10),
+        (None, 12, 9),
+        (12, None, 10),
+        (None, None, 10),
+    ],
+)
+def test_latest_discovery_time_uses_observation_order_for_corrections(
+    perimeter_hour: int | None,
+    point_hour: int | None,
+    expected_hour: int,
+) -> None:
+    times = {hour: dt.datetime(2026, 6, 1, hour, tzinfo=dt.UTC) for hour in range(15)}
+    perimeters = tests.helpers.factories.geography.geo_frame(
+        {
+            "observation_time": [times.get(perimeter_hour), times[14]],
+            "discovery_time": [times[10], None],
+        },
+        [None, None],
+    )
+    points = tests.helpers.factories.geography.geo_frame(
+        {
+            "observation_time": [times.get(point_hour), times[14]],
+            "discovery_time": [times[9], None],
+        },
+        [None, None],
+    )
+    discovery = peri_scribe.presentation.text.latest_discovery_time(perimeters, points)
+    assert discovery == times[expected_hour]
+
+
+def test_latest_discovery_time_prefers_last_report_at_the_same_time() -> None:
+    observed = dt.datetime(2026, 6, 1, 15, tzinfo=dt.UTC)
+    correction = observed - dt.timedelta(hours=1)
+    points = tests.helpers.factories.geography.geo_frame(
+        {
+            "observation_time": [observed, observed, observed],
+            "discovery_time": [observed, correction, None],
+        },
+        [None, None, None],
+    )
+    discovery = peri_scribe.presentation.text.latest_discovery_time(
+        points.iloc[:0],
+        points,
+    )
+    assert discovery == correction
+
+
+def test_latest_discovery_time_stays_unknown_without_reported_discovery() -> None:
+    points = tests.helpers.factories.geography.geo_frame(
+        {"observation_time": [dt.datetime(2026, 6, 1, tzinfo=dt.UTC)]},
+        [None],
+    )
+    assert (
+        peri_scribe.presentation.text.latest_discovery_time(points.iloc[:0], points)
+        is None
+    )
+
+
 def test_fire_description_uses_latest_incident_values() -> None:
     entry = tests.helpers.factories.peri_scribe.kml.parsing.fire_index_entry(
         "Bug",

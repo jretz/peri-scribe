@@ -17,6 +17,7 @@ import peri_scribe.presentation.fire_data
 import peri_scribe.presentation.perimeters
 import peri_scribe.presentation.selection
 import spatial_data.measurements
+import spatial_data.product_cache
 import spatial_data.surface_measurements
 import tests.helpers.doubles.peri_scribe.presentation.fire_data
 import tests.helpers.factories.geography
@@ -190,6 +191,39 @@ def test_prepare_fire_data_rebuilds_for_replaced_sources() -> None:
             empty,
         )
     assert first is not second
+
+
+def test_prepare_fire_data_tracks_discovery_corrections_on_an_earlier_perimeter(
+    tmp_path: pathlib.Path,
+) -> None:
+    factory = tests.helpers.factories.peri_scribe.kml.parsing
+    index = factory.fire_index([
+        factory.fire_index_entry("Springs", "active", identifier="id-springs"),
+    ])
+    perimeters = factory.geometry_frame(
+        [
+            ("id-springs", "Springs", tests.helpers.factories.geometry.square(size))
+            for size in (0.01, 0.02)
+        ],
+        observation_times=[
+            dt.datetime(2026, 4, 3, hour, tzinfo=dt.UTC) for hour in (18, 22)
+        ],
+    )
+    empty = factory.geometry_frame([])
+    for discovery in (
+        dt.datetime(2026, 4, 3, 17, tzinfo=dt.UTC),
+        dt.datetime(2026, 4, 3, 16, tzinfo=dt.UTC),
+    ):
+        perimeters["discovery_time"] = [discovery, None]
+        with spatial_data.product_cache.scope(tmp_path / "products.sqlite", "test"):
+            (fire,) = peri_scribe.presentation.fire_data.prepare_fire_data(
+                index,
+                perimeters,
+                empty,
+                empty,
+            )
+        assert fire.summary.description is not None
+        assert fire.summary.description.discovery_time == discovery
 
 
 def test_prepare_fire_data_rebuilds_when_score_explanation_changes() -> None:

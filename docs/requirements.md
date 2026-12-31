@@ -306,6 +306,12 @@ progression rings, fire information, and score-based top fire views.
 Empty status folders are omitted. Holding fires are excluded from Top Fires in every
 consumer, including reports and both KMZ Top Fires orders, before its 50-fire limit.
 
+Maps, reports and New, Notable use the discovery time from the most recent perimeter
+or point observation that reports one. A later omission preserves a known discovery
+time. If neither history supplies one, discovery stays unknown and the fire cannot
+qualify for New, Notable. See [discovery time](algorithms/presentation-selection.md#discovery-time)
+for the ordering rules.
+
 Agency Active fires remain Active when either reported or full mapped area grows by
 more than both 10 acres and 0.5% over three days, or by more than 10 acres and either
 25 acres or 1% over seven days. Each stream uses its own last pre-window acreage and

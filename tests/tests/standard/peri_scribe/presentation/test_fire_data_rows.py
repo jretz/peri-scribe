@@ -12,7 +12,7 @@ import spatial_data.product_cache
 import tests.helpers.factories.peri_scribe.fires.scores
 
 
-@pytest.mark.parametrize("positions", [(), (0,), (1,)])
+@pytest.mark.parametrize("positions", [(), (0,), (1,), (1, 0)])
 def test_latest_row_fingerprints_agree_with_selected_source_frames(
     positions: tuple[int, ...],
 ) -> None:
@@ -26,16 +26,17 @@ def test_latest_row_fingerprints_agree_with_selected_source_frames(
         (spatial_data.frame_fingerprints.frame_schema(frame),),
     )
     assert actual == (
-        spatial_data.frame_fingerprints.frame_rows(frame.iloc[list(positions)]),
+        spatial_data.frame_fingerprints.frame_rows(frame.iloc[list(positions[-1:])]),
     )
 
 
 def test_latest_row_fingerprints_retain_frame_fallback() -> None:
-    frame = geopandas.GeoDataFrame({"value": [1]})
+    frame = geopandas.GeoDataFrame({"value": [2, 1]})
+    latest = geopandas.GeoDataFrame({"value": [1]})
     assert peri_scribe.presentation.fire_data.latest_row_fingerprints(
         (frame,),
         (spatial_data.frame_fingerprints.frame_schema(frame),),
-    ) == (spatial_data.frame_fingerprints.frame_rows(frame),)
+    ) == (spatial_data.frame_fingerprints.frame_rows(latest),)
 
 
 def test_latest_row_fingerprints_decline_unsupported_cache_scalars() -> None:

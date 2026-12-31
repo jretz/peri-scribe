@@ -28,13 +28,16 @@ outside the owned-input contract.
 | Product | Key dependencies exercised | Deliberately live or irrelevant fields |
 | --- | --- | --- |
 | `presentation.selection.prepare_histories` | Complete selected row values, row order, schema, CRS, geometry, canonical alias identity, area policy | DataFrame index labels |
-| `presentation.text.fire_description` | Index metadata, latest perimeter and point facts, complete supplied prepared history, geometry | Current score explanation reattached after reuse |
+| `presentation.text.fire_description` | Index metadata, latest perimeter and point facts, selected discovery time, complete supplied prepared history, geometry | Current score explanation reattached after reuse |
 | `kml.plot_rendering.render_plot_request` | Series values, times, stroke styles, colors, labels and order, axis label, renderer settings, timezone environment | Current filename and bundle position |
 | `kml.plot_rendering.plot_image_bundles` | Each chart's complete drawing inputs | Current fire order and filename association |
 | `fires.spatial_products.buffered_geometries` | Exact geometry, buffer distance, projection, enclosing runtime context | None |
 | `fires.spatial_products.building_counts` | Query geometry, replacement point-database bytes at the same path, enclosing runtime context | Dataset path alone is not content identity |
 | `kml_io.fragments.BoundaryCache.boundaries` | Exact component coordinates/order, SRID, formatter precision | Presentation wrappers are owned by callers |
 | `kml.fire_data.added_areas_for_rings` | Exact ordered ring geometries | Observation time labels do not affect area |
+
+An earlier perimeter can supply discovery when both latest rows omit it. The discovery
+case changes only that earlier date and checks that the cached description expires.
 
 The bridge preserves all serialized history and description fields, exact SVG and KML
 fragment bytes, exact WKB, integer counts, and unrounded area quantities. Cases include

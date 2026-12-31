@@ -21,6 +21,44 @@ MISSING = -99999999
 ORIGIN = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 
 
+def discovery_histories() -> dict[str, geopandas.GeoDataFrame]:
+    """Pair Lean inputs with equivalent discovery histories for either source.
+
+    Returns:
+        Ordered rows covering missing values, corrections and observation ties. The
+        observation rank is zero when the time is unknown.
+    """
+    histories: tuple[tuple[tuple[int, int | None], ...], ...] = (
+        (),
+        ((0, None),),
+        ((0, 1),),
+        ((0, 2), (0, 1)),
+        ((3, None),),
+        ((3, 1),),
+        ((3, 2),),
+        ((3, 1), (4, None)),
+        ((3, 1), (3, 2)),
+        ((3, 1), (4, 2)),
+        ((3, 2), (4, 1)),
+        ((4, 1), (3, 2)),
+    )
+    return {
+        " ".join(
+            f"{rank},{optional(value)}" for rank, value in rows
+        ): geopandas.GeoDataFrame({
+            "observation_time": [
+                ORIGIN + dt.timedelta(seconds=rank) if rank else None
+                for rank, _ in rows
+            ],
+            "discovery_time": [
+                ORIGIN + dt.timedelta(seconds=value) if value is not None else None
+                for _, value in rows
+            ],
+        })
+        for rows in histories
+    }
+
+
 @dataclasses.dataclass(frozen=True, kw_only=True)
 class Perimeter:
     """Usable geometry is independent from a row's supplied acreage."""

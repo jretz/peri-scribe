@@ -98,7 +98,7 @@ labeled explanation without motion, including when reduced motion is requested.
 
 | Note | Main reasoning |
 | --- | --- |
-| [Shared fire selection and ranking](presentation-selection.md) | History matching, rank deduplication and growth windows. |
+| [Shared fire selection and ranking](presentation-selection.md) | History matching, discovery time, rank deduplication and growth windows. |
 | [Nearest place descriptions](nearest-place.md) | Conditional pruning bound and projected candidate distance. |
 | [Fresh boundary fragments within a KML document](fresh-boundary-spill.md) | Bounded compressed temporary storage reuses freshly rendered coordinates during forced publication. |
 | [Literal text and streamed output publication](output-serialization.md) | Literal text, cached geometry and streamed publication. |
