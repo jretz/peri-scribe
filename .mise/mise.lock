@@ -14,48 +14,41 @@ specifiers = ["latest"]
 
 [tools."github:leanprover/lean4"."platforms.linux-arm64"]
 checksum = "sha256:58a922df91f3ffb084639f0cacc2cf370716c520a41d26c2a4da7e22fc31078f"
-checksum_source = "mise-versions"
 url = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux_aarch64.tar.zst"
 url_api = "https://api.github.com/repos/leanprover/lean4/releases/assets/896056345"
 
 [tools."github:leanprover/lean4"."platforms.linux-arm64-musl"]
 checksum = "sha256:58a922df91f3ffb084639f0cacc2cf370716c520a41d26c2a4da7e22fc31078f"
-checksum_source = "mise-versions"
 url = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux_aarch64.tar.zst"
 url_api = "https://api.github.com/repos/leanprover/lean4/releases/assets/896056345"
 
 [tools."github:leanprover/lean4"."platforms.linux-x64"]
 checksum = "sha256:dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1"
-checksum_source = "mise-versions"
 url = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst"
 url_api = "https://api.github.com/repos/leanprover/lean4/releases/assets/896056344"
 
 [tools."github:leanprover/lean4"."platforms.linux-x64-musl"]
 checksum = "sha256:dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1"
-checksum_source = "mise-versions"
 url = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst"
 url_api = "https://api.github.com/repos/leanprover/lean4/releases/assets/896056344"
 
 [tools."github:leanprover/lean4"."platforms.macos-arm64"]
 checksum = "sha256:0df6123af7fc756bd9f5688afebf700f1bf6412d997e581b27e341afb45c8a75"
-checksum_source = "mise-versions"
 url = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-darwin_aarch64.tar.zst"
 url_api = "https://api.github.com/repos/leanprover/lean4/releases/assets/896056346"
 
 [tools."github:leanprover/lean4"."platforms.macos-x64"]
 checksum = "sha256:ec5de78c1ee5749b68de230e7181211d99ab79517b674d63f05ddeee94682b27"
-checksum_source = "mise-versions"
 url = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-darwin.tar.zst"
 url_api = "https://api.github.com/repos/leanprover/lean4/releases/assets/896056347"
 
 [tools."github:leanprover/lean4"."platforms.windows-x64"]
 checksum = "sha256:9d68c16e1b2c98cc7ffd6540ffaa1c4bc58cb0690263a7d7c892fe9d329df463"
-checksum_source = "mise-versions"
 url = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-windows.zip"
 url_api = "https://api.github.com/repos/leanprover/lean4/releases/assets/896056339"
 
 [[tools."github:tlaplus/tlaplus"]]
-version = "1.8.0"
+version = "1.7.4"
 backend = "github:tlaplus/tlaplus"
 specifiers = ["latest"]
 
@@ -63,46 +56,39 @@ specifiers = ["latest"]
 asset_pattern = "tla2tools.jar"
 
 [tools."github:tlaplus/tlaplus"."platforms.linux-arm64"]
-checksum = "sha256:660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
-checksum_source = "mise-versions"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/949717512"
+checksum = "sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+url = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
+url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/184694200"
 
 [tools."github:tlaplus/tlaplus"."platforms.linux-arm64-musl"]
-checksum = "sha256:660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
-checksum_source = "mise-versions"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/949717512"
+checksum = "sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+url = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
+url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/184694200"
 
 [tools."github:tlaplus/tlaplus"."platforms.linux-x64"]
-checksum = "sha256:660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
-checksum_source = "mise-versions"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/949717512"
+checksum = "sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+url = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
+url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/184694200"
 
 [tools."github:tlaplus/tlaplus"."platforms.linux-x64-musl"]
-checksum = "sha256:660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
-checksum_source = "mise-versions"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/949717512"
+checksum = "sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+url = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
+url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/184694200"
 
 [tools."github:tlaplus/tlaplus"."platforms.macos-arm64"]
-checksum = "sha256:660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
-checksum_source = "mise-versions"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/949717512"
+checksum = "sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+url = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
+url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/184694200"
 
 [tools."github:tlaplus/tlaplus"."platforms.macos-x64"]
-checksum = "sha256:660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
-checksum_source = "mise-versions"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/949717512"
+checksum = "sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+url = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
+url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/184694200"
 
 [tools."github:tlaplus/tlaplus"."platforms.windows-x64"]
-checksum = "sha256:660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
-checksum_source = "mise-versions"
-url = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
-url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/949717512"
+checksum = "sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+url = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
+url_api = "https://api.github.com/repos/tlaplus/tlaplus/releases/assets/184694200"
 
 [[tools.java]]
 version = "27.0.1.1.4"
@@ -227,43 +213,36 @@ specifiers = ["latest"]
 
 [tools.rclone."platforms.linux-arm64"]
 checksum = "sha256:3eef4b7ed3f71f9d8c37ab63939caafb35f61441819bb91c53b4ce5c1181c698"
-checksum_source = "mise-versions"
 url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-arm64.zip"
 url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857074334"
 
 [tools.rclone."platforms.linux-arm64-musl"]
 checksum = "sha256:3eef4b7ed3f71f9d8c37ab63939caafb35f61441819bb91c53b4ce5c1181c698"
-checksum_source = "mise-versions"
 url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-arm64.zip"
 url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857074334"
 
 [tools.rclone."platforms.linux-x64"]
 checksum = "sha256:76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31"
-checksum_source = "mise-versions"
 url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-amd64.zip"
 url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857070882"
 
 [tools.rclone."platforms.linux-x64-musl"]
 checksum = "sha256:76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31"
-checksum_source = "mise-versions"
 url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-amd64.zip"
 url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857070882"
 
 [tools.rclone."platforms.macos-arm64"]
 checksum = "sha256:f8a11796fca19cf93e8f2ea9975c63ce976b48975af3f3ccf734441479eac292"
-checksum_source = "mise-versions"
 url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-osx-arm64.zip"
 url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857099121"
 
 [tools.rclone."platforms.macos-x64"]
 checksum = "sha256:e87e6578a46f1f4fc6c47f06cc998b738c6ef4499ead8409f1a85fef63386213"
-checksum_source = "mise-versions"
 url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-osx-amd64.zip"
 url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857098038"
 
 [tools.rclone."platforms.windows-x64"]
 checksum = "sha256:dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8"
-checksum_source = "mise-versions"
 url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip"
 url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857105349"
 
