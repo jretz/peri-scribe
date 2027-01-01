@@ -34,10 +34,13 @@ def test_display_dimensions_skips_query_in_background_process_group() -> None:
         result = reader.recv()
     finally:
         reader.close()
-        process.join(1)
-        if process.is_alive():
+        # Coverage teardown in the spawned child can outlast the result it sent.
+        process.join(5)
+        exited = not process.is_alive()
+        if not exited:
             process.kill()
             process.join()
+    assert exited, "Background sizing process did not exit within its deadline"
     assert process.exitcode == 0
     assert result == {
         "exit_status": 0,
