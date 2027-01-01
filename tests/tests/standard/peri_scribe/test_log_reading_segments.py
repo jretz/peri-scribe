@@ -5,6 +5,7 @@ import datetime as dt
 import pathlib
 
 import peri_scribe.log_reading
+import peri_scribe.paths
 
 
 def test_complete_lines_preserves_legacy_prefix_segment_order_and_active_tail(
@@ -41,7 +42,7 @@ def test_log_paths_discovers_months_represented_only_by_segments(
     )
     assert peri_scribe.log_reading.log_paths(
         tmp_path,
-        since=dt.datetime(2026, 10, 1).astimezone(),
+        since=dt.datetime(2026, 10, 1, tzinfo=peri_scribe.paths.PACIFIC),
     ) == (tmp_path / "2026-10.jsonl",)
 
 
