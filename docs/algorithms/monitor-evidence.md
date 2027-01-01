@@ -203,9 +203,8 @@ The [upload command](../../src/peri_scribe/upload.py) records `upload-maps` as i
 root phase outside both pipeline plans. A completed `kmz` phase can refresh the local
 file's age while an earlier upload failure remains unresolved. The
 [upload tests](../../tests/tests/standard/peri_scribe/test_upload.py) follow the log
-through failure, a local build and a successful upload. This adapter uses the same
-command and phase records as other work, so the existing reconstruction and recovery
-rules apply without a new formal model.
+through failure, a local build and a successful upload. When the pipeline invokes
+the upload, two commands can report the same failure.
 
 [Phase tests](../../tests/tests/standard/peri_scribe/test_phases.py),
 [catalogue tests](../../tests/tests/standard/peri_scribe/sources/test_catalog.py), and
@@ -237,6 +236,44 @@ count. Group by normalized description and phase scope, count occurrences and di
 runs, and retain the worst unresolved outcome. The overview selects the most severe
 problems across output, activity, source, publication, failure, coverage and exceptions;
 "no exceptions" cannot override unavailable history.
+
+### Failures reported by two commands
+
+The [pipeline](../../src/peri_scribe/supervision.py) runs `sync-kmz` in its own
+command scope. If the transfer fails, the log records the failed `upload-maps`
+phase, the failed `sync-kmz` command and the failed parent `run`. Each command has
+its own run ID. The parent finish supplies the time of the last failed run. The
+upload phase supplies the exception, the link to Pipeline and the path required
+for recovery. Both commands keep their recorded outcomes.
+
+In [status evidence](../../src/peri_scribe/monitor/status.py), follow each open
+`run` separately by process ID. At its matching finish, check the last three
+command boundaries or phase finishes in that process since the start. They must
+be the start of `sync-kmz`, a failed upload and the failed end of that same child.
+The dataset years must agree and the phase and both command failures must have
+the same final diagnostic line. Tracebacks can have different caller frames.
+The check uses the original line before grouping normalizes incidental identifiers.
+Missing boundaries or a different error leave the parent visible independently.
+This assumes synchronous command nesting and one active pipeline per process.
+
+For example, run A starts upload B, which fails. A fetch in process C finishes
+between the ends of B and A. C cannot interrupt the match or clear the error.
+A subsequent KMZ build also leaves the failure open. Only the next successful
+upload supplies recovery evidence.
+
+A supervised worker can also report a phase failure under the parent's own run ID.
+If the last phase finish in that run carries a scoped failure and an exception,
+a numeric `SystemExit` from `run_child` reports the same failure. The traceback
+must identify that frame. An independent exit remains a separate exception.
+
+The propagation check is **2/2/0/2/0 = 6 (involved)**. Log order determines nesting,
+command identity and diagnostic agreement jointly determine attribution, and the
+monitor indexes recent records by process and phase outcomes by run. After sorting,
+the extra scans take expected O(N + B) time for N observations and B diagnostic
+bytes inspected, with O(R) references for R runs plus temporary diagnostic text.
+The [status tests](../../tests/tests/standard/peri_scribe/monitor/test_status.py)
+cover interleaving and incomplete evidence. The [Lean inventory](../../tests/formal/lean/centroids_monitor.md)
+describes the scope and recovery checks.
 
 ### Recovery during repeated failures
 

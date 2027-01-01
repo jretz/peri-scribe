@@ -311,6 +311,61 @@ def replay_recoveries() -> None:
     )
 
 
+def replay_propagation() -> None:
+    """Compare the monitor's scoped failures with Lean for both command wrappers."""
+    scenarios = tests.helpers.factories.peri_scribe.monitor.status
+    commands = []
+    actual = []
+    for nested, scope, first, second, third in itertools.product(
+        (False, True),
+        (5, 6),
+        range(2),
+        range(2),
+        range(2),
+    ):
+        sync = "1" if nested else "-"
+        commands.append(f"propagated 0 1 {scope} 0 {sync} 5 {first} {second} {third}")
+        records = scenarios.failed_publish()
+        if not nested:
+            records.pop(1)
+        records[-3] = scenarios.record(
+            "Finished phase",
+            phase=SEGMENTS[scope].phase,
+            run_id="child",
+            process_id=17,
+            dataset_year="2027",
+            status="failed",
+        )
+        for record, error in zip(records[-3:], (first, second, third), strict=True):
+            record["exception"] = f"Failure {error}"
+        history = scenarios.history(*records)
+        observations = peri_scribe.monitor.status.evidence(history)
+        failure = peri_scribe.monitor.status.failure_metric(observations)
+        assert failure.target
+        path = failure.target.event.path
+        actual.append((len(path), *(SEGMENTS.index(segment) for segment in path)))
+    for supervised in (False, True):
+        commands.append(f"propagated 0 0 0 {int(supervised)} - 5 1 0 2")
+        records = list(scenarios.failed_run(phase="fetch"))
+        frame = "run_child" if supervised else "independent"
+        records[-1]["exception"] = (
+            f'File "supervision.py", line 1, in {frame}\nSystemExit: 1'
+        )
+        history = scenarios.history(*records)
+        groups = peri_scribe.monitor.status.exception_groups(
+            history,
+            peri_scribe.monitor.status.evidence(history),
+            scenarios.NOW,
+        )
+        actual.append(
+            (1, 0) if len(groups) == 1 and groups[0].path == (SEGMENTS[0],) else (0,),
+        )
+    assert actual == tests.formal.helpers.oracle.evaluate(
+        commands,
+        executable="oracleObservers",
+    )
+
+
 def omission_code(reason: str) -> int:
     """Normalize explanations by their evidence, leaving prose outside the formal claim.
 

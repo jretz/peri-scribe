@@ -153,6 +153,28 @@ def failed_run(
     )
 
 
+def failed_publish() -> list[dict[str, object]]:
+    """Record one upload exception as it leaves both nested command scopes.
+
+    Returns:
+        A single process's records in sequence within one timestamp.
+    """
+    parent = {"command": "run", "run_id": "parent"}
+    child = {"command": "sync-kmz", "run_id": "child"}
+    failed = {"status": "failed", "exception": "UploadFailed: missing key"}
+    return [
+        item | {"process_id": 17, "dataset_year": "2027"}
+        for item in (
+            record("Starting command") | parent,
+            record("Starting command") | child,
+            record("Starting phase", phase="upload-maps", run_id="child"),
+            record("Finished phase", phase="upload-maps", run_id="child") | failed,
+            record("Finished command") | child | failed,
+            record("Finished command") | parent | failed,
+        )
+    ]
+
+
 def files() -> peri_scribe.monitor.status.Files:
     """Supply current artifact timestamps for scenarios about other health signals.
 

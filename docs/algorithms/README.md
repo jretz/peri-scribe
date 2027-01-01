@@ -89,7 +89,7 @@ labeled explanation without motion, including when reduced motion is requested.
 | [Year rollover](year-rollover.md) | Pacific calendar boundaries, inherited comparisons, growth and recovery. |
 | [Log rotation, coherent reads, and time windows](log-retention.md) | Rotation receipts, coherent reads and time windows. |
 | [Cancellation and monitor resource ownership](worker-lifetimes.md) | Cancellation through admitted work and resource cleanup. |
-| [Monitor evidence, coverage, and cached status](monitor-evidence.md) | Planned phases, sparse evidence and incremental cursors. |
+| [Monitor evidence, coverage, and cached status](monitor-evidence.md) | Planned phases, failure attribution, recovery, sparse evidence and incremental cursors. |
 | [Observable monitor sessions](monitor-sessions.md) | Domain request ownership, versioned subscriptions, priority and resource retirement. |
 | [Monitor presentation scheduling](monitor-presentation.md) | Controller and native terminal responsibilities, first-frame gating, background preparation, obsolete-result rejection and performance charts for each execution mode. |
 | [Latency attribution from retained evidence](latency-evidence.md) | Attributing source publication to the first eligible run. |

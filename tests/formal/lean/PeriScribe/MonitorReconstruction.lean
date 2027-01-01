@@ -187,6 +187,30 @@ theorem recovered_iff (origin : Nat) (path : Path) (events : List (Kind × Path 
     rw [← List.prefix_iff_eq_take.mp included]
     exact ⟨nonempty, i, later, finished⟩
 
+/-- Candidate failed phase and failed run finish in one process, in log order.
+    A nested sync has both command boundaries inside the run. Error identifiers
+    represent equal final diagnostic lines. -/
+def propagated (parent owner : Nat) (scope : Path) (childExit : Bool)
+    (nestedSync : Option Nat) (upload : Path) (phaseError syncError runError : Nat) :
+    Path :=
+  if owner = parent then
+    if childExit then scope else []
+  else if nestedSync = some owner ∧ scope = upload ∧
+      phaseError = syncError ∧ syncError = runError then scope
+  else []
+
+/-- Crossing run identities requires a matching upload and both propagation steps. -/
+theorem propagated_recovery (parent owner : Nat) (scope upload : Path)
+    (childExit : Bool) (nestedSync : Option Nat) (a b c origin : Nat)
+    (events : List (Kind × Path × Bool)) (different : owner ≠ parent) :
+    recovered origin (propagated parent owner scope childExit nestedSync upload a b c)
+      events ↔ nestedSync = some owner ∧ scope = upload ∧ a = b ∧ b = c ∧
+      recovered origin scope events := by
+  have empty : ¬ recovered origin [] events := by
+    simp [recovered_iff]
+  simp only [propagated, ite_eq_right different]
+  split <;> simp_all <;> grind
+
 def outcome : Status → Option Bool
   | .completed => some false
   | .failed => some true

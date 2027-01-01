@@ -13,6 +13,10 @@ def test_exception_groups_match_lean_phase_recovery() -> None:
     tests.formal.helpers.monitor_reconstruction.replay_recoveries()
 
 
+def test_evidence_matches_lean_command_propagation() -> None:
+    tests.formal.helpers.monitor_reconstruction.replay_propagation()
+
+
 def test_omission_reason_matches_lean_evidence_categories() -> None:
     tests.formal.helpers.monitor_reconstruction.replay_omissions()
 

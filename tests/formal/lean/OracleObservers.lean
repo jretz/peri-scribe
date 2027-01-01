@@ -115,6 +115,12 @@ def respond (words : List String) : Except String String := do
       (← observations.mapM observation)
     return renderFields [statusCode result,
       statusCode (MonitorReconstruction.displayed (← status run) result)]
+  | ["propagated", parent, owner, scope, childExit, nested, upload, a, b, c] =>
+    let sync ← if nested = "-" then pure none else some <$> natural nested
+    let result := MonitorReconstruction.propagated (← natural parent) (← natural owner)
+      (← path scope) ((← natural childExit) != 0) sync (← path upload)
+      (← natural a) (← natural b) (← natural c)
+    return renderFields (result.length :: result)
   | "recovered" :: origin :: selected :: observations =>
     let result := MonitorReconstruction.recovered (← natural origin) (← path selected)
       (← observations.mapM observation)

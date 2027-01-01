@@ -4,6 +4,7 @@ Algorithm reasoning and contracts:
 [Monitor evidence](../../../docs/algorithms/monitor-evidence.md)
 """
 
+import collections.abc
 import dataclasses
 import datetime as dt
 import enum
@@ -16,6 +17,9 @@ import peri_scribe.monitor.history
 import peri_scribe.monitor.model
 import peri_scribe.phases
 import peri_scribe.pipeline_state
+
+
+UPLOAD_BOUNDARIES = 3
 
 
 class Health(enum.IntEnum):
@@ -33,6 +37,7 @@ class Target:
 
     run: str
     event: peri_scribe.monitor.events.Event
+    upload_failure: Target | None = None
 
     @property
     def when(self) -> dt.datetime:
@@ -298,17 +303,80 @@ def evidence(history: peri_scribe.monitor.history.History) -> tuple[Target, ...]
     Returns:
         Timestamped observations paired with their owning runs.
     """
-    return tuple(
-        sorted(
-            (
-                Target(run=run.identifier, event=event)
-                for run in history.state.runs
-                for event in run.events
-                if event.timestamp
-            ),
-            key=lambda target: (target.when, target.event.sequence),
+    ordered = sorted(
+        (
+            Target(run=run.identifier, event=event)
+            for run in history.state.runs
+            for event in run.events
+            if event.timestamp
         ),
+        key=lambda target: (target.when, target.event.sequence),
     )
+    active: dict[int, tuple[str, tuple[Target, ...]]] = {}
+    for index, item in enumerate(ordered):
+        event = item.event
+        if event.message not in {
+            "Starting command",
+            "Finished command",
+            "Finished phase",
+        }:
+            continue
+        process = event.fields.get("process_id")
+        if not isinstance(process, int) or isinstance(process, bool) or process <= 0:
+            continue
+        if event.message != "Finished phase" and event.fields.get("command") == "run":
+            if event.message == "Starting command":
+                active[process] = (item.run, ())
+            else:
+                parent, recent = active.pop(process, ("", ()))
+                if parent == item.run and (origin := nested_upload(recent, item)):
+                    ordered[index] = dataclasses.replace(item, upload_failure=origin)
+        elif process in active:
+            parent, recent = active[process]
+            active[process] = (parent, (*recent, item)[-UPLOAD_BOUNDARIES:])
+    return tuple(ordered)
+
+
+def nested_upload(recent: tuple[Target, ...], parent: Target) -> Target | None:
+    """Identify the upload exception that escaped both command scopes in run.
+
+    Args:
+        recent: Up to three command boundaries or phase finishes in this process since
+            the parent started.
+        parent: The enclosing run's finish.
+
+    Returns:
+        The original phase failure when the nested commands report the same error.
+    """
+    if (
+        len(recent) != UPLOAD_BOUNDARIES
+        or parent.event.fields.get("status") != "failed"
+    ):
+        return None
+    start, phase, finish = recent
+    if not start.run == phase.run == finish.run != parent.run:
+        return None
+    if (
+        start.event.message != "Starting command"
+        or start.event.fields.get("command") != "sync-kmz"
+        or finish.event.message != "Finished command"
+        or finish.event.fields.get("command") != "sync-kmz"
+    ):
+        return None
+    year = parent.event.fields.get("dataset_year")
+    if (
+        phase.event.message != "Finished phase"
+        or phase.event.path != (peri_scribe.phases.Segment(phase="upload-maps"),)
+        or any(item.event.fields.get("dataset_year") != year for item in recent)
+    ):
+        return None
+    errors = set()
+    for item in (phase, finish, parent):
+        error = item.event.fields.get("exception")
+        if item.event.fields.get("status") != "failed" or not error:
+            return None
+        errors.add(str(error).strip().rsplit("\n", 1)[-1])
+    return phase if len(errors) == 1 else None
 
 
 def completed(target: Target, phase: str = "") -> bool:
@@ -454,7 +522,7 @@ def failure_metric(
     )
     if failure is None:
         return FailureMetric(health=Health.GOOD)
-    origin = next(
+    origin = failure.upload_failure or next(
         (
             item
             for item in observations
@@ -493,6 +561,66 @@ def signature(exception: object) -> str:
     return re.sub(r"0x[0-9a-fA-F]+\b", "<address>", message)
 
 
+def child_exit(event: peri_scribe.monitor.events.Event, description: str) -> bool:
+    """Recognize the supervisor forwarding a worker's exit status.
+
+    Args:
+        event: A command or phase finish following a failed phase in the same run.
+        description: The final exception line.
+
+    Returns:
+        Whether the traceback identifies the supervisor's numeric exit.
+    """
+    return bool(
+        event.message == "Finished command"
+        and event.fields.get("command") == "run"
+        and event.fields.get("status") == "failed"
+        and re.fullmatch(r"SystemExit: [1-9]\d*", description)
+        and ", in run_child\n" in str(event.fields["exception"]),
+    )
+
+
+def exception_origins(
+    observations: tuple[Target, ...],
+) -> collections.abc.Iterator[tuple[int, Target, str]]:
+    """Keep each attempt once when an exception escapes several scopes.
+
+    Args:
+        observations: Chronological evidence across commands.
+
+    Yields:
+        Original positions, observations and signatures for recovery and grouping.
+    """
+    previous: dict[str, Target] = {}
+    failed_phases: set[str] = set()
+    for index, item in enumerate(observations):
+        event = item.event
+        if event.message == "Finished phase":
+            if (
+                event.fields.get("status") == "failed"
+                and event.path
+                and event.fields.get("exception")
+            ):
+                failed_phases.add(item.run)
+            else:
+                failed_phases.discard(item.run)
+        if item.upload_failure or not event.fields.get("exception"):
+            continue
+        description = signature(event.fields["exception"])
+        prior = previous.get(item.run)
+        if item.run in failed_phases and child_exit(event, description):
+            continue
+        if (
+            prior
+            and event.message in {"Finished phase", "Finished command"}
+            and signature(prior.event.fields["exception"]) == description
+            and prior.event.path[: len(event.path)] == event.path
+        ):
+            continue
+        previous[item.run] = item
+        yield index, item, description
+
+
 def exception_groups(
     history: peri_scribe.monitor.history.History,
     observations: tuple[Target, ...],
@@ -509,23 +637,10 @@ def exception_groups(
         Groups ordered by their most recent occurrence, each linked to its origin.
     """
     groups: dict[tuple[str, peri_scribe.phases.Path, str], ExceptionSummary] = {}
-    previous: dict[str, Target] = {}
     runs = {run.identifier: run for run in history.state.runs}
     last_completion: dict[peri_scribe.phases.Path, int] | None = None
-    for index, item in enumerate(observations):
+    for index, item, description in exception_origins(observations):
         event = item.event
-        if not event.fields.get("exception"):
-            continue
-        description = signature(event.fields["exception"])
-        prior = previous.get(item.run)
-        if (
-            prior
-            and event.message in {"Finished phase", "Finished command"}
-            and signature(prior.event.fields["exception"]) == description
-            and prior.event.path[: len(event.path)] == event.path
-        ):
-            continue
-        previous[item.run] = item
         timestamp = event.timestamp
         if (
             timestamp is None

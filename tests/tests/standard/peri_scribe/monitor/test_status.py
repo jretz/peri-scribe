@@ -211,6 +211,96 @@ def test_failure_metric_matching_stage_completion_proves_recovery() -> None:
     assert metric.target.run == "failed"
 
 
+@pytest.mark.parametrize("retry", ["kmz", "upload-maps"])
+def test_project_nested_publish_requires_successful_upload(retry: str) -> None:
+    scenarios = tests.helpers.factories.peri_scribe.monitor.status
+    records = scenarios.failed_publish()
+    records.insert(
+        -1,
+        scenarios.finished("fetch", run_id="concurrent") | {"process_id": 9},
+    )
+    history = scenarios.history(*records, scenarios.finished(retry, run_id="retry"))
+    status = peri_scribe.monitor.status.project(
+        history,
+        scenarios.files(),
+        scenarios.NOW,
+    )
+    failure = status.metrics[-1]
+    assert isinstance(failure, peri_scribe.monitor.status.FailureMetric)
+    assert failure.finished
+    assert failure.finished.run == "parent"
+    assert failure.target
+    assert failure.target.run == "child"
+    (group,) = status.exceptions
+    assert group.occurrences == 1
+    assert group.latest == failure.target
+    assert group.health == failure.health
+    if retry == "upload-maps":
+        assert failure.recovered
+        assert failure.recovered.run == "retry"
+        assert group.outcome == peri_scribe.monitor.status.RecoveryState.RECOVERED
+    else:
+        assert failure.recovered is None
+        assert group.outcome == peri_scribe.monitor.status.RecoveryState.FAILED
+
+
+@pytest.mark.parametrize(
+    ("index", "changes"),
+    [
+        (0, {"run_id": "other"}),
+        (1, {"command": "close-year"}),
+        (3, {"process_id": 18}),
+        (4, {"dataset_year": "2026"}),
+        (4, {"run_id": "other"}),
+        (4, {"status": "completed"}),
+        (5, {"exception": "Independent failure"}),
+        (5, {"process_id": None}),
+    ],
+)
+def test_failure_metric_requires_evidence_of_nested_upload(
+    index: int,
+    changes: dict[str, object],
+) -> None:
+    scenarios = tests.helpers.factories.peri_scribe.monitor.status
+    records = scenarios.failed_publish()
+    records[index].update(changes)
+    history = scenarios.history(*records, scenarios.finished("upload-maps"))
+    observations = peri_scribe.monitor.status.evidence(history)
+    failure = peri_scribe.monitor.status.failure_metric(observations)
+    assert failure.target
+    assert failure.target.run == "parent"
+    assert failure.recovered is None
+    groups = peri_scribe.monitor.status.exception_groups(
+        history,
+        observations,
+        scenarios.NOW,
+    )
+    assert any(group.latest == failure.target for group in groups)
+
+
+@pytest.mark.parametrize("supervised", [True, False])
+def test_exception_groups_only_suppress_exit_from_failed_child(
+    *,
+    supervised: bool,
+) -> None:
+    scenarios = tests.helpers.factories.peri_scribe.monitor.status
+    records = scenarios.failed_run(phase="fetch.convert-features")
+    frame = "run_child" if supervised else "other"
+    records[-1]["exception"] = (
+        f'  File "supervision.py", line 380, in {frame}\nSystemExit: 1'
+    )
+    history = scenarios.history(*records, scenarios.finished("fetch"))
+    groups = peri_scribe.monitor.status.exception_groups(
+        history,
+        peri_scribe.monitor.status.evidence(history),
+        scenarios.NOW,
+    )
+    assert len(groups) == (1 if supervised else 2)
+    assert sum(
+        group.health == peri_scribe.monitor.status.Health.BAD for group in groups
+    ) == (0 if supervised else 1)
+
+
 def test_exception_groups_count_one_propagated_failure() -> None:
     history = tests.helpers.factories.peri_scribe.monitor.status.history(
         *tests.helpers.factories.peri_scribe.monitor.status.failed_run(),
