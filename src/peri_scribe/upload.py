@@ -100,6 +100,9 @@ async def upload_file(path: pathlib.Path, descriptor: int) -> None:
             "copyto",
             str(path),
             f"{DESTINATION}/{path.name}",
+            # At rollover, unchanged HTML can have a new timestamp. Copying the
+            # S3 object just to set that timestamp can fail and block updates.json.
+            "--no-update-modtime",
             # PeriScribe timestamps each attempt. A second timestamp in the error
             # message would split repeated failures into separate monitor groups.
             "--log-format",

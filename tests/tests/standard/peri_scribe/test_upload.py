@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import pathlib
 import shlex
 import signal
@@ -113,10 +114,42 @@ def test_sync_kmz_copies_only_named_files_and_preserves_warnings(
             "copyto",
             str(year / "maps" / name),
             f"PeriScribe:peri-scribe/{name}",
+            "--no-update-modtime",
             "--log-format",
             "",
         )
     ]
+
+
+@time_machine.travel("2027-01-01T00:10:00-08:00", tick=False)
+def test_sync_kmz_leaves_unchanged_viewer_timestamp_alone_at_rollover(
+    runner: click.testing.CliRunner,
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Use rclone's local backend so we can observe timestamp changes without S3.
+    destination = tmp_path / "published"
+    destination.mkdir()
+    monkeypatch.setattr(peri_scribe.upload, "DESTINATION", str(destination))
+    monkeypatch.setenv("RCLONE_CONFIG", os.devnull)
+    maps = tmp_path / "data" / "2027" / "maps"
+    maps.mkdir(parents=True)
+    (maps / "PeriScribe Fires 2027.kmz").write_bytes(b"map")
+    (maps / "updates.html").write_text("viewer")
+    (maps / "updates.json").write_text("[2027]")
+    viewer = destination / "updates.html"
+    viewer.write_text("viewer")
+    updates = destination / "updates.json"
+    updates.write_text("[2026]")
+    published_time = 1_700_000_000
+    for path in (viewer, updates):
+        os.utime(path, (published_time, published_time))
+
+    result = runner.invoke(peri_scribe.main.cli, ["sync-kmz"])
+
+    assert result.exit_code == 0, result.output
+    assert viewer.stat().st_mtime == published_time
+    assert updates.read_text() == "[2027]"
 
 
 def test_upload_failed_preserves_signal_exit_status_without_stderr() -> None:
