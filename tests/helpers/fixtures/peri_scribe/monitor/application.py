@@ -121,16 +121,16 @@ async def mount_monitor(
         "clock",
         unittest.mock.AsyncMock(),
     )
-    app = peri_scribe.monitor.app.MonitorApp(
-        directory,
-        directory / "report.md",
-        tests.helpers.factories.peri_scribe.monitor.events.BRANCHES,
-    )
-    app.initial_view = "pipeline"
     with time_machine.travel(
         tests.helpers.factories.peri_scribe.monitor.status.NOW,
         tick=False,
     ):
+        app = peri_scribe.monitor.app.MonitorApp(
+            directory,
+            directory / "report.md",
+            tests.helpers.factories.peri_scribe.monitor.events.BRANCHES,
+        )
+        app.initial_view = "pipeline"
         async with tests.helpers.textual.mounted(app, size=size) as session:
             await pause_clock(app)
             monitor = Session(

@@ -369,7 +369,7 @@ def test_fetch_all_feeds_complete_writes_each_feed_in_full(
 
     monkeypatch.setattr(peri_scribe.sources.fetching, "fetch_feed", fetch_feed)
     paths = peri_scribe.sources.fetching.fetch_all_feeds_complete(
-        pathlib.Path("/base"),
+        pathlib.Path("/base/data"),
         year=2026,
     )
     assert paths == (
@@ -407,7 +407,7 @@ def test_fetch_all_feeds_complete_reports_failures_and_continues(
     monkeypatch.setattr(peri_scribe.sources.fetching, "fetch_feed", fetch_feed)
     with pytest.raises(SystemExit) as raised:
         peri_scribe.sources.fetching.fetch_all_feeds_complete(
-            pathlib.Path("/base"),
+            pathlib.Path("/base/data"),
             year=2026,
         )
     assert str(raised.value) == (
@@ -695,7 +695,6 @@ def test_fetch_all_feeds_writes_one_file_per_source(
     assert geo_package_store.has(second_path)
     assert first_path.parent == (
         tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
-        / "data"
         / "2026"
         / "sources"
         / "First_Source_0"
@@ -703,7 +702,6 @@ def test_fetch_all_feeds_writes_one_file_per_source(
     )
     assert second_path.parent == (
         tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
-        / "data"
         / "2026"
         / "sources"
         / "Second_Source_0"
@@ -1125,9 +1123,7 @@ def test_fetch_all_feeds_full_writes_no_new_file_when_nothing_changed(
     )
     assert full_result.changed is False
     assert index_calls == [
-        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
-        / "data"
-        / "2026",
+        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY / "2026",
     ]
     assert geo_package_store.has(
         tests.helpers.factories.peri_scribe.sources.snapshots.snapshot_path(
@@ -1237,9 +1233,7 @@ def test_fetch_all_feeds_reindexes_after_successful_fetch(
     )
     assert result.changed is True
     assert indexed == [
-        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
-        / "data"
-        / "2026",
+        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY / "2026",
     ]
 
 
@@ -1278,9 +1272,7 @@ def test_fetch_all_feeds_reindexes_after_a_feed_fails(
             year=2026,
         )
     assert indexed == [
-        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
-        / "data"
-        / "2026",
+        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY / "2026",
     ]
     assert geo_package_store.has(
         tests.helpers.factories.peri_scribe.sources.snapshots.snapshot_path(
@@ -1349,7 +1341,7 @@ def test_fetch_all_feeds_defaults_to_working_directory_and_year(
     result = peri_scribe.sources.fetching.fetch_all_feeds()
     assert result.changed is True
     output_path = peri_scribe.sources.snapshots.source_geopackage_path(
-        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+        tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY / "data",
         2040,
         tests.helpers.factories.peri_scribe.sources.feed_types.SAMPLE_FEED_NAME,
         peri_scribe.sources.snapshots.SourceFile(

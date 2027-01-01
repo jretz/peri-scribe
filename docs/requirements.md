@@ -74,7 +74,7 @@ Source names and descriptive text must retain their normalized content in report
 maps without introducing extra table cells, rows, links, or XML elements. Generated
 formatting remains explicit and separate from source-provided text.
 
-After successful KMZ generation, `logs/YYYY-MM-fire-updates.jsonl` records each
+After successful KMZ generation, `data/logs/YYYY-MM-fire-updates.jsonl` records each
 interesting fire with a new mapped perimeter since the last successful KMZ. Interesting
 fires are the distinct fires in any report section before Fire Details. Each JSON line
 contains the timestamp, identifier, stable log identity, name, the report's location
@@ -355,10 +355,10 @@ Run `peri_scribe --help` for the available commands:
 
 - `run` runs the end-to-end pipeline; `--list-stages` prints each stage and its
   description without running anything.
-- `sync-kmz` syncs the selected year's maps and update viewer to public storage.
-  Production runs it after each successful pipeline invocation, including checks that
-  skip rebuilding. An upload failure must fail the command, record the reason in the
-  year's diagnostic log, and appear in the monitor. Only a successful upload can
+- `sync-kmz` copies the live annual KMZ, viewer HTML and JSON to public storage.
+  Production uses `run --publish` under one writer lease, including successful checks
+  that skip rebuilding. A live upload failure must fail the command, record the reason
+  in the shared diagnostic log, and appear in the monitor. Only a successful upload can
   establish recovery while the failure remains in the monitor's history.
 - `validate-sources` compares incremental snapshots with complete fresh downloads.
 - `show-colormap` previews the progression-ring colormap in a truecolor terminal.
@@ -369,10 +369,22 @@ Run `peri_scribe --help` for the available commands:
   history, performance charts, and the current report.
 - `version` prints the installed PeriScribe version.
 
-The `run` command accepts an optional year-directory argument; when omitted it defaults
-to `data/<current year>`.
+Live commands resolve the Pacific calendar year at startup under `--data-dir`,
+which defaults to `data`. A running monitor follows the change of year. Both log
+series live in the sibling `logs` directory. After the retention interval, each
+monthly series consolidates into one Zstandard archive.
 
-- `--full-fetch-interval` fetches fire feeds in full on the first invocation and
+- `run --offline YEAR` rebuilds saved products at that dataset's last successful
+  collection. It must leave live collection, pending stages, update journals,
+  publication checkpoints, the shared viewer and remote storage alone.
+- [Year rollover](algorithms/year-rollover.md) preserves the previous archive and
+  collects incrementally from inherited baselines, including first-fetch retries.
+  Only evidence of material growth across midnight admits an earlier fire. Retain
+  its complete history for growth, score and ranking calculations.
+- Finish outstanding previous-year work under its lease. Retry an unsuccessful
+  closeout independently of new collection. Only the earlier KMZ may be uploaded
+  by that closeout.
+- `--full-fetch-interval` fetches fire feeds in full on a fresh installation and
   whenever the requested interval has passed since the last successful full fetch. A
   full fetch refreshes the fire index and requires an unconditional derived rebuild,
   even when no new snapshot is written. Without an interval, fire-feed fetching is

@@ -24,6 +24,7 @@ import peri_scribe.output
 import peri_scribe.phases
 import peri_scribe.preparation
 import peri_scribe.sources.provenance
+import peri_scribe.sources.rollover
 import peri_scribe.sources.snapshots
 import spatial_data.product_cache
 
@@ -374,7 +375,10 @@ def index_fire_sources(year_directory: pathlib.Path) -> None:
             peri_scribe.phases.Phase.LOAD_AND_GROUP_SOURCES,
         ):
             prepared = prepare_source_index(sources_directory)
-            record_groups = prepared.groups
+            record_groups = peri_scribe.sources.rollover.select(
+                year_directory,
+                prepared.groups,
+            )
         with peri_scribe.logging.log_phase(peri_scribe.phases.Phase.CLASSIFY_FIRES):
             if isinstance(prepared, peri_scribe.fires.sources.PreparedSources):
                 classifications = prepared.classifications

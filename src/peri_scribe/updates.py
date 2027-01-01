@@ -92,7 +92,7 @@ def read_entries(year_directory: pathlib.Path) -> tuple[LogEntry, ...]:
         Validated records in logical occurrence order, ready for stable chronological
         selection. Archived prefixes precede later plain tails even at equal timestamps.
     """
-    directory = year_directory / "logs"
+    directory = peri_scribe.paths.logs_directory(year_directory)
     records = []
     with peri_scribe.log_reading.read_lock(directory):
         paths = set(directory.glob("????-??-fire-updates.jsonl"))

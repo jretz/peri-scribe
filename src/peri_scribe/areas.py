@@ -206,7 +206,7 @@ def new_survey(
     return (
         capture is not None
         and current is not None
-        and capture.year == current.year
+        and current - capture <= dt.timedelta(days=2)
         and capture <= current
         and (previous_time is None or capture > previous_time)
     )

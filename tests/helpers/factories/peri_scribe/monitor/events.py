@@ -4,6 +4,7 @@ import json
 import pathlib
 
 import peri_scribe.monitor.model
+import peri_scribe.paths
 import peri_scribe.phases
 
 
@@ -73,7 +74,8 @@ def write_log(directory: pathlib.Path, *records: dict[str, object]) -> pathlib.P
     Returns:
         The monthly log path.
     """
-    path = directory / "logs" / "2026-09.jsonl"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = peri_scribe.paths.logs_directory(directory) / "2026-09.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as stream:
         for item in records:

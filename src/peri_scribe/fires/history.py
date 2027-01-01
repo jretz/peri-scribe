@@ -381,6 +381,7 @@ def build_dataframe(
     ]
     return geopandas.GeoDataFrame(
         attribute_rows,
+        columns=attribute_columns,
         geometry=geometries,
         crs=spatial_data.reference.WGS84_SPATIAL_REFERENCE,
     )

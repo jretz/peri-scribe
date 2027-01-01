@@ -10,6 +10,7 @@ import datetime as dt
 import peri_scribe.monitor.model
 import peri_scribe.monitor.projection
 import peri_scribe.monitor.status
+import peri_scribe.paths
 import peri_scribe.phases
 
 
@@ -98,7 +99,9 @@ def local_time(timestamp: dt.datetime | None) -> str:
         Local time with its timezone, or an explicit unknown marker.
     """
     return (
-        timestamp.astimezone().strftime("%b %d %H:%M:%S %Z") if timestamp else "unknown"
+        timestamp.astimezone(peri_scribe.paths.PACIFIC).strftime("%b %d %H:%M:%S %Z")
+        if timestamp
+        else "unknown"
     )
 
 

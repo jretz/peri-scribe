@@ -18,8 +18,8 @@ or the existing snapshots are the inputs that need to be checked.
    directories instead of assuming the current year.
 2. Check that the saved fire index, source snapshots, and required external inputs are
    present. Report missing inputs before starting; do not silently fetch replacements.
-3. Run `.venv/bin/peri_scribe run data/2026 --from geography --unconditional`, replacing
-   `data/2026` with the requested directory. Starting at geography skips fetching and
+3. Run `.venv/bin/peri_scribe run --offline 2026 --unconditional`, replacing
+   `2026` with the requested year. Starting at geography skips fetching and
    runs geography, score, KMZ, and reports in dependency order. `--unconditional`
    rebuilds histories without reusing prior derived geography.
 4. Use this installed command so the rebuild has the project's geospatial dependencies

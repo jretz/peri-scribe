@@ -76,7 +76,7 @@ def current_year(
         lambda _directory, entry: append_monthly_log(tmp_path / "logs", entry),
     )
     with time_machine.travel(
-        dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
+        dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC),
         tick=False,
     ):
         yield

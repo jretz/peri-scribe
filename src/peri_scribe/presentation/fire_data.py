@@ -21,6 +21,7 @@ import peri_scribe.fires.activity
 import peri_scribe.fires.scoring
 import peri_scribe.history_columns
 import peri_scribe.models
+import peri_scribe.paths
 import peri_scribe.perimeters.progression
 import peri_scribe.presentation.descriptions
 import peri_scribe.presentation.history_index
@@ -376,7 +377,7 @@ def presentation_time(
         )
         if isinstance(previous, dt.datetime):
             return previous
-        time = dt.datetime.now(dt.UTC)
+        time = peri_scribe.paths.REFERENCE.get() or dt.datetime.now(dt.UTC)
     else:
         time = peri_scribe.fires.activity.utc_time(reference_time)
     peri_scribe.execution.put(

@@ -94,6 +94,25 @@ The following inventories describe specific parts of the system:
 - [Monitor task coordination](monitor_tasks.md): shared evidence ownership, cancellation,
   publication barriers, and asynchronous descriptor shutdown.
 
+### Year rollover
+
+[YearRollover](YearRollover.tla) bounds a previous archive and a live year to
+one pair of leases and two feeds. Release models interruption at any durable
+prefix. Saved rows require a complete seed, publication requires both feeds and
+archive closure follows the local finish and remote copy. This is a safety check.
+No fairness or successful network response is assumed. The lock abstracts the
+ordered nonblocking leases in [season.py](../../../src/peri_scribe/season.py).
+Conformance restarts the annual coordinator from each reachable combination of
+seed, collection, local completion and remote acknowledgement. A mocked transfer
+checks whether the earlier map still needs uploading.
+
+The independent rotation component merges one old frame and two identical new
+frames. [Conformance](../conformance/test_year_rollover.py) materializes the
+reachable receipt, archive and remaining-part combinations, checks the logical
+read before recovery and verifies the final bytes after consolidation.
+[Lifecycle tests](../../tests/standard/peri_scribe/test_season.py) exercise the
+lease ordering, failure branches and completion markers.
+
 ### Run state
 
 `PipelineState.tla` models `require_stages` and `complete_stage` in

@@ -49,6 +49,18 @@ restore structural records for recent runs whose command start lies before the w
 scanning older months until those starts are found. Context records precede each run's
 recent cutoff and are tracked separately to avoid repeated restoration.
 
+If a month has a damaged merge receipt or its archive metadata is unreadable, the
+reader reports incomplete coverage and skips that month for both ingestion and
+context recovery. It can still drain multiple batches from the other months. A
+failure to acquire the shared lock or read a cursor stops the current catch-up
+attempt so a persistent fault cannot cause an immediate retry loop.
+
+When the set of unavailable months changes, the reader uses the same bounded replay
+as for a replaced archive. This closes any open cursor into a newly unreadable
+month. Once that month becomes readable, replay can restore a command start from
+August for a run still active in September. An unchanged fault costs one diagnostic
+per affected month and leaves the other cursors in place.
+
 For a month represented by one plain file, binary-seek to the greatest missing-run cutoff
 and scan backward in 64 KiB blocks. Retain only important dated records strictly before
 their own run's cutoff, stopping each run at its command start. Command IDs are unique to

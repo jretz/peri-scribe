@@ -15,6 +15,7 @@ import re
 import typing
 
 import peri_scribe.log_reading
+import peri_scribe.paths
 from measurement_units import units
 
 
@@ -264,6 +265,15 @@ def collect(
         timestamp = peri_scribe.log_reading.timestamp(fields.get("timestamp"))
         if timestamp is None:
             continue
+        if (
+            year is not None
+            and fields.get(
+                "dataset_year",
+                str(timestamp.astimezone(peri_scribe.paths.PACIFIC).year),
+            )
+            != year
+        ):
+            continue
         identifier = str(fields.get("run_id", "legacy"))
         event = fields.get("event")
         if event == "Starting command":
@@ -286,7 +296,12 @@ def collect(
     )
 
 
-def read(directory: pathlib.Path, window: Window) -> Evidence:
+def read(
+    directory: pathlib.Path,
+    window: Window,
+    *,
+    year: str | None = None,
+) -> Evidence:
     """Recover a crossing run's full input history before attributing publications.
 
     A completion without its command start requires an earlier seek, even when rounded
@@ -294,13 +309,14 @@ def read(directory: pathlib.Path, window: Window) -> Evidence:
     cover whole-second log timestamps and rounded durations when locating that start.
 
     Args:
-        directory: A year's diagnostic log directory.
+        directory: The shared diagnostic log directory.
         window: The requested inclusive interval.
+        year: Restrict evidence to this dataset year.
 
     Returns:
         Runs ending in the window and their source-collection and KMZ evidence.
     """
-    year = (
+    year = year or (
         directory.parent.name if re.fullmatch(r"\d{4}", directory.parent.name) else None
     )
     evidence, missing_start = collect(records(directory, window), window, year=year)

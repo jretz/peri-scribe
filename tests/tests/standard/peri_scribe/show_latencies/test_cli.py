@@ -181,7 +181,15 @@ def test_show_latencies_renders_png_from_archive_and_current_log(
     ):
         result = runner.invoke(
             peri_scribe.main.cli,
-            ["show-latencies", str(tmp_path), "--start", "-3d", "--end", "-0h"],
+            [
+                "--data-dir",
+                str(tmp_path),
+                "show-latencies",
+                "--start",
+                "-3d",
+                "--end",
+                "-0h",
+            ],
         )
     assert result.exit_code == 0, result.output
     png = base64.b64decode(result.stdout.strip().removesuffix("\a").split(":", 1)[1])
@@ -194,7 +202,10 @@ def test_show_latencies_reports_empty_window_on_stderr(
     runner: click.testing.CliRunner,
     tmp_path: pathlib.Path,
 ) -> None:
-    result = runner.invoke(peri_scribe.main.cli, ["show-latencies", str(tmp_path)])
+    result = runner.invoke(
+        peri_scribe.main.cli,
+        ["--data-dir", str(tmp_path), "show-latencies"],
+    )
     assert result.exit_code == 1
     assert "No completed runs" in result.stderr
     assert not result.stdout
@@ -213,7 +224,7 @@ def test_show_latencies_reports_corrupt_archive(
     ):
         result = runner.invoke(
             peri_scribe.main.cli,
-            ["show-latencies", str(tmp_path)],
+            ["--data-dir", str(tmp_path), "show-latencies"],
         )
     assert result.exit_code == 1
     assert "Cannot build performance chart" in result.stderr

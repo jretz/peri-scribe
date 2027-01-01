@@ -19,7 +19,9 @@ import unittest.mock
 import peri_scribe.main
 
 with unittest.mock.patch('peri_scribe.monitor.app.MonitorApp.run'):
-    peri_scribe.main.cli.main(args=['monitor', sys.argv[1]], standalone_mode=False)
+    peri_scribe.main.cli.main(
+        args=['--data-dir', sys.argv[1], 'monitor'], standalone_mode=False,
+    )
 print(json.dumps(sorted(sys.modules)))
 """
 
@@ -101,5 +103,6 @@ def boundary_payload(entry: collections.abc.Mapping[str, object]) -> dict[str, o
     return {
         key: value
         for key, value in entry.items()
-        if key not in {"run_id", "process_id", "phase_segments", "exception"}
+        if key
+        not in {"run_id", "process_id", "dataset_year", "phase_segments", "exception"}
     }

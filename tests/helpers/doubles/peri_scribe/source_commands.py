@@ -43,7 +43,7 @@ class Collection:
         Raises:
             RuntimeError: When the source operation is interrupted.
         """
-        directory = base_directory / "data" / str(year)
+        directory = base_directory / str(year)
         self.pending.append(peri_scribe.pipeline_state.read_state(directory))
         if self.interrupt:
             message = "interrupted source mutation"

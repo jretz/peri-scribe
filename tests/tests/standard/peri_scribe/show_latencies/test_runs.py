@@ -574,3 +574,16 @@ def test_read_identifies_year_source_directory_after_an_ancestor_named_sources(
             + dt.timedelta(seconds=1)
         ),
     }
+
+
+def test_collect_excludes_previous_dataset_events_from_shared_logs() -> None:
+    record = tests.helpers.factories.peri_scribe.show_latencies.evidence.record
+    result, _ = peri_scribe.show_latencies.runs.collect(
+        [
+            record("Starting command"),
+            record("Finished command", 4, duration={"value": 4, "units": "second"}),
+        ],
+        tests.helpers.factories.peri_scribe.show_latencies.evidence.WINDOW,
+        year="2027",
+    )
+    assert not result.runs

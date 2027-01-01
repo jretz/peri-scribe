@@ -9,7 +9,7 @@ Run either command in a compatible terminal to show both curves on one chart:
 
 ```shell
 peri_scribe show-latencies
-peri_scribe show-latencies data/2026 --start=-3d --end=-1h
+peri_scribe show-latencies --start=-3d --end=-1h
 ```
 
 ## Measurements and retained evidence
@@ -56,8 +56,9 @@ new perimeter publications shows an empty second series with unavailable statist
 
 ## Read-only log access
 
-The command reads the selected year's `logs/YYYY-MM.jsonl` files and, when the window
-reaches earlier months, `logs/YYYY-MM.jsonl.zst`. It reads archived records before any
+The command reads the live year's events from `data/logs/YYYY-MM.jsonl` and, when the window
+reaches earlier months, `data/logs/YYYY-MM.jsonl.zst`. It reads archived records
+before any
 later plain records for the same month. A committed rotation receipt identifies a plain
 copy already included in the archive, so that copy is not counted again. The shared
 log-rotation lock keeps these components stable during each monthly read. The command

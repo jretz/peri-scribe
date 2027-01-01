@@ -357,6 +357,7 @@ class Scenario(tests.formal.helpers.journal_wire_observer.Scenario):
         """
         assert self.execution is not None
         shutil.copytree(self.directory, directory)
+        shutil.copytree(self.directory.parent / "logs", directory.parent / "logs")
         copied = dataclasses.replace(
             self,
             directory=directory,
@@ -822,7 +823,7 @@ def replay(
     """
     epoch = tests.formal.helpers.journal.EPOCH
     directory = scenario.directory
-    log = directory / "logs" / tests.formal.helpers.journal.LOG_NAME
+    log = directory.parent / "logs" / tests.formal.helpers.journal.LOG_NAME
     targets = {
         "kmz": peri_scribe.paths.kmz_path(directory),
         "publication": peri_scribe.publication.publication_path(directory),

@@ -190,8 +190,14 @@ See [area selection](architecture.md#incident-evidence-and-area-selection),
 
 ## Pipeline, reuse, and recovery
 
-- **Year directory** — The root of one year's source data, derived data, maps, reports,
-  logs, and run state. Pipeline commands default to `data/<current year>`.
+- **Year directory** — One Pacific calendar year's sources, derived data, maps,
+  reports and run state. Live commands select it under `--data-dir` (default `data`).
+  The sibling `../logs/` directory holds diagnostic and fire-update history.
+- **Annual checkpoint** — `season.json` records whether a dataset inherited comparison
+  data and when it last collected successfully. An offline rebuild uses that time.
+- **Feed baseline** — A new year's `sources/<feed>/baseline.gpkg` preserves the prior
+  latest features for incremental comparison. Only qualifying histories enter annual
+  outputs. See [year rollover](algorithms/year-rollover.md).
 - **Pipeline stage** — A selectable step in `run`: `fetch`, `geography`, `score`, `kmz`,
   or `reports`. Stage selection can run a single stage or an ordered range.
 - **Supervised stage boundary** — A run spanning geography and later stages uses two
@@ -298,7 +304,7 @@ See [pipeline usage](../README.md#how-it-works),
   logged after successful KMZ generation.
 - **Fire update** — A newly mapped perimeter recorded after successful KMZ generation.
   Report edits or ranking changes alone do not generate one. Monthly records live in
-  `logs/YYYY-MM-fire-updates.jsonl`, with older months eventually compressed.
+  `../logs/YYYY-MM-fire-updates.jsonl`, with older months eventually compressed.
 - **Log identity** — An immutable key identifying the saved history bucket of an update
   record. Corrections can change its current owner without rewriting the record.
 - **History ownership** — The current fire inheriting a saved history bucket. A fire

@@ -101,6 +101,9 @@ class Controller:
         previous = self.snapshot
         self.snapshot = snapshot
         app = self.app
+        changed_year = snapshot.year_directory != previous.year_directory
+        if changed_year:
+            app.set_year(snapshot.year_directory, snapshot.report_path)
         if snapshot.records is not previous.records and app.following:
             app.visible_state = snapshot.records
             app.selected_run = (
@@ -123,8 +126,8 @@ class Controller:
             self.cosmetic_changed.set()
         self.presentation.activity(app)
         self.presentation.errors(app, snapshot.errors)
-        if self.presented and snapshot.report != previous.report:
-            await self.render_report()
+        if self.presented and (changed_year or snapshot.report != previous.report):
+            await self.render_report(changed_year=changed_year)
 
     def show_health(self, now: dt.datetime) -> None:
         """Redraw elapsed ages without changing the session's evidence or version.
@@ -370,10 +373,17 @@ class Controller:
         else:
             await self.presentation.evidence(self.app, run, target)
 
-    async def render_report(self) -> None:
-        """Serialize Markdown updates and reject obsolete completion checkpoints."""
+    async def render_report(self, *, changed_year: bool = False) -> None:
+        """Serialize Markdown updates and reject obsolete completion checkpoints.
+
+        Args:
+            changed_year: Refresh the filename even if the report itself is unchanged.
+        """
         async with self.report_lock:
-            while self.available() and self.snapshot.report != self.app.rendered_report:
+            while self.available() and (
+                changed_year or self.snapshot.report != self.app.rendered_report
+            ):
+                changed_year = False
                 report = self.snapshot.report
                 await self.presentation.report(self.app, report)
                 if not self.available() or not self.presentation.has_report(self.app):

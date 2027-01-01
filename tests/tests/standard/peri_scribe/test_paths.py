@@ -23,7 +23,7 @@ def test_markdown_report_path_names_year() -> None:
 
 def test_year_directory_path_groups_year_under_data() -> None:
     assert peri_scribe.paths.year_directory_path(
-        pathlib.Path("/base"),
+        pathlib.Path("/base/data"),
         2026,
     ) == pathlib.Path("/base/data/2026")
 

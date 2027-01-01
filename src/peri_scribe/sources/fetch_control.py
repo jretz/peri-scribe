@@ -11,6 +11,7 @@ import typing
 
 import peri_scribe.paths
 import peri_scribe.pipeline_state
+import peri_scribe.season
 import peri_scribe.sources.full_fetch_state
 import peri_scribe.sources.snapshots
 
@@ -88,6 +89,9 @@ def collect_fire_sources(
             current_time=current_time,
             last_full_fetch=last_full_fetch,
         )
+    state = peri_scribe.season.read(year_directory)
+    if state is not None and state.inherited and state.collected_at is None:
+        full = False
     if full:
         peri_scribe.pipeline_state.require_stages(
             year_directory,

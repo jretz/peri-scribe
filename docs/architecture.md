@@ -221,7 +221,8 @@ reports to `data/<year>/reports/PeriScribe Fires <year>.md`.
 `fire_updates.py` prepares fire-update records from the same in-memory summaries used by
 the KMZ, reusing report selection and location descriptions. Each record includes the
 preview rendered from that summary, or a null preview when drawing is unavailable.
-After successful KMZ generation it appends to `logs/YYYY-MM-fire-updates.jsonl` and saves
+After successful KMZ generation it appends to `data/logs/YYYY-MM-fire-updates.jsonl`
+and saves
 `derived/fire_updates_state.json`. This baseline includes all eligible fires, including
 those outside the report's interesting sections. Normalized geometry and observation
 time identify new perimeters; pending updates survive unsuccessful KMZ generation.
@@ -291,6 +292,8 @@ identical diagnostic records remain distinct. Diagnostic readers share the write
 while streaming a month. They join an archived prefix with a distinct plain tail, or
 select the archive alone when its authenticated receipt already includes that source.
 
+After seven full days, each closed month consolidates into one compressed file per
+series. The [merge receipt](algorithms/log-retention.md) protects interrupted merges.
 General diagnostic logs seal complete tails at a 16 MiB threshold into numbered
 `YYYY-MM.{sequence}.jsonl.zst` segments. Existing oversized logs and individual records
 may exceed the threshold. Each segment reuses authenticated rotation receipts and
@@ -305,11 +308,20 @@ timestamps and legitimate repeated rows. Stable chronological sorting then keeps
 correct previous acreage when histories are assigned to their current owners. Reading
 does not recover or modify the log files.
 
+### Annual datasets
+
+[Year rollover](algorithms/year-rollover.md) describes the leases, checkpoints,
+comparison baselines and growth decision. Live commands resolve the year in
+`America/Los_Angeles`. The monitor follows that calendar for maps and reports
+while reading one shared diagnostic series under `data/logs`. Offline workers
+inherit a fixed assessment time. They rebuild local annual products without
+consuming live pending work or recording a new viewer update.
+
 ### Monitor
 
-The production task logs the local `run` and the subsequent
-[`sync-kmz` command](../src/peri_scribe/upload.py) separately. The latter records an
-`upload-maps` phase around `rclone sync`. If rclone fails, the exception includes its
+The production task holds the same lease through `run --publish` and records a
+separate [`sync-kmz` scope](../src/peri_scribe/upload.py). Each `upload-maps` phase
+copies named files using `rclone copyto`. If rclone fails, the exception includes its
 exit status and the end of its diagnostic output. The monitor can then show a fresh
 local KMZ alongside an unresolved upload failure. A successful sync establishes
 recovery for that phase. It does not check what a browser receives from the website.

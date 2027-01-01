@@ -71,8 +71,15 @@ a later run can retry it.
 ## Running it
 
 Run `peri_scribe run` for the full pipeline: fetch → geography → score → kmz → reports.
-Commands with an optional year-directory argument use `data/<current year>` when you
-don't provide one. Run `peri_scribe --help` for command help.
+Live commands choose the Pacific year once at startup. The default root is `data`.
+For a different root, use `peri_scribe --data-dir /srv/fires run`. Annual datasets
+live in sibling directories such as `data/2026` and `data/2027`. They share `data/logs`.
+
+To rebuild saved outputs without contacting the feeds or public storage, run
+`peri_scribe run --offline 2026 --unconditional`. The rebuild uses the last successful
+collection time for that dataset. Stage selections such as `--only kmz` also work.
+See [year rollover](docs/algorithms/year-rollover.md) for how a growing December fire
+can qualify for the next year's map.
 
 There are a few options for controlling how much work a run does:
 
@@ -82,9 +89,11 @@ There are a few options for controlling how much work a run does:
   geography is selected, it also bypasses reuse of existing histories.
 - `--full-fetch-interval` catches source edits that incremental fetching can miss by
   periodically fetching all fire feeds in full. For example, `--full-fetch-interval 12h`
-  does a full fetch on the first invocation and on later runs when the last full fetch
-  is at least 12 hours old. Each full fetch forces a complete derived rebuild, even if
-  it finds no new data.
+  seeds a fresh installation and repeats after 12 hours. A new year inherits the last
+  full fetch and starts incrementally, including retries. Each full fetch forces a
+  complete derived rebuild, even if it finds no new data.
+- `--publish` uploads the year's KMZ and the current update viewer while holding
+  the writer lock. Older maps remain available.
 - `--publish-threshold AREA TIME_DELTA` lets runs collect updates without rebuilding
   outputs for every small change. For example, `--publish-threshold "25 acre" 5m` can
   defer a build until a fire's mapped area has increased or decreased by at least 25
@@ -96,14 +105,14 @@ There are a few options for controlling how much work a run does:
 The other commands help with understanding the data and the pipeline:
 
 - `monitor` opens an interactive terminal view of live logs, pipeline phases, run
-  history, and the current report. It reads the selected year's existing data while
-  the pipeline continues running.
+  history, and the current report. It switches maps and reports at Pacific midnight
+  on January 1 while keeping the shared log history.
 - `show-latencies` charts how long pipeline runs take and estimates the delay from
   sources publishing perimeter updates to the completion of runs that produce a KMZ.
   Each curve shows the fraction of measurements at or below a given duration, so you
   can see both typical delays and occasional long ones. The chart appears inline in a
   compatible image-capable terminal and defaults to the last week. For example,
-  `peri_scribe show-latencies data/2026 --start=-3d --end=-1h` selects a shorter window.
+  `peri_scribe show-latencies --start=-3d --end=-1h` selects a shorter window.
   The [latency chart documentation](docs/latency_charts.md) explains the inputs and how
   the measurements are made.
 - `show-colormap` previews the progression-ring colormap in a compatible terminal.

@@ -16,7 +16,7 @@ import peri_scribe.publication
 import peri_scribe.updates
 
 
-EPOCH = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+EPOCH = dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC)
 LOG_NAME = "2026-01-fire-updates.jsonl"
 PREVIEWS = (
     "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==",
@@ -191,7 +191,7 @@ def seed(directory: pathlib.Path, outcome: Recovery) -> None:
         outcome: The checked recovery input, age, and record-presence choices.
     """
     before = outcome.before
-    logs = directory / "logs"
+    logs = directory.parent / "logs"
     logs.mkdir(parents=True)
     for counts, path, compressed in (
         (before.plain, logs / LOG_NAME, False),
@@ -227,8 +227,8 @@ def assert_logs(directory: pathlib.Path, expected: Durable) -> None:
         expected: The durable state computed by TLC's recovery transitions.
     """
     for counts, path, compressed in (
-        (expected.plain, directory / "logs" / LOG_NAME, False),
-        (expected.archive, directory / "logs" / (LOG_NAME + ".zst"), True),
+        (expected.plain, directory.parent / "logs" / LOG_NAME, False),
+        (expected.archive, directory.parent / "logs" / (LOG_NAME + ".zst"), True),
     ):
         actual = ""
         if path.exists():

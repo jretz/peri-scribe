@@ -45,7 +45,7 @@ def test_sync_kmz_reports_upload_failure_until_sync_succeeds(
     # monitor unaware of failures even if the CLI itself logged them correctly.
     project = pathlib.Path(__file__).resolve().parents[4]
     tasks = tomllib.loads((project / ".mise/tasks/production.toml").read_text())
-    assert tasks["run-production"]["run"][-1] == {"task": "sync-kmz"}
+    assert "--publish" in tasks["run-production"]["run"][-1]
     invocation = shlex.split(tasks["sync-kmz"]["run"])
     command = invocation[invocation.index("peri_scribe") + 1 :]
     failure = runner.invoke(peri_scribe.main.cli, command)
@@ -53,7 +53,7 @@ def test_sync_kmz_reports_upload_failure_until_sync_succeeds(
     diagnostic = "Missing PeriScribe configuration" if installed else "rclone"
     assert diagnostic in failure.stderr
     with contextlib.closing(
-        peri_scribe.monitor.storage.Follower(year / "logs"),
+        peri_scribe.monitor.storage.Follower(year.parent / "logs"),
     ) as logs:
         records = logs.poll().records
         assert [entry["event"] for entry in records if entry["level"] == "error"] == [
@@ -86,7 +86,8 @@ def test_sync_kmz_reports_upload_failure_until_sync_succeeds(
         assert recovered.metrics[-1].health == peri_scribe.monitor.status.Health.GOOD
 
 
-def test_sync_kmz_syncs_the_selected_maps_directory_and_preserves_warnings(
+@time_machine.travel("2026-12-31T23:59:00-08:00", tick=False)
+def test_sync_kmz_copies_only_named_files_and_preserves_warnings(
     runner: click.testing.CliRunner,
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -96,16 +97,25 @@ def test_sync_kmz_syncs_the_selected_maps_directory_and_preserves_warnings(
     (year / "maps").mkdir(parents=True)
     executable = tmp_path / "rclone"
     executable.write_text(
-        '#!/bin/sh\nprintf "%s\\n" "$@" > arguments\necho "rclone notice" >&2\n',
+        '#!/bin/sh\nprintf "%s\\n" "$@" >> arguments\necho "rclone notice" >&2\n',
     )
     executable.chmod(0o700)
-    result = runner.invoke(peri_scribe.main.cli, ["sync-kmz", str(year)])
+    result = runner.invoke(
+        peri_scribe.main.cli,
+        ["--data-dir", str(year.parent), "sync-kmz"],
+    )
     assert result.exit_code == 0, result.output
     assert "rclone notice" in result.stderr
-    assert (tmp_path / "arguments").read_text().splitlines()[:3] == [
-        "sync",
-        str(year / "maps"),
-        "PeriScribe:peri-scribe",
+    assert (tmp_path / "arguments").read_text().splitlines() == [
+        argument
+        for name in ("PeriScribe Fires 2026.kmz", "updates.html", "updates.json")
+        for argument in (
+            "copyto",
+            str(year / "maps" / name),
+            f"PeriScribe:peri-scribe/{name}",
+            "--log-format",
+            "",
+        )
     ]
 
 

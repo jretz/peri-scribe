@@ -382,7 +382,6 @@ def credible_capture_time(observation: SourceObservation) -> dt.datetime | None:
     if (
         published is not None
         and captured is not None
-        and captured.year == published.year
         and dt.timedelta(0) <= published - captured <= MAXIMUM_CAPTURE_AGE
     ):
         return captured
@@ -711,6 +710,6 @@ def new_capture(previous: SourceObservation, observation: SourceObservation) -> 
     )
     return (
         capture is not None
-        and capture.year == time.year
+        and time - capture <= MAXIMUM_CAPTURE_AGE
         and previous_time < capture <= time
     )

@@ -123,8 +123,8 @@ def test_append_monthly_records_closes_segmented_month_after_its_sealed_prefix(
         peri_scribe.logging.append_monthly_records(tmp_path, ())
     assert not path.exists()
     assert tuple(peri_scribe.log_reading.complete_lines(path)) == (older, later)
-    expected_segments = 2
-    assert len(peri_scribe.logging.segment_paths(path)) == expected_segments
+    assert not peri_scribe.logging.segment_paths(path)
+    assert path.with_suffix(".jsonl.zst").exists()
 
 
 def test_contains_batch_finds_a_batch_in_a_sealed_component(
@@ -148,3 +148,65 @@ def test_segment_paths_orders_large_ordinals_numerically(
         first.with_suffix(""),
         second.with_suffix(""),
     )
+
+
+@pytest.mark.parametrize("published", [False, True])
+def test_consolidate_months_resumes_either_side_of_replacement(
+    tmp_path: pathlib.Path,
+    *,
+    published: bool,
+) -> None:
+    path = tmp_path / "2026-11.jsonl"
+    archive = path.with_suffix(".jsonl.zst")
+    part = tmp_path / "2026-11.000000000001.jsonl.zst"
+    part.write_bytes(compression.zstd.compress(b"one\n"))
+    receipt = path.with_suffix(".merge")
+    receipt.write_text(f"\n{peri_scribe.logging.file_checksum(part)}\n")
+    if published:
+        archive.write_bytes(part.read_bytes())
+    assert list(peri_scribe.log_reading.complete_lines(path)) == [b"one\n"]
+    peri_scribe.logging.consolidate_months(
+        tmp_path,
+        dt.datetime(2027, 1, 3, tzinfo=dt.UTC),
+    )
+    assert list(tmp_path.iterdir()) == [archive]
+    assert compression.zstd.decompress(archive.read_bytes()) == b"one\n"
+
+
+def test_consolidate_rejects_an_unrecognized_archive(tmp_path: pathlib.Path) -> None:
+    path = tmp_path / "2026-11.jsonl"
+    path.with_suffix(".merge").write_text(f"{'a' * 64}\n{'b' * 64}\n")
+    with pytest.raises(OSError, match="Unexpected monthly archive"):
+        peri_scribe.logging.consolidate(path)
+
+
+@pytest.mark.parametrize(
+    "damaged",
+    [
+        b"",
+        b"one line\n",
+        b"\n{target}\nextra\n",
+        b"\xff\n{target}\n",
+        b"bad digest\n{target}\n",
+        b"{target}\n\n",
+        b"{target}\n" + b"z" * 64 + b"\n",
+    ],
+)
+def test_merged_rejects_malformed_receipts_without_retiring_parts(
+    tmp_path: pathlib.Path,
+    damaged: bytes,
+) -> None:
+    path = tmp_path / "2026-11.jsonl"
+    archive = path.with_suffix(".jsonl.zst")
+    part = tmp_path / "2026-11.000000000001.jsonl.zst"
+    receipt = path.with_suffix(".merge")
+    archive.write_bytes(compression.zstd.compress(b"old\n"))
+    part.write_bytes(compression.zstd.compress(b"new\n"))
+    checksum = peri_scribe.logging.required_file_checksum(archive)
+    receipt.write_bytes(damaged.replace(b"{target}", checksum.encode()))
+    before = {file: file.read_bytes() for file in (archive, part, receipt)}
+    with pytest.raises(OSError, match=r"2026-11\.merge"):
+        tuple(peri_scribe.log_reading.complete_lines(path))
+    with pytest.raises(OSError, match=r"2026-11\.merge"):
+        peri_scribe.logging.consolidate(path)
+    assert {file: file.read_bytes() for file in before} == before

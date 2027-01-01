@@ -1062,7 +1062,7 @@ def test_create_kmz_advances_checkpoint_only_after_file_completion(
             peri_scribe.kml.builder.create_kmz(year, publication_inputs=inputs)
         assert checkpoint.read_bytes() == b"previous checkpoint"
         assert not peri_scribe.fire_updates.state_path(year).exists()
-        assert not list((year / "logs").glob("*-fire-updates.jsonl"))
+        assert not list((year.parent / "logs").glob("*-fire-updates.jsonl"))
         assert not (year / "maps" / "updates.json").exists()
         assert not (year / "maps" / "updates.html").exists()
     else:
@@ -1074,7 +1074,7 @@ def test_create_kmz_advances_checkpoint_only_after_file_completion(
         with zipfile.ZipFile(output) as archive:
             assert b"PeriScribe Fires 2026" in archive.read("doc.kml")
         assert peri_scribe.fire_updates.state_path(year).exists()
-        updates = next((year / "logs").glob("*-fire-updates.jsonl"))
+        updates = next((year.parent / "logs").glob("*-fire-updates.jsonl"))
         assert len(updates.read_text().splitlines()) == 1
         snapshot = json.loads((year / "maps" / "updates.json").read_text())
         assert snapshot["updates"][0]["name"] == json.loads(updates.read_text())["name"]

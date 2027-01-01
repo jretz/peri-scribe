@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import functools
 import importlib
 import math
 import pathlib
@@ -29,48 +30,58 @@ class PublicationThreshold:
 
 
 def default_year_directory() -> pathlib.Path:
-    """Return the current year's data directory under the working directory.
+    """Resolve the Pacific year below the configured data directory.
 
     Returns:
-        The path to ``data/<current year>`` under the current working directory.
+        The live year directory.
     """
     return peri_scribe.paths.year_directory_path(
-        pathlib.Path.cwd(),
-        dt.date.today().year,
+        pathlib.Path.cwd() / peri_scribe.paths.DATA_DIRECTORY,
+        peri_scribe.paths.now().year,
     )
 
 
-def command_year_directory(
-    _context: click.Context,
-    _parameter: click.Parameter,
-    value: pathlib.Path | None,
-) -> pathlib.Path:
-    """Resolve the command's directory before its first log entry.
+def year_command[Result](
+    callback: typing.Callable[..., Result],
+) -> typing.Callable[..., Result]:
+    """Bind one directory before command logging or worker startup.
 
     Args:
-        _context: The command's Click context.
-        _parameter: The year-directory argument being parsed.
-        value: The explicitly supplied directory, or None to use the current year.
+        callback: Click command that receives the resolved dataset path.
 
     Returns:
-        The directory shared by pipeline data and command logs.
+        The wrapped Click command.
     """
-    return value if value is not None else default_year_directory()
+
+    @functools.wraps(callback)
+    def invoke(**kwargs: object) -> Result:
+        """Resolve the requested archive or the live year exactly once.
+
+        Args:
+            kwargs: Parsed Click parameters, including any offline selection.
+
+        Returns:
+            The result of the command.
+        """
+        context = click.get_current_context()
+        year = (
+            typing.cast("int | None", kwargs.get("offline"))
+            or peri_scribe.paths.now().year
+        )
+        directory = peri_scribe.paths.year_directory_path(context.find_root().obj, year)
+        context.params["year_directory"] = directory
+        return callback(year_directory=directory, **kwargs)
+
+    return invoke
 
 
 def year_directory_default_help() -> str:
-    """Return the help sentence naming the default year directory.
-
-    The default moves forward each new year, so the sentence names the current year.
+    """Explain the shared calendar convention without capturing an import date.
 
     Returns:
-        The sentence naming the default year directory.
+        The shared CLI help sentence.
     """
-    return (
-        f"YEAR_DIRECTORY defaults to "
-        f"{peri_scribe.paths.DATA_DIRECTORY}/"
-        f"{dt.date.today().year}."
-    )
+    return "The live dataset follows the Pacific calendar year under --data-dir."
 
 
 class Duration(click.ParamType):

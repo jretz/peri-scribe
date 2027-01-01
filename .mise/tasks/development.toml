@@ -5,10 +5,10 @@ raw_args = true
 run = "uv run --locked peri_scribe"
 
 [run-offline]
-description = "Build histories, scores, maps, and reports from local sources"
+description = "Rebuild saved data for the supplied year, e.g. mise run-offline 2026"
 depends = ["venv"]
 raw_args = true
-run = "uv run --locked peri_scribe run --from geography"
+run = "uv run --locked peri_scribe run --offline"
 
 [run-online]
 description = "Fetch source data and build histories, scores, maps, and reports"
@@ -32,4 +32,4 @@ run = "uv run --locked peri_scribe run --only reports"
 description = "Serve the current year's map outputs locally"
 depends = ["venv"]
 raw_args = true
-run = '.venv/bin/python -m http.server 8765 --bind 127.0.0.1 --directory "data/$(date +%Y)/maps"'
+run = '.venv/bin/python -m http.server 8765 --bind 127.0.0.1 --directory "data/$(TZ=America/Los_Angeles date +%Y)/maps"'

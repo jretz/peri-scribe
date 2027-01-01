@@ -57,7 +57,7 @@ def test_monitor_launches_read_only_observer_with_resolved_paths(
     )
     result = runner.invoke(
         peri_scribe.main.cli,
-        ["monitor", str(directory)] if explicit else ["monitor"],
+        ["--data-dir", str(directory.parent), "monitor"] if explicit else ["monitor"],
     )
     assert result.exit_code == 0
     assert constructor.call_args.args[:2] == (

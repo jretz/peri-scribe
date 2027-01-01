@@ -342,3 +342,9 @@ conformance = "graph"
 name = "verification-admission"
 module = "VerificationAdmission"
 config = "VerificationAdmission"
+
+[[models]]
+name = "year-rollover"
+module = "YearRollover"
+config = "YearRollover"
+conformance = "states"

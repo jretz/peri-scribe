@@ -17,12 +17,7 @@ import peri_scribe.sources.catalog
         f"{peri_scribe.cli_options.year_directory_default_help()}"
     ),
 )
-@click.argument(
-    "year_directory",
-    type=click.Path(path_type=pathlib.Path, file_okay=False),
-    required=False,
-    callback=peri_scribe.cli_options.command_year_directory,
-)
+@peri_scribe.cli_options.year_command
 def monitor(year_directory: pathlib.Path) -> None:
     """Observe a year directory without writing logs or acquiring the pipeline lock.
 

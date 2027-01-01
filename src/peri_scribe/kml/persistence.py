@@ -13,6 +13,7 @@ import typing
 
 import kml_io.kmz
 import peri_scribe.fire_updates
+import peri_scribe.paths
 import peri_scribe.publication
 
 
@@ -55,6 +56,10 @@ def publish(
     Returns:
         The published KMZ path.
     """
+    if peri_scribe.paths.OFFLINE.get():
+        with archive_phase():
+            kml_io.kmz.write_kmz(output_path, write_document(), images)
+        return output_path
     previous = peri_scribe.fire_updates.previous_state_for_preparation(year_directory)
     prepared = prepare(previous)
     with archive_phase():

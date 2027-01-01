@@ -30,6 +30,7 @@ import types
 import typing
 import uuid
 
+import peri_scribe.paths
 import peri_scribe.phases
 import peri_scribe.pipeline_stages
 
@@ -46,6 +47,7 @@ if typing.TYPE_CHECKING:
 
 MAXIMUM_LOG_SEGMENT_BYTES = 16 * 1024 * 1024
 SEGMENT_PATTERN = re.compile(r"[0-9]{4}-(0[1-9]|1[0-2])\.[0-9]{12,}\.jsonl")
+MERGE_RECEIPT_PATTERN = re.compile(rb"([0-9a-f]{64})?\n([0-9a-f]{64})\n")
 ROTATION_RECEIPT_PATTERN = re.compile(
     rb'\{"version":1,"source_checksum":"([0-9a-f]{64})",'
     rb'"archive_checksum":(?:null|"([0-9a-f]{64})"),'
@@ -357,6 +359,82 @@ def segment_paths(path: pathlib.Path) -> tuple[pathlib.Path, ...]:
     )
 
 
+def merged(path: pathlib.Path) -> bool:
+    """Identify a published merge while its numbered inputs are being retired.
+
+    Args:
+        path: The plain monthly name under the rotation lock.
+
+    Returns:
+        Whether readers should skip the numbered archives.
+
+    Raises:
+        OSError: The receipt is malformed or neither checksum matches the archive.
+    """
+    receipt = path.with_suffix(".merge")
+    if not receipt.exists():
+        return False
+    match = MERGE_RECEIPT_PATTERN.fullmatch(receipt.read_bytes())
+    if match is None:
+        message = f"Malformed monthly merge receipt: {receipt}"
+        raise OSError(message)
+    previous, target = match.groups(default=b"")
+    actual = (file_checksum(path.with_suffix(".jsonl.zst")) or "").encode("ascii")
+    if actual == target:
+        return True
+    if actual != previous:
+        message = f"Unexpected monthly archive during consolidation of {path}"
+        raise OSError(message)
+    return False
+
+
+def consolidate(path: pathlib.Path) -> None:
+    """Join independent Zstandard frames in occurrence order under the rotation lock.
+
+    Args:
+        path: A closed monthly log with complete sealed segments or a merge receipt.
+    """
+    receipt = path.with_suffix(".merge")
+    archive = path.with_suffix(".jsonl.zst")
+    parts = [item.with_suffix(".jsonl.zst") for item in segment_paths(path)]
+    if not merged(path):
+        with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+            target = pathlib.Path(directory) / "combined"
+            with target.open("wb") as stream:
+                for part in ([archive] if archive.exists() else []) + parts:
+                    with part.open("rb") as source:
+                        shutil.copyfileobj(source, stream)
+            intent = pathlib.Path(directory) / "intent"
+            intent.write_text(
+                f"{file_checksum(archive) or ''}\n{required_file_checksum(target)}\n",
+            )
+            intent.replace(receipt)
+            target.replace(archive)
+    for part in parts:
+        part.unlink()
+    receipt.unlink()
+
+
+def consolidate_months(directory: pathlib.Path, now: dt.datetime) -> None:
+    """Finish every eligible month, including months with no remaining tail.
+
+    Args:
+        directory: Shared logs protected by the rotation lock.
+        now: Current Pacific instant for the retention cutoff.
+    """
+    months = {
+        part.name[:7]
+        for part in directory.glob("????-??.*")
+        if (
+            part.name[:7] < compression_month(now)
+            and SEGMENT_PATTERN.fullmatch(part.name.removesuffix(".zst"))
+        )
+        or part.suffix == ".merge"
+    }
+    for month in sorted(months):
+        consolidate(directory / f"{month}.jsonl")
+
+
 def seal_log(path: pathlib.Path, *, force: bool = False) -> None:
     """Move a complete active tail into an immutable independently compressed segment.
 
@@ -570,7 +648,7 @@ def append_monthly_records(
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / ".rotation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        now = dt.datetime.now().astimezone()
+        now = peri_scribe.paths.now()
         timestamp = timestamp or now
         filename = timestamp.strftime("%Y-%m") + suffix + ".jsonl"
         for path in rotation_paths(directory, suffix, now):
@@ -580,6 +658,8 @@ def append_monthly_records(
                 seal_log(path, force=True)
             else:
                 compress_log(path)
+        if not suffix:
+            consolidate_months(directory, now)
         path = directory / filename
         if not suffix:
             seal_log(path)
@@ -660,7 +740,11 @@ def configure_logging(
     structlog = structured_logging()
     stderr_level = logging.getLevelNamesMapping()[stderr_log_level.upper()]
     file_level = logging.getLevelNamesMapping()[file_log_level.upper()]
-    directory = year_directory / "logs" if year_directory is not None else None
+    directory = (
+        peri_scribe.paths.logs_directory(year_directory)
+        if year_directory is not None
+        else None
+    )
     structlog.configure(
         processors=[
             serialize_log_values,
@@ -683,13 +767,13 @@ def configure_logging(
 
 @contextlib.contextmanager
 def command_file_logging(context: click.Context) -> typing.Generator[None]:
-    """Keep year-specific logs scoped to the command that owns that directory.
+    """Scope shared log writes to commands that operate on a dataset.
 
     Args:
         context: The command's parsed Click context, including its resolved directory.
 
     Yields:
-        Control with file logging enabled when the command accepts a year directory.
+        Control with file logging enabled for dataset commands.
     """
     structlog = structured_logging()
     configuration = structlog.get_config()
@@ -740,6 +824,8 @@ def log_execution(
         if kind == "command"
         else RUN_CONTEXT.get() or {}
     )
+    if kind == "command" and (year := kwargs.pop("dataset_year", None)) is not None:
+        run_context["dataset_year"] = year
     with (
         PHASE_PATH.set(phase_path),
         PHASE_INSTANCES.set(instances),
@@ -839,6 +925,22 @@ def command_line_parameters(context: click.Context) -> dict[str, object]:
     return parameters
 
 
+def command_scope(
+    name: str,
+    year: pathlib.Path,
+) -> contextlib.AbstractContextManager[None]:
+    """Separate closeout and upload outcomes from the live build.
+
+    Args:
+        name: Command shown in the monitor.
+        year: Dataset whose command should be tracked.
+
+    Returns:
+        A new command identity associated with the selected dataset.
+    """
+    return log_execution("command", name, dataset_year=year.name)
+
+
 def log_command[**Parameters, Result](
     callback: typing.Callable[Parameters, Result],
 ) -> typing.Callable[Parameters, Result]:
@@ -869,6 +971,11 @@ def log_command[**Parameters, Result](
                 "command",
                 invoke.__name__.replace("_", "-"),
                 parameters=command_line_parameters(context),
+                dataset_year=getattr(
+                    context.params.get("year_directory"),
+                    "name",
+                    None,
+                ),
             ),
         ):
             return callback(*args, **kwargs)

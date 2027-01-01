@@ -119,7 +119,7 @@ class Scenario:
         )
         pattern = "*-fire-updates.jsonl.zst" if compressed else "*-fire-updates.jsonl"
         opener = compression.zstd.open if compressed else open
-        for path in (self.directory / "logs").glob(pattern):
+        for path in (self.directory.parent / "logs").glob(pattern):
             with opener(path, "rt", encoding="utf-8") as stream:
                 for line in stream:
                     entry = peri_scribe.updates.LogEntry.model_validate_json(line)
@@ -184,7 +184,7 @@ class Scenario:
             displayed,
             self.log_counts(compressed=False),
             self.log_counts(compressed=True),
-            any((self.directory / "logs").glob("*.jsonl.rotation.json")),
+            any((self.directory.parent / "logs").glob("*.jsonl.rotation.json")),
         )
 
     def viewer_records(

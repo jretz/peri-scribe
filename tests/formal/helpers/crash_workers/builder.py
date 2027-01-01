@@ -77,7 +77,7 @@ def run(request: tests.formal.helpers.crash_worker.Request) -> None:
             for value, key in payload["viewer_times"].items()
         }
     directory = request.directory
-    log = directory / "logs" / tests.formal.helpers.journal.LOG_NAME
+    log = directory.parent / "logs" / tests.formal.helpers.journal.LOG_NAME
     targets = {
         "kmz": peri_scribe.paths.kmz_path(directory),
         "publication": peri_scribe.publication.publication_path(directory),

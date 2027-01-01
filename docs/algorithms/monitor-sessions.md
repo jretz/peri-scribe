@@ -85,9 +85,26 @@ settled; cleanup does not discard failed background outcomes.
 
 Native filesystem hints set a dirty flag. The clock consumes a hint before refreshing,
 so a hint arriving during that refresh remains pending for the next pass. A monotonic
-reconciliation deadline repairs missed notifications. Without dirty input, a clock
-request ages and expires health evidence using wall time without advancing file
-cursors. Wall-clock reversal is handled by the health projection's own cache contract.
+reconciliation deadline repairs missed notifications. Within a year, a clock request
+ages and expires health evidence using wall time without advancing file cursors.
+Wall-clock reversal is handled by the health projection's own cache contract.
+
+The live session checks the Pacific year when it admits a request. At midnight it
+signals the current directory watch to stop. The same observer then attaches to the
+new year and shared logs, even if no file changed in December's folders. If the new
+folder is missing, the observer watches its parent for creation. The session clock
+keeps running through the change and reconciliation still covers missed hints.
+
+The first request that observes the change also refreshes health before publishing
+its result. The new paths, map and report status, and pending work therefore reach
+subscribers in a single version. Even a clock tick takes this path. A missing
+January map appears as missing on that first observation.
+
+Each snapshot carries its year directory and report path. The terminal uses those
+paths for the subtitle, report heading and screenshot destination, even if it skips
+the first January snapshot. A report being written can reuse a stable observation
+only from the same year. Until the first complete January read, the terminal clears
+December's report while keeping the shared diagnostic history.
 
 ## Costs and limitations
 
@@ -121,3 +138,8 @@ task conformance suite exercises real archive ingestion, incremental reads, canc
 and a retained shared-lock wait through the session. Standard session tests additionally
 cover request priority and identity-based promotion, report replacement, selected-run
 errors, expiry, native hints, repeated shutdown, and independent subscribers.
+The [watcher](../../tests/tests/standard/peri_scribe/monitor/test_changes.py),
+[session](../../tests/tests/standard/peri_scribe/monitor/test_session.py) and
+[terminal](../../tests/tests/standard/peri_scribe/monitor/test_app.py) regressions
+cover directory creation, quiet rollover and the displayed year. These checks exercise
+filesystem and presentation details outside the model's version and ownership guarantees.

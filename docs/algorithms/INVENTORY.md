@@ -79,10 +79,11 @@ supply these local contracts. The [rubric](../algorithm_design.md) determines th
 | [main.py](../../src/peri_scribe/main.py) | [pipeline publication](pipeline-publication.md); [output serialization](output-serialization.md) |
 | [models.py](../../src/peri_scribe/models.py) | Straightforward **0/1/1/1/0** (3). Local schema checks, normalization, and deterministic identifier preference/sorting; histories are owned by the grouping note. |
 | [output.py](../../src/peri_scribe/output.py) | [output serialization](output-serialization.md); [pipeline publication](pipeline-publication.md) |
-| [paths.py](../../src/peri_scribe/paths.py) | Straightforward **0/1/0/0/0** (1). Path composition and a year-name validation rule. |
+| [paths.py](../../src/peri_scribe/paths.py) | [year rollover](year-rollover.md), [monitor evidence](monitor-evidence.md) |
 | [phases.py](../../src/peri_scribe/phases.py) | [monitor evidence](monitor-evidence.md) |
 | [pipeline.py](../../src/peri_scribe/pipeline.py) | [pipeline publication](pipeline-publication.md) |
 | [fetch_control.py](../../src/peri_scribe/sources/fetch_control.py) | [pipeline publication](pipeline-publication.md) |
+| [season.py](../../src/peri_scribe/season.py) | [year rollover](year-rollover.md) |
 | [supervision.py](../../src/peri_scribe/supervision.py) | [stage processes](stage-processes.md) |
 | [pipeline_stages.py](../../src/peri_scribe/pipeline_stages.py) | Straightforward **0/0/0/0/0** (0). Enum vocabulary only; no decision algorithm. |
 | [pipeline_state.py](../../src/peri_scribe/pipeline_state.py) | [pipeline publication](pipeline-publication.md); [geography generations](geography-generations.md) |
@@ -91,7 +92,7 @@ supply these local contracts. The [rubric](../algorithm_design.md) determines th
 | [publication.py](../../src/peri_scribe/publication.py) | [pipeline publication](pipeline-publication.md) |
 | [terminal_images.py](../../src/peri_scribe/terminal_images.py) | [terminal rendering](terminal-rendering.md) |
 | [updates.py](../../src/peri_scribe/updates.py) | [update viewer](update-viewer.md) |
-| [upload.py](../../src/peri_scribe/upload.py) | Straightforward **1/1/0/1/1** (4). One logged phase wraps one rclone invocation, translates its exit status and keeps a bounded diagnostic summary. [Monitor evidence](monitor-evidence.md) covers recovery. |
+| [upload.py](../../src/peri_scribe/upload.py) | [year rollover](year-rollover.md), [monitor evidence](monitor-evidence.md) |
 
 ### `peri_scribe/fires`
 
@@ -276,6 +277,7 @@ supply these local contracts. The [rubric](../algorithm_design.md) determines th
 | [full_fetch_state.py](../../src/peri_scribe/sources/full_fetch_state.py) | [pipeline publication](pipeline-publication.md) |
 | [incremental_query.py](../../src/peri_scribe/sources/incremental_query.py) | [source collection](source-collection.md) |
 | [network.py](../../src/peri_scribe/sources/network.py) | [source collection](source-collection.md) |
+| [rollover.py](../../src/peri_scribe/sources/rollover.py) | [year rollover](year-rollover.md) |
 | [snapshots.py](../../src/peri_scribe/sources/snapshots.py) | [source collection](source-collection.md) |
 | [validation.py](../../src/peri_scribe/sources/validation.py) | [source validation](source-validation.md) |
 

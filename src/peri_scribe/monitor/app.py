@@ -96,8 +96,7 @@ class MonitorApp(peri_scribe.monitor.striping.StripedApp):
         self.scroll_sensitivity_y = 1.0
         self.theme = peri_scribe.monitor.theme.DEFAULT_THEME
         self.initial_view = ""
-        self.report_path = report_path
-        self.kmz_path = peri_scribe.paths.kmz_path(year_directory)
+        self.set_year(year_directory, report_path)
         self.branches = branches
         self.visible_state = peri_scribe.monitor.model.State()
         self.selected_run = ""
@@ -120,6 +119,18 @@ class MonitorApp(peri_scribe.monitor.striping.StripedApp):
             peri_scribe.phases.Path,
             textual.widgets.tree.TreeNode[peri_scribe.monitor.model.PhaseState],
         ] = {}
+
+    def set_year(self, directory: pathlib.Path, report_path: pathlib.Path) -> None:
+        """Keep the header, screenshot destination and artifact paths together.
+
+        Args:
+            directory: The year shown in the terminal.
+            report_path: The report selected for that year.
+        """
+        self.year_directory = directory
+        self.sub_title = str(directory)
+        self.report_path = report_path
+        self.kmz_path = peri_scribe.paths.kmz_path(directory)
 
     @typing.override
     def compose(self) -> textual.app.ComposeResult:
@@ -184,7 +195,6 @@ class MonitorApp(peri_scribe.monitor.striping.StripedApp):
 
     async def on_mount(self) -> None:
         """Attach presentation to the observable session after controls exist."""
-        self.sub_title = str(self.year_directory)
         for table in self.query(peri_scribe.monitor.widgets.EventTable):
             table.add_columns("Time", "Level", "Event")
         self.query_one("#run-table", textual.widgets.DataTable).add_columns(

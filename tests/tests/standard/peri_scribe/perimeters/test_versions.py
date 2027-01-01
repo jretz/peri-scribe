@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import json
 import pathlib
 
+import pandas as pd
 import pytest
 import shapely.geometry
 
+import peri_scribe.areas
 import peri_scribe.models
 import peri_scribe.perimeters.classification_data
 import peri_scribe.perimeters.versions
@@ -864,3 +867,40 @@ def test_mapping_is_superseded_uses_preferred_survey_time(
         },
     )
     assert not peri_scribe.perimeters.versions.mapping_is_superseded(delayed, preferred)
+
+
+@pytest.mark.parametrize(("hours", "fresh"), [(1, True), (48, True), (49, False)])
+def test_capture_age_spans_new_year_without_restarting_the_clock(
+    revision_observations: list[peri_scribe.perimeters.versions.SourceObservation],
+    hours: int,
+    *,
+    fresh: bool,
+) -> None:
+    captured = dt.datetime(2026, 12, 31, 23, 30, tzinfo=dt.UTC)
+    published = captured + dt.timedelta(hours=hours)
+    previous, observation = revision_observations
+    attributes = {"poly_PolygonDateTime": captured.isoformat()}
+    previous = dataclasses.replace(
+        previous,
+        observation_time=captured - dt.timedelta(hours=1),
+    )
+    observation = dataclasses.replace(
+        observation,
+        observation_time=published,
+        attributes=attributes,
+        object_id=previous.object_id,
+    )
+    assert peri_scribe.perimeters.versions.new_capture(previous, observation) is fresh
+    assert peri_scribe.perimeters.versions.credible_capture_time(observation) == (
+        captured if fresh else None
+    )
+    assert (
+        peri_scribe.areas.new_survey(
+            pd.Series({
+                "observation_time": published,
+                "source_attributes": json.dumps(attributes),
+            }),
+            previous.observation_time,
+        )
+        is fresh
+    )

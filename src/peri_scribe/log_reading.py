@@ -17,6 +17,7 @@ import re
 import typing
 
 import peri_scribe.logging
+import peri_scribe.paths
 
 
 JSON_TOKENS = re.compile(rb'"(?:[^"\\]|\\.)*"|[{}\[\]]')
@@ -150,7 +151,9 @@ def log_paths(
                     segmented.add(segment[:7] + ".jsonl")
     for name in segmented:
         monthly.setdefault(name, name)
-    first_month = since.astimezone().strftime("%Y-%m") if since else ""
+    first_month = (
+        since.astimezone(peri_scribe.paths.PACIFIC).strftime("%Y-%m") if since else ""
+    )
     return tuple(
         directory / monthly[name] for name in sorted(monthly) if name >= first_month
     )
@@ -203,7 +206,11 @@ def log_components(path: pathlib.Path) -> tuple[pathlib.Path, ...]:
     if re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])\.jsonl", plain.name):
         segments = tuple(
             component
-            for segment in peri_scribe.logging.segment_paths(plain)
+            for segment in (
+                ()
+                if peri_scribe.logging.merged(plain)
+                else peri_scribe.logging.segment_paths(plain)
+            )
             for component in log_components(segment)
         )
         retained = (

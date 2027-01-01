@@ -334,7 +334,7 @@ def test_ensure_administrative_boundaries_defaults_to_current_year_directory(
             ),
         ),
     )
-    with time_machine.travel(dt.datetime(2026, 1, 1, tzinfo=dt.UTC)):
+    with time_machine.travel(dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC)):
         result = ensure_administrative_boundaries()
     assert (
         result

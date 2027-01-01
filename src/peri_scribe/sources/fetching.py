@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-import datetime as dt
 import functools
 import importlib
 import pathlib
@@ -47,7 +46,8 @@ def fetch_feed_dataframe(
     """Fetch a feed's new or changed features, or None when there are none.
 
     A full fetch reads the entire layer, as does an initial fetch with no stored
-    snapshots. An incremental fetch reads changes since the latest stored timestamp,
+    snapshots or inherited baseline. An incremental fetch reads changes since the
+    latest stored timestamp,
     with a small overlap to catch updates near that boundary. It also checks for IDs
     never stored and active features that have become inactive, since those changes can
     occur without an updated timestamp.
@@ -69,7 +69,7 @@ def fetch_feed_dataframe(
         ValueError: If the feed has no change columns configured and *full* is false.
     """
     geo_data = importlib.import_module("peri_scribe.geo.data")
-    if not existing_source_files:
+    if not existing_source_files and not (source_directory / "baseline.gpkg").is_file():
         feature_set = geo_data.query_with_retry(feed.name, layer)
         return geo_data.dataframe_for_layer(feed, layer, feature_set)
     changes = importlib.import_module("peri_scribe.sources.changes")
@@ -432,8 +432,9 @@ def fetch_all_feeds(
 ) -> FetchResult:
     """Fetch each configured feed into its own GeoPackage snapshot.
 
-    A feed with no stored snapshots is fetched in full. When *full* is true every feed
-    is fetched in full, and only new or changed features are stored, so a full fetch
+    A feed without snapshots or an inherited baseline needs a full download.
+    When *full* is true every feed is fetched in full. Only new or changed features
+    are stored, so a full fetch
     writes nothing when the stored snapshots already cover the layer. This catches
     source edits that change features without moving their modified timestamps, which
     the incremental fetch would miss, and never modifies existing snapshots. Otherwise a
@@ -449,8 +450,7 @@ def fetch_all_feeds(
     feeds and any requested index rebuild have been attempted.
 
     Args:
-        base_dir: Directory under which the ``data`` directory tree is created. Defaults
-            to the current working directory.
+        base_dir: Directory containing annual datasets. Defaults to data.
         year: Year to group the snapshots under. Defaults to the current year.
         full: Fetch every feed in full instead of incrementally.
         build_index: Refresh the derived source index before returning. A publication
@@ -468,9 +468,9 @@ def fetch_all_feeds(
             message lists every feed that failed.
     """
     if base_dir is None:
-        base_dir = pathlib.Path.cwd()
+        base_dir = pathlib.Path.cwd() / peri_scribe.paths.DATA_DIRECTORY
     if year is None:
-        year = dt.date.today().year
+        year = peri_scribe.paths.now().year
     with peri_scribe.logging.log_phase(peri_scribe.phases.Phase.FIRE_COLLECTION):
         outcomes = collect_feed_outcomes(
             functools.partial(
@@ -507,8 +507,7 @@ def fetch_all_feeds_complete(
     after the remaining feeds have been attempted.
 
     Args:
-        base_dir: Directory under which the ``data`` directory tree is created. Defaults
-            to the current working directory.
+        base_dir: Directory containing annual datasets. Defaults to data.
         year: Year to group the snapshots under. Defaults to the current year.
 
     Returns:
@@ -520,9 +519,9 @@ def fetch_all_feeds_complete(
             every feed that failed.
     """
     if base_dir is None:
-        base_dir = pathlib.Path.cwd()
+        base_dir = pathlib.Path.cwd() / peri_scribe.paths.DATA_DIRECTORY
     if year is None:
-        year = dt.date.today().year
+        year = peri_scribe.paths.now().year
     year_directory = peri_scribe.paths.year_directory_path(base_dir, year)
     outcomes = asyncio.run(
         collect_feeds(

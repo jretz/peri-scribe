@@ -3,6 +3,7 @@
 import asyncio
 import compression.zstd
 import datetime as dt
+import functools
 import json
 import pathlib
 import unittest.mock
@@ -13,7 +14,11 @@ import time_machine
 import peri_scribe.monitor.changes
 import peri_scribe.monitor.history
 import peri_scribe.monitor.session
+import peri_scribe.monitor.status
 import peri_scribe.monitor.storage
+import peri_scribe.paths
+import peri_scribe.pipeline_state
+import tests.helpers.doubles.peri_scribe.monitor.changes
 import tests.helpers.doubles.peri_scribe.monitor.session
 import tests.helpers.factories.peri_scribe.monitor.events
 from measurement_units import units
@@ -449,6 +454,62 @@ async def test_monitor_session_tick_preserves_requested_component_boundaries(
     await session.close()
 
 
+@pytest.mark.parametrize(
+    "operation",
+    [
+        peri_scribe.monitor.session.AdvanceClock(),
+        peri_scribe.monitor.session.RefreshReport(),
+        peri_scribe.monitor.session.RefreshRecords(),
+        peri_scribe.monitor.session.RefreshHealth(),
+        peri_scribe.monitor.session.LoadOlder(),
+        peri_scribe.monitor.session.LoadRun(identifier="missing"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_monitor_session_request_publishes_new_year_health_with_the_first_paths(
+    monitor_year: pathlib.Path,
+    operation: peri_scribe.monitor.session.Request,
+) -> None:
+    previous_map = peri_scribe.paths.kmz_path(monitor_year)
+    previous_map.parent.mkdir()
+    previous_map.write_bytes(b"December map")
+    peri_scribe.pipeline_state.state_path(monitor_year).write_text(
+        '{"remaining":["reports"]}',
+    )
+    year = monitor_year.with_name("2027")
+    report = peri_scribe.paths.markdown_report_path(year)
+    report.parent.mkdir(parents=True)
+    report.write_text("# January")
+    with time_machine.travel("2027-01-01T07:59:59Z", tick=False) as clock:
+        session = peri_scribe.monitor.session.MonitorSession(
+            monitor_year,
+            peri_scribe.paths.markdown_report_path(monitor_year),
+        )
+        try:
+            old = await session.start(observe=False)
+            assert old.files is not None
+            assert old.files.pending == ("reports",)
+            assert not old.files.kmz.missing
+            assert old.files.report.missing
+            clock.shift(1)
+            current = await session.request(operation)
+            assert current.version == old.version + 1
+            assert current.year_directory == year
+            assert current.report_path == report
+            assert current.files is not None
+            assert not current.files.pending
+            assert current.files.kmz.missing
+            assert not current.files.report.missing
+            assert current.health is not None
+            assert current.health.files == current.files
+            kmz = current.health.assessment.metrics[0]
+            assert kmz.issue == peri_scribe.monitor.status.OutputIssue.UNAVAILABLE
+            if isinstance(operation, peri_scribe.monitor.session.RefreshReport):
+                assert current.report.content == "# January"
+        finally:
+            await session.close()
+
+
 @pytest.mark.asyncio
 async def test_advance_clock_expires_health_without_advancing_file_cursors(
     monitor_year: pathlib.Path,
@@ -503,6 +564,64 @@ async def test_refresh_records_requests_reconciliation_for_an_unfinished_batch(
     await session.close()
 
 
+@pytest.mark.parametrize("log_hint", [False, True])
+@pytest.mark.asyncio
+async def test_watch_switches_at_midnight_even_when_the_old_watch_is_idle(
+    monitor_year: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    log_hint: bool,
+) -> None:
+    new = monitor_year.with_name("2027")
+    logs = monitor_year.parent / "logs"
+    for directory in (logs, new, new / "reports", new / "maps"):
+        directory.mkdir()
+    attached: asyncio.Queue[tuple[pathlib.Path, ...]] = asyncio.Queue()
+    monkeypatch.setattr(
+        peri_scribe.monitor.changes.watchfiles,
+        "awatch",
+        functools.partial(
+            tests.helpers.doubles.peri_scribe.monitor.changes.annual_watch,
+            attached,
+            log_hint=log_hint,
+        ),
+    )
+    monkeypatch.setattr(peri_scribe.monitor.session, "clock", unittest.mock.AsyncMock())
+    with time_machine.travel("2027-01-01T07:59:59Z", tick=False) as clock:
+        session = peri_scribe.monitor.session.MonitorSession(
+            monitor_year,
+            peri_scribe.paths.markdown_report_path(monitor_year),
+        )
+        try:
+            await session.start()
+            async with asyncio.timeout(5):
+                assert await attached.get() == (monitor_year, logs)
+                assert session.files_changed is log_hint
+                clock.shift(1)
+                await session.tick()
+                expected = (new, logs, new / "reports", new / "maps")
+                assert await attached.get() == expected
+                assert session.files_changed
+        finally:
+            await session.close()
+
+
+@pytest.mark.asyncio
+async def test_watch_skips_attachment_when_the_session_already_closed(
+    monitor_year: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    watch = unittest.mock.Mock()
+    monkeypatch.setattr(peri_scribe.monitor.changes, "watch", watch)
+    session = peri_scribe.monitor.session.MonitorSession(
+        monitor_year,
+        monitor_year / "report.md",
+    )
+    await session.close()
+    await peri_scribe.monitor.session.watch(session)
+    watch.assert_not_called()
+
+
 @pytest.mark.asyncio
 async def test_watch_records_native_change_hints(
     monitor_year: pathlib.Path,
@@ -532,7 +651,7 @@ async def test_clock_reconciles_after_interval_and_obeys_shutdown(
         monitor_year,
         monitor_year / "report.md",
     )
-    tick = unittest.mock.AsyncMock(side_effect=session.watching_stopped.set)
+    tick = unittest.mock.AsyncMock(side_effect=session.owner.stopped.set)
     monkeypatch.setattr(session, "tick", tick)
     monkeypatch.setattr(
         peri_scribe.monitor.session,

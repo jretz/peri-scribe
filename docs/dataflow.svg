@@ -3,8 +3,8 @@
      width="840" height="3502" viewBox="0 0 840 3502" preserveAspectRatio="xMidYMin" role="graphics-document"
      style="max-width:100%;height:auto"
      aria-labelledby="diagram-title diagram-description">
-  <title id="diagram-title">PeriScribe — complete 2026 pipeline dataflow</title>
-  <desc id="diagram-description">The pipeline follows United States fire observations from source collection through geography, scoring, maps, and reports. Each stage shows the data it computes and the classes of files it saves under data/2026. Shared inputs and recovery state appear below the stages. Detailed network resources are documented in architecture.md.</desc>
+  <title id="diagram-title">PeriScribe — annual pipeline dataflow</title>
+  <desc id="diagram-description">The pipeline follows United States fire observations from source collection through geography, scoring, maps, and reports. Each stage shows the data it computes and the classes of files it saves under the selected Pacific year. Sibling years share data/logs. Shared inputs and recovery state appear below the stages. Detailed network resources are documented in architecture.md.</desc>
   <!-- Fixed page coordinates and semantic IDs keep edits local. Do not optimize or minify. -->
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--edge)"/></marker>
@@ -77,15 +77,15 @@
     </g>
     <g id="overview-fetch" class="node process" transform="translate(24 258)">
       <rect width="792" height="110"/>
-      <text class="heading" x="16" y="32">1 / Fetch</text>
+      <text class="heading" x="16" y="32">1 / Fetch · Pacific year at startup</text>
       <text class="body" x="16" y="62">Find edited, new, and newly inactive rows; stream buildings; fetch cities when needed;</text>
       <text class="body" x="16" y="86">derive borders, save changes, and check full-fetch and publication requirements.</text>
     </g>
     <g id="fetch-memory" class="node memory" transform="translate(24 416)">
       <rect width="378" height="158"/>
       <text class="heading" x="16" y="32">Collection working sets</text>
-      <text class="body" x="16" y="62">Changed, missing and status-flip object-ID</text>
-      <text class="body" x="16" y="86">sets</text>
+      <text class="body" x="16" y="62">New, edited and inactive object IDs</text>
+      <text class="body" x="16" y="86">Inherited comparisons + candidate history</text>
       <text class="body" x="16" y="110">Building centroid / quantized tile arrays</text>
       <text class="body" x="16" y="134">Computed shared state-border geometry</text>
     </g>
@@ -93,8 +93,8 @@
       <rect width="378" height="230"/>
       <text class="heading" x="16" y="32">sources/ — fire data classes</text>
       <text class="body" x="16" y="62">{feed}/{bucket}/{serial},lastEdit={ms}.gpkg</text>
-      <text class="body" x="16" y="86">{feed}/state-{serial}.gpkg — current feature</text>
-      <text class="body" x="16" y="110">rows</text>
+      <text class="body" x="16" y="86">{feed}/state-{serial}.gpkg → current rows</text>
+      <text class="body" x="16" y="110">{feed}/baseline.gpkg + 000-history/</text>
       <text class="body" x="16" y="134">record_cache.db[.lock] in each feed</text>
       <text class="body" x="16" y="158">Zstd payloads, dictionaries, receipts</text>
       <text class="body" x="16" y="182">fires.json — canonical fire index</text>
@@ -120,7 +120,7 @@
       <rect width="378" height="182"/>
       <text class="heading" x="16" y="32">Source identity + reconciliation</text>
       <text class="body" x="16" y="62">Pinned catalog; ordered source metadata</text>
-      <text class="body" x="16" y="86">Dependency blocks; complex membership</text>
+      <text class="body" x="16" y="86">Group identities, complexes + annual filter</text>
       <text class="body" x="16" y="110">Per-fire geometry and attribute hydration</text>
       <text class="body" x="16" y="134">Completion-driven, byte-budgeted workers</text>
       <text class="body" x="16" y="158">Version winners; borders; provenance keys</text>
@@ -245,8 +245,8 @@
     </g>
     <g id="supervised-stage-lease" class="node control" transform="translate(24 2378)">
       <rect width="792" height="134"/>
-      <text class="heading" x="16" y="32">One supervised run across the geography boundary</text>
-      <text class="body" x="16" y="62">Parent retains .run.lock; each child inherits the same lease. Geography exits before</text>
+      <text class="heading" x="16" y="32">One supervised run through publication</text>
+      <text class="body" x="16" y="62">Parent holds .run.lock through upload. Each child inherits it. Geography exits before</text>
       <text class="body" x="16" y="86">score / KMZ / reports start. Cancellation joins the active child before releasing ownership.</text>
       <text class="body" x="16" y="110">Private system-temp peri-scribe-stages-*/{request,response}.json transfers run intent.</text>
     </g>
@@ -263,15 +263,15 @@
     </g>
     <g id="control-files" class="node disk" transform="translate(438 2616)">
       <rect width="378" height="302"/>
-      <text class="heading" x="16" y="32">Run + publication state</text>
-      <text class="body" x="16" y="62">.run.lock; run_state.json → lock / retry</text>
-      <text class="body" x="16" y="86">scheduler</text>
-      <text class="body" x="16" y="110">sources/fetch_state.json → full-fetch</text>
-      <text class="body" x="16" y="134">cadence</text>
+      <text class="heading" x="16" y="32">Run + annual publication state</text>
+      <text class="body" x="16" y="62">.run.lock + run_state.json → writer, retry</text>
+      <text class="body" x="16" y="86">season.json → seed + last collection</text>
+      <text class="body" x="16" y="110">sources/fetch_state.json → full fetch</text>
+      <text class="body" x="16" y="134">previous_ids.json → prior fires</text>
       <text class="body" x="16" y="158">sources/publication_cache.json → gate</text>
-      <text class="body" x="16" y="182">measurements</text>
-      <text class="body" x="16" y="206">publication_state.json → successful KMZ</text>
-      <text class="body" x="16" y="230">baseline</text>
+      <text class="body" x="16" y="182">finalized → built, closed → uploaded</text>
+      <text class="body" x="16" y="206">publication_state.json → KMZ baseline</text>
+      <text class="body" x="16" y="230">rclone copyto → KMZ + live viewer</text>
       <text class="body" x="16" y="254">deferred_inputs → unpublished collection</text>
       <text class="body" x="16" y="278">intent for the retry scheduler</text>
     </g>
@@ -282,7 +282,7 @@
       <text class="body" x="16" y="86">comparison</text>
       <text class="body" x="16" y="110">derived/fire_updates_pending.json → retry</text>
       <text class="body" x="16" y="134">journal</text>
-      <text class="body" x="16" y="158">logs/{YYYY-MM}-fire-updates.jsonl[.zst]</text>
+      <text class="body" x="16" y="158">../logs/{YYYY-MM}-fire-updates.jsonl[.zst]</text>
       <text class="body" x="16" y="182">Successful KMZ → log/checkpoint →</text>
       <text class="body" x="16" y="206">updates.json</text>
     </g>
@@ -299,15 +299,15 @@
     </g>
     <g id="monitor-files" class="node disk" transform="translate(24 3220)">
       <rect width="378" height="254"/>
-      <text class="heading" x="16" y="32">Diagnostic logs + retained backups</text>
-      <text class="body" x="16" y="62">logs/{YYYY-MM}.jsonl[.zst] → terminal</text>
+      <text class="heading" x="16" y="32">Shared logs / data/logs/</text>
+      <text class="body" x="16" y="62">{YYYY-MM}.jsonl[.zst] → terminal</text>
       <text class="body" x="16" y="86">monitor; {YYYY-MM}.{sequence}.jsonl.zst</text>
-      <text class="body" x="16" y="110">logs/.rotation.lock → both monthly log</text>
-      <text class="body" x="16" y="134">series</text>
-      <text class="body" x="16" y="158">logs/*.jsonl.rotation.json → rotation</text>
+      <text class="body" x="16" y="110">.rotation.lock → both monthly series</text>
+      <text class="body" x="16" y="134">{YYYY-MM}.merge → archive recovery</text>
+      <text class="body" x="16" y="158">*.jsonl.rotation.json → rotation</text>
       <text class="body" x="16" y="182">recovery + coherent monthly reads</text>
-      <text class="body" x="16" y="206">logs/*.bak → retained backups; no normal</text>
-      <text class="body" x="16" y="230">consumer</text>
+      <text class="body" x="16" y="206">*.bak → retained backups</text>
+      <text class="body" x="16" y="230">Closed month → one archive per series</text>
     </g>
     <g id="runtime-memory" class="node memory" transform="translate(438 3220)">
       <rect width="378" height="182"/>

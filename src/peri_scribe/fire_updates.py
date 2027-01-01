@@ -22,6 +22,7 @@ import pydantic
 
 import peri_scribe.fire_update_records
 import peri_scribe.logging
+import peri_scribe.paths
 import peri_scribe.publication
 
 
@@ -778,7 +779,7 @@ def recover_updates(year_directory: pathlib.Path) -> None:
     if pending is None:
         return
     peri_scribe.logging.append_monthly_records(
-        year_directory / "logs",
+        peri_scribe.paths.logs_directory(year_directory),
         pending.records,
         suffix="-fire-updates",
         timestamp=pending.timestamp,
@@ -801,14 +802,14 @@ def write_updates(year_directory: pathlib.Path, updates: PreparedUpdates) -> Non
     pending = PendingUpdates(
         records=updates.records,
         state=updates.state,
-        timestamp=dt.datetime.now().astimezone(),
+        timestamp=peri_scribe.paths.now(),
         batch_id=str(uuid.uuid4()),
     )
     recover_updates(year_directory)
     previous = read_authoritative(state_path(year_directory), State)
     if previous == pending.state:
         peri_scribe.logging.append_monthly_records(
-            year_directory / "logs",
+            peri_scribe.paths.logs_directory(year_directory),
             (),
             suffix="-fire-updates",
         )

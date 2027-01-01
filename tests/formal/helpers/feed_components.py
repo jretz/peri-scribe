@@ -119,7 +119,7 @@ def check_delegate(
     assert fetch.func == probe.fetch
     assert fetch.args == ()
     assert fetch.keywords == {
-        "base_dir": probe.directory.parents[1],
+        "base_dir": probe.directory.parent,
         "year": 2026,
         "full": probe.case.full,
     }

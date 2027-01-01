@@ -111,6 +111,12 @@ def existing_features(
         )
         for source_file in source_files
     ]
+    baseline = directory / "baseline.gpkg"
+    if baseline.exists():
+        dataframes.insert(
+            0,
+            peri_scribe.geo.reading.read_layer_dataframe(baseline, feed),
+        )
     return latest_features_by_object_id(dataframes)
 
 

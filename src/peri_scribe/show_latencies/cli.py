@@ -13,6 +13,7 @@ import click
 
 import peri_scribe.cli_help
 import peri_scribe.cli_options
+import peri_scribe.paths
 import peri_scribe.show_latencies.perimeters
 import peri_scribe.show_latencies.runs
 import peri_scribe.terminal_images
@@ -100,7 +101,11 @@ def render(
     Raises:
         ValueError: No finished runs fall inside the measurement window.
     """
-    evidence = peri_scribe.show_latencies.runs.read(year_directory / "logs", window)
+    evidence = peri_scribe.show_latencies.runs.read(
+        peri_scribe.paths.logs_directory(year_directory),
+        window,
+        year=year_directory.name,
+    )
     if not evidence.runs:
         message = "No completed runs in the requested time window."
         raise ValueError(message)
@@ -137,12 +142,6 @@ def render(
         + peri_scribe.cli_options.year_directory_default_help()
     ),
 )
-@click.argument(
-    "year_directory",
-    type=click.Path(path_type=pathlib.Path, file_okay=False),
-    required=False,
-    callback=peri_scribe.cli_options.command_year_directory,
-)
 @click.option(
     "--start",
     type=RelativeTime(),
@@ -159,6 +158,7 @@ def render(
     help="End of the included time window, relative to the same clock reading as "
     "--start; for example -1h.",
 )
+@peri_scribe.cli_options.year_command
 def show_latencies(
     year_directory: pathlib.Path,
     start: dt.timedelta,
@@ -181,8 +181,8 @@ def show_latencies(
     now = dt.datetime.now(dt.UTC)
     try:
         window = peri_scribe.show_latencies.runs.Window(
-            start=(now + start).astimezone(),
-            end=(now + end).astimezone(),
+            start=(now + start).astimezone(peri_scribe.paths.PACIFIC),
+            end=(now + end).astimezone(peri_scribe.paths.PACIFIC),
         )
         image = render(year_directory, window)
     except (

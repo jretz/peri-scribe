@@ -92,11 +92,36 @@ async def test_watch_stops_during_error_retry_wait(
 
 
 @pytest.mark.asyncio
+async def test_watch_notices_a_new_year_directory_without_shared_log_activity(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    year = tmp_path / "2027"
+    stopped = asyncio.Event()
+    notifications = tests.helpers.doubles.peri_scribe.monitor.changes.notifications
+    watch = unittest.mock.Mock(
+        side_effect=[notifications(stopped, year), notifications(stopped)],
+    )
+    monkeypatch.setattr(peri_scribe.monitor.changes.watchfiles, "awatch", watch)
+    result = await tests.helpers.doubles.peri_scribe.monitor.changes.collect(
+        year,
+        stopped,
+    )
+    assert result == [None, None]
+    assert [call.args for call in watch.call_args_list] == [
+        (tmp_path, logs),
+        (year, logs),
+    ]
+
+
+@pytest.mark.asyncio
 async def test_watch_retries_until_year_directory_exists(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    directory = tmp_path / "2026"
+    directory = tmp_path / "data" / "2026"
     stopped = asyncio.Event()
     notifications = tests.helpers.doubles.peri_scribe.monitor.changes.notifications(
         stopped,
@@ -131,7 +156,7 @@ async def test_watch_stops_during_missing_directory_retry_wait(
     monkeypatch.setattr(peri_scribe.monitor.changes.watchfiles, "awatch", watch)
     assert (
         await tests.helpers.doubles.peri_scribe.monitor.changes.stop_during_retry(
-            tmp_path / "2026",
+            tmp_path / "data" / "2026",
             stopped,
         )
     ) == []

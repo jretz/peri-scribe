@@ -1,6 +1,39 @@
 """Shared filesystem locations keep readers independent of output generation."""
 
+import contextvars
+import datetime as dt
 import pathlib
+import zoneinfo
+
+
+PACIFIC = zoneinfo.ZoneInfo("America/Los_Angeles")
+REFERENCE: contextvars.ContextVar[dt.datetime | None] = contextvars.ContextVar(
+    "assessment_time",
+    default=None,
+)
+OFFLINE: contextvars.ContextVar[bool] = contextvars.ContextVar("offline", default=False)
+
+
+def now() -> dt.datetime:
+    """Return the local wall clock for calendar boundaries."""
+    return dt.datetime.now(PACIFIC)
+
+
+def logs_directory(year_directory: pathlib.Path) -> pathlib.Path:
+    """Keep annual datasets together and support standalone journal stores.
+
+    Args:
+        year_directory: Annual dataset or standalone diagnostic store.
+
+    Returns:
+        The diagnostic and update log directory.
+    """
+    parent = (
+        year_directory.parent
+        if year_directory.name.isdecimal() and len(year_directory.name) == len("YYYY")
+        else year_directory
+    )
+    return parent / "logs"
 
 
 DATA_DIRECTORY = pathlib.Path("data")
@@ -10,17 +43,17 @@ def year_directory_path(base_dir: pathlib.Path, year: int) -> pathlib.Path:
     """Return the directory that holds *year*'s data under *base_dir*.
 
     Args:
-        base_dir: The base directory that holds the ``data`` directory.
+        base_dir: The directory containing the annual datasets.
         year: The year whose data directory is returned.
 
     Returns:
         The path to the year's data directory.
 
     Examples:
-        >>> year_directory_path(pathlib.Path("project"), 2025)
+        >>> year_directory_path(pathlib.Path("project/data"), 2025)
         PosixPath('project/data/2025')
     """
-    return base_dir / DATA_DIRECTORY / str(year)
+    return base_dir / str(year)
 
 
 def year_for_year_directory(year_directory: pathlib.Path) -> int:

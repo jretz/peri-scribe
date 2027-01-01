@@ -38,6 +38,12 @@ def respond (line : String) : Except String String := do
       return toString (statusCode (FireActivity.status (source == "1")
         (← integer reference) (← observations reported) (← observations mapped)))
     | _ => throw "Expected status sourceActive reference"
+  | [query] =>
+    match query.splitOn " " with
+    | ["crosses", before, after, initial, final] =>
+      return if FireActivity.crosses (← integer before) (← integer after)
+        (← natural initial) (← natural final) then "1" else "0"
+    | _ => throw "Expected crosses before after initial final"
   | [header, rows] =>
     match header.trimAscii.toString.splitOn " " with
     | ["window", reference, width] =>

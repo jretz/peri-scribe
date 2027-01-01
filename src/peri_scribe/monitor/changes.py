@@ -11,6 +11,7 @@ import pathlib
 
 import watchfiles
 
+import peri_scribe.paths
 from measurement_units import units
 
 
@@ -28,11 +29,14 @@ def directories(directory: pathlib.Path) -> tuple[pathlib.Path, ...]:
         Existing directories containing monitor inputs.
     """
     directory = directory.resolve()
+    # The annual folder may first appear after midnight, while the shared logs are
+    # quiet. Its parent reports creation even before there are maps to observe.
+    root = directory if directory.is_dir() else directory.parent
     return tuple(
         path
         for path in (
-            directory,
-            directory / "logs",
+            root,
+            peri_scribe.paths.logs_directory(directory),
             directory / "reports",
             directory / "maps",
         )
@@ -53,7 +57,7 @@ async def wait_for_retry(stopped: asyncio.Event) -> None:
 async def watch(
     directory: pathlib.Path,
     stopped: asyncio.Event,
-) -> collections.abc.AsyncIterator[None]:
+) -> collections.abc.AsyncGenerator[None]:
     """Deliver change hints while allowing periodic reconciliation to recover.
 
     Args:

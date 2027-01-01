@@ -3,8 +3,9 @@
 ## Contract and context
 
 [logging.py](../../src/peri_scribe/logging.py) retains monthly JSONL occurrences in a
-small active tail and independently compressed sealed segments. Older months without
-segments use a monthly archive. [log_reading.py](../../src/peri_scribe/log_reading.py)
+small active tail and independently compressed sealed segments. Every eligible month
+ultimately uses
+one archive per series in the shared `data/logs` directory. [log_reading.py](../../src/peri_scribe/log_reading.py)
 reads a coherent monthly sequence across its archive, sealed segments and later plain
 tail. Two identical diagnostic lines still represent two occurrences. Only journal
 batches carry an explicit identity that allows a retry to be recognized and skipped.
@@ -15,10 +16,25 @@ search; timestamp regressions in stored logs are outside its completeness guaran
 Date-window endpoints are inclusive.
 
 Writers and readers cooperate through `.rotation.lock`. A reader holds the shared lock
-through iteration; callers must close abandoned iterators promptly. Rotation uses local
+through iteration; callers must close abandoned iterators promptly. Rotation uses Pacific
 calendar months. Closed monthly files remain plain for seven complete calendar days
 unless their general-log tail reaches the size threshold. Window comparison uses aware
 instants, with naive parsed timestamps interpreted as UTC.
+
+At final rotation, a writer joins the previous archive and numbered Zstandard
+frames in order. A `YYYY-MM.merge` receipt records the old and intended archive
+digests before atomic replacement. Until replacement, readers use the previous
+archive and all parts. Once the new digest is visible they skip all numbered
+parts, including any left after interrupted removal. A retry removes those parts
+before retiring the receipt. This costs one streaming pass plus checksum reads and
+temporary space for the combined archive.
+
+Both readers and writers check the entire receipt before trusting either digest.
+Each of its two lines ends with a newline and holds a lowercase hexadecimal SHA-256
+digest. Only the first line may be empty, meaning there was no previous archive.
+If the receipt is malformed or neither digest matches, the reader reports an error
+for that month and recovery leaves the archive, parts and receipt in place.
+See the [rollover model](../../tests/formal/tla/YearRollover.tla).
 
 ## Complexity assessment
 
@@ -41,15 +57,16 @@ reaches 16 MiB. Atomic rename moves `2026-10.jsonl` to
 representation is `2026-10.000000000001.jsonl.zst`. Later seals increment the fixed-width
 ordinal and never rewrite completed segments. Each uses the same authenticated rotation
 protocol below, with Zstandard level 3. A closed segmented month seals its remaining
-tail instead of appending that tail to the older legacy archive. Journal series retain
+tail before combining the archive and all sealed segments. Journal series retain
 their separate monthly batch-identity protocol.
 
 Discover both plain segment names and their pending receipts before allowing another
 append. A process interruption immediately after rename leaves a complete readable
-plain segment; receipt recovery handles the remaining compression boundaries. Readers
-return the legacy monthly archive first, numbered segments in ordinal order, and the
-active tail last. Each segment's receipt chooses between its overlapping plain/archive
-representations. A single directory inventory identifies months represented by a live
+plain segment; receipt recovery handles the remaining compression boundaries.
+Before consolidation, readers return the monthly archive first, numbered segments in
+ordinal order, and the active tail last. Each segment's receipt chooses between its
+overlapping plain and archive representations. A single directory inventory identifies
+months represented by a live
 file, an archive, or a numbered component. Each month uses its live name when present,
 then its archive, and finally the live name as a handle for its segments. The directory
 lock covers discovery and complete iteration.

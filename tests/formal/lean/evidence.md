@@ -30,7 +30,7 @@ with production functions.
   absorption selects the first eligible preferred observation. A discarded observation
   always has an actual eligible witness in the supplied preferred list, and its entire
   source lineage remains represented by the resulting observations. The eligibility
-  definition includes the four-hour contemporaneous window, same-year capture evidence
+  definition includes the four-hour contemporaneous window, capture evidence
   at most two days old, delayed-copy timing, and the 95% footprint overlap threshold.
 - `identical_observation_index`: testing temporal eligibility before shape equality
   preserves the first matching index in the supplied order. The generic theorem covers
@@ -89,7 +89,7 @@ cannot refer to a future instant. Insignificant geometry edits preserve the prec
 survey. An arbitrary sequence of observations that each fail the survey test against that
 baseline leaves the last actual survey unchanged.
 
-The executable survey classifier includes flight evidence, same-year capture metadata,
+The executable survey classifier includes flight evidence, a two-day capture limit,
 strictly newer capture time, the one-acre absolute footprint-change threshold, and the
 1% relative threshold. The fold updates its baseline only when that classifier accepts
 an observation. This closes the freshness-input boundary of the separate `AreaHistory`

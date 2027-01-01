@@ -12,6 +12,7 @@ import pathlib
 import peri_scribe.execution
 import peri_scribe.fires.reuse
 import peri_scribe.fires.sources
+import peri_scribe.season
 import peri_scribe.sources.authentication
 import peri_scribe.sources.manifest
 import peri_scribe.sources.snapshots
@@ -29,18 +30,32 @@ def source_key(year_directory: pathlib.Path) -> str:
     directory = peri_scribe.sources.snapshots.sources_directory_path(year_directory)
     paths = peri_scribe.sources.snapshots.geo_package_files(directory)
     context = peri_scribe.fires.reuse.derivation_context(year_directory)
+    state = peri_scribe.season.read(year_directory)
+    annual = (
+        None
+        if state is None
+        else (
+            year_directory.name,
+            peri_scribe.sources.authentication.file_digest(
+                year_directory / "previous_ids.json",
+            )
+            if state.inherited
+            else None,
+        )
+    )
     stamps = tuple(
         (path, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_ino)
         for path in paths
         for stat in (path.stat(),)
     )
-    key = ("source_generation", directory.resolve(), context, stamps)
+    key = ("source_generation", directory.resolve(), context, annual, stamps)
     cached = peri_scribe.execution.get(peri_scribe.execution.Group.SOURCES, key)
     if isinstance(cached, str):
         return cached
     checksums = peri_scribe.sources.authentication.inventory_digests(paths)
     result = peri_scribe.fires.reuse.data_digest({
         "context": context,
+        **({"annual": annual} if annual is not None else {}),
         "sources_root": peri_scribe.sources.manifest.root(
             (
                 str(path.relative_to(directory)),

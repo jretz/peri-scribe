@@ -177,3 +177,19 @@ theorem no_updates_yields_zero (reference width : Int) (rows : List Observation)
   simp [window, found, noLater, peak]
 
 end PeriScribe.FireActivity
+
+namespace PeriScribe.FireActivity
+
+/-- Seconds relative to Pacific midnight. Exclude the first instant of January 8. -/
+def crosses (before after : Int) (initial final : Nat) : Bool :=
+  decide (-longWidth ≤ before ∧ before < 0 ∧ 0 ≤ after ∧ after < longWidth) &&
+    ((decide (after < shortWidth) && shortSignal (initial, final - initial)) ||
+      longSignal (initial, final - initial))
+
+theorem crossing_requires_growth (before after : Int) (initial final : Nat)
+    (h : crosses before after initial final = true) : initial + 10 < final := by
+  simp only [crosses, shortSignal, longSignal, Bool.and_eq_true, Bool.or_eq_true,
+    decide_eq_true_eq] at h
+  omega
+
+end PeriScribe.FireActivity

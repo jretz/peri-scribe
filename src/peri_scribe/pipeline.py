@@ -26,6 +26,7 @@ import peri_scribe.phases
 import peri_scribe.pipeline_stages
 import peri_scribe.pipeline_state
 import peri_scribe.preparation
+import peri_scribe.season
 import peri_scribe.sources.catalog
 import peri_scribe.sources.external_data
 import peri_scribe.sources.feeds
@@ -588,7 +589,8 @@ def run_selected_stages(
         for stage in PIPELINE_STAGES[start : end + 1]
         if stage.name != peri_scribe.pipeline_stages.Stage.FETCH
     )
-    if initialize and selected and (unconditional or start > 0):
+    offline = peri_scribe.paths.OFFLINE.get()
+    if not offline and initialize and selected and (unconditional or start > 0):
         peri_scribe.pipeline_state.require_stages(
             year_directory,
             selected,
@@ -607,6 +609,8 @@ def run_selected_stages(
             publish_threshold=publish_threshold,
             publication_inputs=publication_inputs,
         )
+        if stage.name == peri_scribe.pipeline_stages.Stage.FETCH:
+            peri_scribe.season.collected(year_directory)
         if not should_continue and stage is not PIPELINE_STAGES[end]:
             if publish_threshold is None:
                 logger.debug("Nothing changed; skipping remaining pipeline steps")
@@ -626,7 +630,8 @@ def run_selected_stages(
         ):
             publication = importlib.import_module("peri_scribe.publication")
             publication_inputs = publication.collect(year_directory)
-        peri_scribe.pipeline_state.complete_stage(year_directory, stage.name)
+        if not offline:
+            peri_scribe.pipeline_state.complete_stage(year_directory, stage.name)
         if (
             stop_after_geography
             and stage.name == peri_scribe.pipeline_stages.Stage.GEOGRAPHY
@@ -647,7 +652,7 @@ def run_selected_stages(
         f"""\
         {peri_scribe.cli_help.VALIDATE_HELP}
 
-        Fetches every feed in full into YEAR_DIRECTORY/validation, then runs the
+        Fetches every feed in full into the year's validation directory, then runs the
         incremental fetch so the stored sources reflect the same state, and compares the
         two. Problems are logged in a summary and the command still exits successfully,
         leaving validation in place for inspection; when no problems are found the
@@ -655,12 +660,7 @@ def run_selected_stages(
         """,
     ),
 )
-@click.argument(
-    "year_directory",
-    callback=peri_scribe.cli_options.command_year_directory,
-    type=click.Path(path_type=pathlib.Path, exists=True, file_okay=False),
-    required=False,
-)
+@peri_scribe.cli_options.year_command
 @peri_scribe.logging.log_command
 def validate_sources(year_directory: pathlib.Path) -> None:
     """Check that the stored sources cover a complete snapshot of every feed.
@@ -669,13 +669,16 @@ def validate_sources(year_directory: pathlib.Path) -> None:
         year_directory: Directory containing the year's source snapshots and derived
             outputs.
     """
-    with peri_scribe.pipeline_state.run_lock(year_directory) as acquired:
-        if not acquired:
+    with peri_scribe.season.leases(year_directory, live=True) as leases:
+        if leases is None:
             logger.info(
                 "Another writer owns this year; skipping validation",
                 year=str(year_directory),
             )
             return
+        if (year_directory / "finalized").exists():
+            return
+        peri_scribe.season.initialize(year_directory, leases[1])
         validate_locked_sources(year_directory)
 
 
@@ -710,6 +713,7 @@ def validate_locked_sources(year_directory: pathlib.Path) -> None:
     )
     problem_results = [result for result in results if result.has_problems]
     if not problem_results:
+        peri_scribe.season.collected(year_directory)
         output.remove_directory_tree(complete_directory)
         logger.info("Validated sources; no problems found")
         return

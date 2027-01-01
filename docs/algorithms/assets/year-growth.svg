@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="290" viewBox="0 0 800 290"
+     style="max-width:100%;height:auto" role="img" aria-labelledby="title desc">
+  <title id="title">A 15-acre increase on either side of the three-day cutoff</title>
+  <desc id="desc">Two fires each measure 2,000 acres on December 31. An increase to 2,015 acres on January 2 qualifies. The same increase on January 4 falls below the seven-day threshold.</desc>
+  <style>
+    :root {color-scheme: light dark; --bg:#fff; --ink:#172c3e; --line:#546779; --early:#dff3ee; --late:#f6ebda; --pass:#00644c; --fail:#903904}
+    @media(prefers-color-scheme: dark) {
+      :root {--bg:#111820; --ink:#edf5fc; --line:#b3c4d0; --early:#163a33; --late:#412f25; --pass:#8debd0; --fail:#ffc794}
+    }
+    text {font:16px system-ui,sans-serif;fill:var(--ink)}
+    .em {font-weight:650}
+    .rule {stroke:var(--line);fill:none;stroke-width:1.5}
+  </style>
+  <rect width="800" height="290" rx="12" fill="var(--bg)"/>
+  <rect x="185" y="52" width="249" height="182" fill="var(--early)"/>
+  <rect x="434" y="52" width="332" height="182" fill="var(--late)"/>
+  <g text-anchor="middle">
+    <text class="em" x="102" y="34">December</text>
+    <text class="em" x="309" y="34">First 3 days</text>
+    <text class="em" x="600" y="34">Days 4–7</text>
+    <text x="309" y="80">Increase &gt; 10 acres</text>
+    <text x="600" y="80">Increase &gt; 20 acres</text>
+  </g>
+  <path class="rule" d="M185 52V240M434 52V240M766 52V240M30 234H766"/>
+  <g class="rule" stroke-dasharray="5 4">
+    <path d="M144 137L309 115M144 208L475 186"/>
+  </g>
+  <g fill="var(--ink)"><circle cx="144" cy="137" r="5"/><circle cx="144" cy="208" r="5"/></g>
+  <text x="30" y="142">2,000 acres</text>
+  <text x="30" y="213">2,000 acres</text>
+  <circle cx="309" cy="115" r="6" fill="var(--pass)"/>
+  <circle cx="475" cy="186" r="6" fill="var(--fail)"/>
+  <text class="em" x="324" y="121" style="fill:var(--pass)">2,015 passes</text>
+  <text class="em" x="490" y="192" style="fill:var(--fail)">2,015 falls short</text>
+  <g text-anchor="middle">
+    <text x="185" y="266">Jan 1</text>
+    <text x="434" y="266">Jan 4</text>
+    <text x="750" y="266">Jan 8</text>
+  </g>
+</svg>

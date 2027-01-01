@@ -15,6 +15,7 @@ import pydantic
 import pytest
 
 import peri_scribe.logging
+import peri_scribe.paths
 import peri_scribe.pipeline
 import peri_scribe.pipeline_state
 import peri_scribe.supervision
@@ -100,7 +101,9 @@ def test_failed_child_preserves_exit_and_remaining_stage_prefix(
 async def test_public_command_has_one_log_boundary_and_one_identity_across_children(
     tmp_path: pathlib.Path,
 ) -> None:
-    process = await tests.helpers.factories.peri_scribe.supervision.parent(tmp_path)
+    process = await tests.helpers.factories.peri_scribe.supervision.parent(
+        tmp_path / str(peri_scribe.paths.now().year),
+    )
     _stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=30)
     assert process.returncode == 0, stderr
     records = [
@@ -129,10 +132,12 @@ async def test_parent_interruption_joins_child_before_releasing_lease(
     tmp_path: pathlib.Path,
     interruption: signal.Signals,
 ) -> None:
-    (tmp_path / "mode.json").write_text(json.dumps({"wait": "geography"}))
-    process = await tests.helpers.factories.peri_scribe.supervision.parent(tmp_path)
+    year = tmp_path / str(peri_scribe.paths.now().year)
+    year.mkdir()
+    (year / "mode.json").write_text(json.dumps({"wait": "geography"}))
+    process = await tests.helpers.factories.peri_scribe.supervision.parent(year)
     child = await tests.helpers.factories.peri_scribe.supervision.wait_for_stage(
-        tmp_path,
+        year,
         "geography",
     )
     process.send_signal(interruption)
@@ -140,33 +145,35 @@ async def test_parent_interruption_joins_child_before_releasing_lease(
     assert process.returncode == (1 if interruption == signal.SIGINT else 143), stderr
     with pytest.raises(ProcessLookupError):
         os.kill(int(child["process"]), 0)
-    with peri_scribe.pipeline_state.run_lock(tmp_path) as acquired:
+    with peri_scribe.pipeline_state.run_lock(year) as acquired:
         assert acquired
-    assert peri_scribe.pipeline_state.read_state(tmp_path).remaining[0] == "geography"
+    assert peri_scribe.pipeline_state.read_state(year).remaining[0] == "geography"
 
 
 @pytest.mark.asyncio
 async def test_parent_crash_leaves_inherited_child_lease_live(
     tmp_path: pathlib.Path,
 ) -> None:
-    (tmp_path / "mode.json").write_text(json.dumps({"wait": "geography"}))
-    process = await tests.helpers.factories.peri_scribe.supervision.parent(tmp_path)
+    year = tmp_path / str(peri_scribe.paths.now().year)
+    year.mkdir()
+    (year / "mode.json").write_text(json.dumps({"wait": "geography"}))
+    process = await tests.helpers.factories.peri_scribe.supervision.parent(year)
     child = await tests.helpers.factories.peri_scribe.supervision.wait_for_stage(
-        tmp_path,
+        year,
         "geography",
     )
     child_process = int(child["process"])
     try:
         process.kill()
         await process.wait()
-        with peri_scribe.pipeline_state.run_lock(tmp_path) as acquired:
+        with peri_scribe.pipeline_state.run_lock(year) as acquired:
             assert not acquired
     finally:
         os.killpg(child_process, signal.SIGTERM)
         await asyncio.wait_for(process.communicate(), timeout=15)
     async with asyncio.timeout(10):
         while True:
-            with peri_scribe.pipeline_state.run_lock(tmp_path) as acquired:
+            with peri_scribe.pipeline_state.run_lock(year) as acquired:
                 if acquired:
                     break
             await asyncio.sleep(0.01)

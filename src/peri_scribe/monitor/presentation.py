@@ -9,6 +9,7 @@ import peri_scribe.monitor.events
 import peri_scribe.monitor.model
 import peri_scribe.monitor.storage
 import peri_scribe.monitor.theme
+import peri_scribe.paths
 from measurement_units import units
 
 
@@ -63,7 +64,11 @@ def event_cells(
     Returns:
         Timestamp, styled severity, and a concise event summary.
     """
-    when = event.timestamp.astimezone().strftime("%H:%M:%S") if event.timestamp else "—"
+    when = (
+        event.timestamp.astimezone(peri_scribe.paths.PACIFIC).strftime("%H:%M:%S")
+        if event.timestamp
+        else "—"
+    )
     style = {
         "debug": f"dim {peri_scribe.monitor.theme.MUTED}",
         "warning": peri_scribe.monitor.theme.YELLOW,
@@ -105,7 +110,11 @@ def run_cells(
         ),
         None,
     )
-    when = started.astimezone().strftime("%m/%d %H:%M:%S") if started else "Unknown"
+    when = (
+        started.astimezone(peri_scribe.paths.PACIFIC).strftime("%m/%d %H:%M:%S")
+        if started
+        else "Unknown"
+    )
     reason = next(
         (
             str(event.fields.get("reason", ""))

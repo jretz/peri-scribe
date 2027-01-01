@@ -15,10 +15,11 @@ From the project root, select only the KMZ stage with the command installed in t
 project's virtual environment:
 
 ```sh
-.venv/bin/peri_scribe run data/2026 --only kmz
+.venv/bin/peri_scribe run --offline 2026 --only kmz
 ```
 
-Replace `data/2026` with the requested year directory. The command uses its saved fire
+Replace `2026` with the requested year. Set `--data-dir` before `run` for a different
+root. The command uses its saved fire
 index, scores, and full and differential geography histories. The histories must form a
 valid pair; selecting KMZ alone cannot repair missing or incompatible geography. If
 upstream data needs rebuilding, use the

@@ -22,6 +22,7 @@ import peri_scribe.log_reading
 import peri_scribe.monitor.events
 import peri_scribe.monitor.model
 import peri_scribe.monitor.storage
+import peri_scribe.paths
 
 
 WINDOW = dt.timedelta(hours=48)
@@ -506,9 +507,11 @@ class Reader:
         self.directory = directory
         self.follower = peri_scribe.monitor.storage.Follower(directory, tail=False)
         self.months: set[str] = set()
+        self.unavailable_months: set[str] = set()
         self.archive_signatures: dict[pathlib.Path, tuple[int, int, int, int]] = {}
         self.history = History()
         self.archive_errors: tuple[str, ...] = ()
+        self.read_blocked = False
         self.context_checked: set[str] = set()
         self.stopped = threading.Event()
         self.reading = threading.Lock()
@@ -520,12 +523,12 @@ class Reader:
             now: The observation time for the rolling window.
 
         Returns:
-            Evidence at end of file, or the last batch before an error or shutdown.
+            All readable evidence, or the last batch before a read fault or shutdown.
         """
         with self.reading:
             while not self.stopped.is_set():
                 history = self.poll(now)
-                if history.caught_up or history.errors:
+                if history.caught_up or self.read_blocked:
                     break
             return self.history
 
@@ -542,6 +545,7 @@ class Reader:
             with peri_scribe.log_reading.read_lock(self.directory):
                 return self.poll_locked(now)
         except OSError as error:
+            self.read_blocked = True
             self.history = dataclasses.replace(
                 self.history,
                 errors=(*self.archive_errors, str(error)),
@@ -560,19 +564,28 @@ class Reader:
         """
         monthly_logs = {}
         archives = {}
+        month_errors: dict[str, str] = {}
         for monthly in log_paths(self.directory):
-            components = peri_scribe.log_reading.log_components(monthly)
+            try:
+                components = peri_scribe.log_reading.log_components(monthly)
+                signatures = {}
+                for path in components:
+                    if path.suffix == ".zst":
+                        metadata = path.stat()
+                        signatures[path] = (
+                            metadata.st_dev,
+                            metadata.st_ino,
+                            metadata.st_size,
+                            metadata.st_mtime_ns,
+                        )
+            except OSError as error:
+                month_errors[monthly.name[:7]] = f"{monthly.name}: {error}"
+                continue
             monthly_logs[monthly] = components
-            for path in components:
-                if path.suffix == ".zst":
-                    metadata = path.stat()
-                    archives[path] = (
-                        metadata.st_dev,
-                        metadata.st_ino,
-                        metadata.st_size,
-                        metadata.st_mtime_ns,
-                    )
-        if any(
+            archives.update(signatures)
+        # A failed month can still have open cursors. Its repair can also make a
+        # previously missing command start available to a recent run.
+        if self.unavailable_months != month_errors.keys() or any(
             path.name[:7] + ".jsonl" in self.months
             and self.archive_signatures.get(path) != signature
             for path, signature in archives.items()
@@ -586,12 +599,13 @@ class Reader:
             self.history = History()
             self.archive_errors = ()
             self.context_checked.clear()
+        self.unavailable_months = set(month_errors)
         self.archive_signatures = archives
         self.context_checked.intersection_update(
             run.identifier for run in self.history.state.runs
         )
         since = now - WINDOW
-        first_month = since.astimezone().strftime("%Y-%m")
+        first_month = since.astimezone(peri_scribe.paths.PACIFIC).strftime("%Y-%m")
         for path, components in monthly_logs.items():
             month = path.name.removesuffix(".zst")
             if month < first_month:
@@ -617,21 +631,29 @@ class Reader:
                     )
             self.months.add(month)
         batch = self.follower.poll_locked(since=since, retained=monthly_logs)
+        # An unreadable month limits coverage. Only a cursor or lock failure can
+        # prevent the next batch of readable records from making progress.
+        self.read_blocked = bool(batch.errors)
         self.history = append(self.history, batch.records, now)
         if batch.caught_up:
-            self.restore_context(now)
+            self.restore_context(now, monthly_logs)
         self.history = dataclasses.replace(
             self.history,
-            errors=(*self.archive_errors, *batch.errors),
+            errors=(*month_errors.values(), *self.archive_errors, *batch.errors),
             caught_up=batch.caught_up,
         )
         return self.history
 
-    def restore_context(self, now: dt.datetime) -> None:
+    def restore_context(
+        self,
+        now: dt.datetime,
+        months: collections.abc.Reversible[pathlib.Path],
+    ) -> None:
         """Keep long-running commands recognizable after the recent-window seek.
 
         Args:
             now: The observation time used to load recent evidence.
+            months: Readable months in chronological order under the shared lock.
         """
         # Catch-up can span multiple polls without replaying already ingested context.
         cutoffs = {
@@ -649,7 +671,7 @@ class Reader:
         self.context_checked = {run.identifier for run in self.history.state.runs}
         if not cutoffs:
             return
-        for path in reversed(log_paths(self.directory)):
+        for path in reversed(months):
             if not cutoffs or self.stopped.is_set():
                 break
             started: set[str] = set()

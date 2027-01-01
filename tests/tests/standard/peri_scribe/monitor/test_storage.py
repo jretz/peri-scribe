@@ -21,6 +21,20 @@ import tests.helpers.factories.peri_scribe.monitor.events
 import tests.helpers.factories.peri_scribe.monitor.status
 
 
+def test_follower_reports_a_bad_merge_receipt_and_keeps_reading_other_months(
+    tmp_path: pathlib.Path,
+) -> None:
+    (tmp_path / "2026-11.jsonl.zst").write_bytes(compression.zstd.compress(b"old\n"))
+    (tmp_path / "2026-11.merge").write_bytes(b"truncated")
+    (tmp_path / "2026-12.jsonl").write_text('{"event":"current"}\n')
+    with contextlib.closing(peri_scribe.monitor.storage.Follower(tmp_path)) as follower:
+        batch = follower.poll()
+    assert batch.records == ({"event": "current"},)
+    assert batch.archives == ()
+    assert len(batch.errors) == 1
+    assert "2026-11.merge" in batch.errors[0]
+
+
 def test_follower_ignores_fire_update_logs_and_archives(tmp_path: pathlib.Path) -> None:
     (tmp_path / "2026-09-fire-updates.jsonl").write_text('{"name":"Timber"}\n')
     (tmp_path / "2026-08-fire-updates.jsonl.zst").write_bytes(b"not a diagnostic log")

@@ -209,7 +209,7 @@ def test_geo_package_files_raises_system_exit_when_tree_cannot_be_read(
 
 def test_source_geopackage_path_places_file_under_source_directory() -> None:
     path = peri_scribe.sources.snapshots.source_geopackage_path(
-        pathlib.Path("/base"),
+        pathlib.Path("/base/data"),
         2026,
         "CA_Perimeters_NIFC_FIRIS_public_view_0",
         tests.helpers.factories.peri_scribe.sources.snapshots.source_file(
@@ -262,7 +262,7 @@ def test_snapshot_path_for_last_edit_timestamp_returns_none_without_match(
 
 def test_source_directory_path_places_source_under_sources() -> None:
     assert peri_scribe.sources.snapshots.source_directory_path(
-        pathlib.Path("/base"),
+        pathlib.Path("/base/data"),
         2026,
         "Feed_0",
     ) == pathlib.Path("/base/data/2026/sources/Feed_0")
@@ -301,7 +301,7 @@ def test_validation_geopackage_path_places_file_in_validation_directory() -> Non
 def test_base_directory_for_year_directory_returns_parent_of_data_directory() -> None:
     assert peri_scribe.sources.snapshots.base_directory_for_year_directory(
         pathlib.Path("/base/data/2026"),
-    ) == pathlib.Path("/base")
+    ) == pathlib.Path("/base/data")
 
 
 def test_fire_index_path_places_index_in_sources_directory() -> None:

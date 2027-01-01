@@ -29,6 +29,7 @@ import peri_scribe.incidents
 import peri_scribe.logging
 import peri_scribe.phases
 import peri_scribe.preparation
+import peri_scribe.sources.rollover
 import peri_scribe.sources.snapshots
 import spatial_data.layers
 import spatial_data.product_cache
@@ -196,7 +197,7 @@ def write_prepared_full_geography(
     sources_directory = peri_scribe.sources.snapshots.sources_directory_path(
         year_directory,
     )
-    record_groups = prepared.groups
+    record_groups = peri_scribe.sources.rollover.select(year_directory, prepared.groups)
     output_path = history_geopackage_path(year_directory)
     keys = peri_scribe.fires.reuse.shared_fire_keys(
         prepared.read,
@@ -390,7 +391,10 @@ def build_bounded_full_geography(
         with peri_scribe.logging.log_phase(
             peri_scribe.phases.Phase.LOAD_AND_GROUP_SOURCES,
         ):
-            groups = peri_scribe.fires.bounded_sources.prepare_groups(catalog)
+            groups = peri_scribe.sources.rollover.select(
+                year_directory,
+                peri_scribe.fires.bounded_sources.prepare_groups(catalog),
+            )
         context = peri_scribe.fires.reuse.derivation_context(year_directory)
         identities = [
             peri_scribe.fires.reuse.provenance_key(

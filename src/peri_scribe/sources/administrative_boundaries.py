@@ -6,7 +6,6 @@ Design notes:
 
 from __future__ import annotations
 
-import datetime as dt
 import pathlib
 import typing
 
@@ -120,8 +119,8 @@ def ensure_administrative_boundaries(
     """
     if year_directory is None:
         year_directory = peri_scribe.paths.year_directory_path(
-            pathlib.Path.cwd(),
-            dt.date.today().year,
+            pathlib.Path.cwd() / peri_scribe.paths.DATA_DIRECTORY,
+            peri_scribe.paths.now().year,
         )
     output_path = output_geopackage_path(year_directory)
     if is_usable(output_path):

@@ -2,12 +2,12 @@
 
 RUN_HELP = "Run the PeriScribe pipeline."
 
-SYNC_KMZ_HELP = "Sync the KMZ and viewer files to public download storage."
+SYNC_KMZ_HELP = "Upload the current KMZ and viewer files to public storage."
 
 COLORMAP_HELP = "Preview the progression-ring colors in a truecolor terminal."
 
 VALIDATE_HELP = (
-    "Validate that YEAR_DIRECTORY/sources covers a complete snapshot of every feed."
+    "Validate that the current year's sources cover a complete snapshot of every feed."
 )
 
 LATENCIES_HELP = (

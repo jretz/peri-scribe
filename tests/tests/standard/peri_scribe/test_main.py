@@ -25,7 +25,6 @@ import peri_scribe.fires.scores
 import peri_scribe.kml.colormap
 import peri_scribe.logging
 import peri_scribe.main
-import peri_scribe.paths
 import peri_scribe.pipeline
 import peri_scribe.pipeline_state
 import peri_scribe.publication
@@ -52,6 +51,7 @@ def test_cli_help(runner: click.testing.CliRunner) -> None:
     result = runner.invoke(peri_scribe.main.cli, ["--help"])
     assert result.exit_code == 0
     assert "Gather fire geography and turn it into maps and reports" in result.output
+    assert "Upload the current KMZ" in result.output
 
 
 @pytest.mark.parametrize("terminal_width", [55, 100])
@@ -183,8 +183,9 @@ def test_cli_logs_supplied_arguments_options_and_global_parameters(
             "info",
             "--file-log-level",
             "warning",
+            "--data-dir",
+            str(year_directory.parent),
             "run",
-            str(year_directory),
             "--full-fetch-interval",
             "6h",
             "--unconditional",
@@ -200,7 +201,7 @@ def test_cli_logs_supplied_arguments_options_and_global_parameters(
     assert cli_log_output.entries[0]["parameters"] == {
         "stderr_log_level": "info",
         "file_log_level": "warning",
-        "year_directory": str(year_directory),
+        "data_dir": str(year_directory.parent),
         "full_fetch_interval": {"value": 21600.0, "units": units.seconds},
         "unconditional": True,
         "from_stage": "geography",
@@ -279,12 +280,12 @@ def test_cli_logs_year_commands_to_their_resolved_directory(
     arguments = [command]
     if explicit_directory:
         year_directory.mkdir(parents=True)
-        arguments.append(str(year_directory))
+        arguments[:0] = ["--data-dir", str(year_directory.parent)]
     if command == "run":
         arguments.append("--list-stages")
     result = runner.invoke(peri_scribe.main.cli, arguments)
     assert result.exit_code == 0, result.exception
-    paths = list((year_directory / "logs").glob("*.jsonl"))
+    paths = list((year_directory.parent / "logs").glob("*.jsonl"))
     assert [path.name for path in paths] == ["2026-09.jsonl"]
     entries = [json.loads(line) for line in paths[0].read_text().splitlines()]
     assert entries[0]["event"] == "Starting command"
@@ -315,10 +316,13 @@ def test_cli_defaults_both_log_destinations_to_debug(
     run_stubs(changed=False, render_logs=True)
     year_directory = tmp_path / "2026"
     year_directory.mkdir()
-    result = runner.invoke(peri_scribe.main.cli, ["run", str(year_directory)])
+    result = runner.invoke(
+        peri_scribe.main.cli,
+        ["--data-dir", str(year_directory.parent), "run"],
+    )
     assert result.exit_code == 0, result.exception
     assert "Nothing changed; skipping remaining pipeline steps" in result.stderr
-    path = next((year_directory / "logs").glob("*.jsonl"))
+    path = next((year_directory.parent / "logs").glob("*.jsonl"))
     entries = [json.loads(line) for line in path.read_text().splitlines()]
     assert any(entry["level"] == "debug" for entry in entries)
 
@@ -343,8 +347,9 @@ def test_cli_uses_independent_log_level_options(
             stderr_level,
             "--file-log-level",
             file_level,
-            "run",
+            "--data-dir",
             str(tmp_path),
+            "run",
             "--list-stages",
         ],
     )
@@ -360,7 +365,7 @@ def test_cli_closes_failed_command_logging_before_the_next_invocation(
 ) -> None:
     result = runner.invoke(
         peri_scribe.main.cli,
-        ["run", str(tmp_path), "--only", "score", "--from", "geography"],
+        ["--data-dir", str(tmp_path), "run", "--only", "score", "--from", "geography"],
     )
     assert (
         result.exit_code == tests.helpers.peri_scribe.main.CLICK_USAGE_ERROR_EXIT_CODE
@@ -374,7 +379,7 @@ def test_cli_closes_failed_command_logging_before_the_next_invocation(
 
 
 @pytest.mark.usefixtures("fixed_log_month")
-def test_run_logs_failure_tracebacks_to_the_year_directory(
+def test_run_logs_failure_tracebacks_to_shared_logs(
     runner: click.testing.CliRunner,
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -394,8 +399,9 @@ def test_run_logs_failure_tracebacks_to_the_year_directory(
             "warning",
             "--file-log-level",
             "info",
-            "run",
+            "--data-dir",
             str(tmp_path),
+            "run",
             "--from",
             "score",
         ],
@@ -429,7 +435,6 @@ def test_run_gated_fetch_stage_checks_live_sources_before_skipping(
             peri_scribe.main.cli,
             [
                 "run",
-                str(scenario.year),
                 *tests.helpers.peri_scribe.main_publication.OPTIONS,
             ],
         )
@@ -479,7 +484,6 @@ def test_timer_builds_saved_updates_on_unchanged_fetch_and_advances_checkpoint(
             peri_scribe.main.cli,
             [
                 "run",
-                str(scenario.year),
                 *tests.helpers.peri_scribe.main_publication.OPTIONS,
             ],
         )
@@ -541,7 +545,6 @@ def test_required_work_bypasses_area_and_timer_gate(
             peri_scribe.main.cli,
             [
                 "run",
-                str(scenario.year),
                 *tests.helpers.peri_scribe.main_publication.OPTIONS,
                 *arguments,
                 "--to",
@@ -587,7 +590,6 @@ def test_failed_fetch_or_check_requires_retry_without_advancing_publication(
             peri_scribe.main.cli,
             [
                 "run",
-                str(scenario.year),
                 *tests.helpers.peri_scribe.main_publication.OPTIONS,
                 "--unconditional",
             ],
@@ -621,7 +623,6 @@ def test_run_gated_fetch_stage_retries_city_failure_after_evacuations_succeed(
     output = scenario.output.read_bytes()
     arguments = [
         "run",
-        str(scenario.year),
         *tests.helpers.peri_scribe.main_publication.OPTIONS,
     ]
     with (
@@ -660,6 +661,7 @@ def test_run_gated_fetch_stage_retries_city_failure_after_evacuations_succeed(
     assert not peri_scribe.pipeline_state.read_state(scenario.year).remaining
 
 
+@time_machine.travel(tests.helpers.peri_scribe.main_publication.NOW, tick=False)
 def test_partial_kmz_run_invalidates_checkpoint_without_acknowledging_new_sources(
     scenario: tests.helpers.peri_scribe.main_publication.Scenario,
     runner: click.testing.CliRunner,
@@ -668,7 +670,6 @@ def test_partial_kmz_run_invalidates_checkpoint_without_acknowledging_new_source
         peri_scribe.main.cli,
         [
             "run",
-            str(scenario.year),
             *tests.helpers.peri_scribe.main_publication.OPTIONS,
             "--only",
             "kmz",
@@ -708,6 +709,7 @@ def test_cli_rejects_zero_publication_interval(runner: click.testing.CliRunner) 
     assert "publication interval must be positive" in result.output
 
 
+@time_machine.travel(tests.helpers.peri_scribe.main_publication.NOW, tick=False)
 def test_overlapping_invocation_does_not_fetch_or_restart_work(
     scenario: tests.helpers.peri_scribe.main_publication.Scenario,
     runner: click.testing.CliRunner,
@@ -718,7 +720,6 @@ def test_overlapping_invocation_does_not_fetch_or_restart_work(
             peri_scribe.main.cli,
             [
                 "run",
-                str(scenario.year),
                 *tests.helpers.peri_scribe.main_publication.OPTIONS,
             ],
         )
@@ -746,7 +747,6 @@ def test_report_failure_does_not_undo_completed_local_publication(
             peri_scribe.main.cli,
             [
                 "run",
-                str(scenario.year),
                 *tests.helpers.peri_scribe.main_publication.OPTIONS,
                 "--unconditional",
             ],
@@ -883,6 +883,7 @@ def test_run_logs_elapsed_time_when_a_phase_fails(
     ]
 
 
+@time_machine.travel(tests.helpers.peri_scribe.main_publication.NOW, tick=False)
 def test_run_runs_all_stages_when_fetch_changed(
     runner: click.testing.CliRunner,
     run_stubs: typing.Callable[..., tests.helpers.doubles.peri_scribe.main.RunStubs],
@@ -891,7 +892,10 @@ def test_run_runs_all_stages_when_fetch_changed(
     stubs = run_stubs(changed=True)
     year_directory = tmp_path / "data" / "2026"
     year_directory.mkdir(parents=True)
-    result = runner.invoke(peri_scribe.main.cli, ["run", str(year_directory)])
+    result = runner.invoke(
+        peri_scribe.main.cli,
+        ["--data-dir", str(year_directory.parent), "run"],
+    )
     assert result.exit_code == 0
     assert stubs.external_calls == [
         (source, year_directory)
@@ -919,7 +923,8 @@ def test_run_defaults_to_current_year_directory(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -980,7 +985,8 @@ def test_run_runs_stages_when_reference_data_changed(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -1011,7 +1017,8 @@ def test_run_unconditional_runs_stages_when_unchanged(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -1039,7 +1046,8 @@ def test_run_full_fetch_interval_zero_hours_fetches_in_full_and_records_state(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             True,
         ),
@@ -1047,7 +1055,7 @@ def test_run_full_fetch_interval_zero_hours_fetches_in_full_and_records_state(
     assert stubs.write_state_calls == [
         (
             year_directory / "sources" / "fetch_state.json",
-            dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
+            dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC),
         ),
     ]
     assert stubs.ensure_boundary_calls == [year_directory]
@@ -1063,7 +1071,8 @@ def test_run_full_fetch_interval_zero_days_fetches_in_full(
     assert result.exit_code == 0
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             True,
         ),
@@ -1088,7 +1097,8 @@ def test_run_full_fetch_interval_fetches_in_full_without_stored_state(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             True,
         ),
@@ -1096,7 +1106,7 @@ def test_run_full_fetch_interval_fetches_in_full_without_stored_state(
     assert stubs.write_state_calls == [
         (
             year_directory / "sources" / "fetch_state.json",
-            dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
+            dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC),
         ),
     ]
 
@@ -1110,7 +1120,7 @@ def test_run_full_fetch_interval_skips_full_fetch_when_interval_not_elapsed(
         changed=False,
         stored_state=peri_scribe.sources.full_fetch_state.FullFetchState(
             last_full_fetch=(
-                dt.datetime(2026, 1, 1, tzinfo=dt.UTC) - dt.timedelta(hours=2)
+                dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC) - dt.timedelta(hours=2)
             ),
         ),
     )
@@ -1121,7 +1131,8 @@ def test_run_full_fetch_interval_skips_full_fetch_when_interval_not_elapsed(
     assert result.exit_code == 0
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -1138,7 +1149,7 @@ def test_run_full_fetch_interval_fetches_in_full_when_interval_elapsed(
         changed=False,
         stored_state=peri_scribe.sources.full_fetch_state.FullFetchState(
             last_full_fetch=(
-                dt.datetime(2026, 1, 1, tzinfo=dt.UTC) - dt.timedelta(hours=13)
+                dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC) - dt.timedelta(hours=13)
             ),
         ),
     )
@@ -1154,7 +1165,8 @@ def test_run_full_fetch_interval_fetches_in_full_when_interval_elapsed(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             True,
         ),
@@ -1162,7 +1174,7 @@ def test_run_full_fetch_interval_fetches_in_full_when_interval_elapsed(
     assert stubs.write_state_calls == [
         (
             year_directory / "sources" / "fetch_state.json",
-            dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
+            dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC),
         ),
     ]
 
@@ -1176,7 +1188,7 @@ def test_run_full_fetch_interval_accepts_days(
         changed=False,
         stored_state=peri_scribe.sources.full_fetch_state.FullFetchState(
             last_full_fetch=(
-                dt.datetime(2026, 1, 1, tzinfo=dt.UTC) - dt.timedelta(hours=12)
+                dt.datetime(2026, 1, 1, 8, tzinfo=dt.UTC) - dt.timedelta(hours=12)
             ),
         ),
     )
@@ -1184,7 +1196,8 @@ def test_run_full_fetch_interval_accepts_days(
     assert result.exit_code == 0
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -1210,7 +1223,8 @@ def test_run_full_fetch_interval_with_unconditional_runs_all_stages(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             True,
         ),
@@ -1562,7 +1576,8 @@ def test_run_only_fetch_runs_no_later_stages(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -1640,7 +1655,8 @@ def test_run_to_geography_runs_fetch_through_geography(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -1671,7 +1687,8 @@ def test_run_to_fetch_short_circuits_without_later_stages(
     )
     assert stubs.fetch_calls == [
         (
-            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY,
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
             2026,
             False,
         ),
@@ -1733,7 +1750,8 @@ def test_run_list_stages_prints_descriptions_without_running(
 @pytest.mark.asyncio
 async def test_cli_help_names_current_year_default(command: str, year: int) -> None:
     output = await tests.helpers.peri_scribe.main.year_command_help(command, year)
-    assert f"{peri_scribe.paths.DATA_DIRECTORY}/{year}" in output
+    assert "Pacific" in output
+    assert "--data-dir" in output
     assert "data/<current year>" not in output
 
 
@@ -1742,7 +1760,7 @@ def test_run_rejects_missing_directory(runner: click.testing.CliRunner) -> None:
     assert (
         result.exit_code == tests.helpers.peri_scribe.main.CLICK_USAGE_ERROR_EXIT_CODE
     )
-    assert "does not exist" in result.output
+    assert "unexpected extra argument" in result.output
 
 
 def test_cli_help_lists_run(runner: click.testing.CliRunner) -> None:
@@ -1821,10 +1839,18 @@ def test_validate_sources_removes_complete_directory_when_clean(
         year_directory,
     )
     assert stubs.fetch_complete_calls == [
-        (tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY, 2026),
+        (
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
+            2026,
+        ),
     ]
     assert stubs.fetch_incremental_calls == [
-        (tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY, 2026),
+        (
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
+            2026,
+        ),
     ]
     assert stubs.validate_calls == [year_directory]
     assert stubs.removal_calls == [complete_directory, complete_directory]
@@ -1933,7 +1959,11 @@ def test_validate_sources_stops_when_incremental_fetch_fails(
         year_directory,
     )
     assert stubs.fetch_complete_calls == [
-        (tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY, 2026),
+        (
+            tests.helpers.factories.peri_scribe.sources.snapshots.BASE_DIRECTORY
+            / "data",
+            2026,
+        ),
     ]
     assert stubs.validate_calls == []
     assert stubs.removal_calls == [complete_directory]
@@ -1949,7 +1979,7 @@ def test_validate_sources_rejects_missing_directory(
     assert (
         result.exit_code == tests.helpers.peri_scribe.main.CLICK_USAGE_ERROR_EXIT_CODE
     )
-    assert "does not exist" in result.output
+    assert "unexpected extra argument" in result.output
 
 
 def test_cli_help_lists_validate_sources(runner: click.testing.CliRunner) -> None:

@@ -2,9 +2,39 @@
 
 import asyncio
 import collections.abc
+import functools
 import pathlib
 
+import watchfiles
+
 import peri_scribe.monitor.changes
+
+
+async def annual_watch(
+    attached: asyncio.Queue[tuple[pathlib.Path, ...]],
+    *paths: pathlib.Path,
+    log_hint: bool,
+    stop_event: asyncio.Event,
+    **options: object,
+) -> collections.abc.AsyncIterator[set[tuple[watchfiles.Change, str]]]:
+    """Let the session control how long each native watch stays attached.
+
+    Args:
+        attached: Receives each set of directories as observation begins.
+        paths: Directories passed to the native watcher.
+        log_hint: Whether a shared log has activity before the clock advances.
+        stop_event: The current watch's cooperative stop signal.
+        **options: Other native notification settings.
+
+    Yields:
+        The optional log notification and a report change in the new year.
+    """
+    attached.put_nowait(paths)
+    if paths[0].name == "2027":
+        yield {(watchfiles.Change.modified, str(paths[0] / "reports" / "report.md"))}
+    elif log_hint:
+        yield {(watchfiles.Change.modified, str(paths[1] / "2027-01.jsonl"))}
+    await stop_event.wait()
 
 
 async def notifications(
@@ -74,5 +104,6 @@ async def create_during_retry(
     Returns:
         The hints delivered after the directory appears.
     """
-    asyncio.get_running_loop().call_soon(directory.mkdir)
+    create = functools.partial(directory.mkdir, parents=True)
+    asyncio.get_running_loop().call_soon(create)
     return await collect(directory, stopped)

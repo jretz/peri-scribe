@@ -540,7 +540,7 @@ def test_append_monthly_records_rotates_only_its_own_series(
     empty_batch: bool,
 ) -> None:
     before = dt.datetime(2026, 12, 31, 23, 59, tzinfo=dt.UTC)
-    after = dt.datetime(2027, 1, 8, tzinfo=dt.UTC)
+    after = dt.datetime(2027, 1, 8, 8, tzinfo=dt.UTC)
     with time_machine.travel(before, tick=False):
         peri_scribe.logging.append_monthly_records(
             tmp_path,
@@ -577,7 +577,7 @@ def test_append_monthly_records_rotates_only_its_own_series(
     if not empty_batch:
         assert json.loads(current.read_text()) == {
             "name": "Timber",
-            "timestamp": "2027-01-08T00:00:00+0000",
+            "timestamp": "2027-01-08T00:00:00-0800",
         }
 
 
@@ -604,7 +604,7 @@ def test_append_monthly_records_publishes_a_complete_batch_once(
             {
                 **record,
                 "batch_id": "completed-kmz",
-                "timestamp": "2026-09-22T00:00:00+0000",
+                "timestamp": "2026-09-21T17:00:00-0700",
             }
             for record in records
         ],

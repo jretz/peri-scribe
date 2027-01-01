@@ -46,7 +46,7 @@ def normalized (entry : Entry) : Entry :=
       source := source.getD 0
       category := category.getD 0
       capture := capture.1
-      captureSameYear := capture.2
+      captureInEpoch := capture.2
       flight := entry.policy.source == some 1 } }
 
 def merge (winner loser : Entry) : Entry :=

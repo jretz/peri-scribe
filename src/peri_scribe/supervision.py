@@ -26,8 +26,10 @@ import structlog
 import peri_scribe.cli_help
 import peri_scribe.cli_options
 import peri_scribe.logging
+import peri_scribe.paths
 import peri_scribe.pipeline_stages
 import peri_scribe.pipeline_state
+import peri_scribe.season
 from measurement_units import units
 
 
@@ -58,6 +60,7 @@ class Request(pydantic.BaseModel):
     )
     publication_interval: dt.timedelta | None = None
     unconditional: bool = False
+    offline_at: pydantic.AwareDatetime | None = None
     initialize: bool = True
     stop_after_geography: bool = False
     publication_inputs: str | None = None
@@ -112,18 +115,20 @@ def logging_levels() -> tuple[str, str]:
         An unchanged fetch can finish without rebuilding when no other work is pending.
 
         Incremental fetching uses the feeds' change information. Use
-        --full-fetch-interval to also catch source edits that this can miss. The first
-        invocation with the option fetches every fire feed in full, storing only new or
-        changed features. Later invocations do so when the requested interval has passed
-        since the last successful full fetch. Every scheduled full fetch requires a
-        complete derived rebuild, even if no features changed. Without this option,
-        every fire-feed fetch is incremental.
+        --full-fetch-interval to catch edits that this can miss. A fresh installation
+        downloads each feed in full. A new year inherits comparison data and starts
+        incrementally, including retries. Subsequent runs honor the time since the last
+        successful full fetch. A scheduled full fetch stores only changed features and
+        requires a complete derived rebuild, even if no features changed.
+
+        Use --offline YEAR to rebuild a saved dataset at its last successful collection
+        time. This skips downloads, viewer updates and uploads.
 
         Use --only for one stage, --from and --to for a range, or --list-stages to see
         the choices. --unconditional rebuilds the selected stages even without changed
         inputs and bypasses prior geography when that stage is selected. Static feeds
         such as buildings are still downloaded only when missing or unusable. An error
-        stops the pipeline; later runs resume unfinished builds.
+        stops the pipeline. Later runs resume unfinished builds.
 
         --publish-threshold AREA TIME_DELTA lets runs collect small updates without
         rebuilding outputs each time. It saves fire geometry and checks evacuations and
@@ -136,12 +141,6 @@ def logging_levels() -> tuple[str, str]:
         {peri_scribe.cli_options.year_directory_default_help()}
         """,
     ),
-)
-@click.argument(
-    "year_directory",
-    callback=peri_scribe.cli_options.command_year_directory,
-    type=click.Path(path_type=pathlib.Path, exists=True, file_okay=False),
-    required=False,
 )
 @click.option(
     "--publish-threshold",
@@ -162,7 +161,7 @@ def logging_levels() -> tuple[str, str]:
     help=textwrap.dedent(
         """\
         Fetch every fire feed in full whenever the last successful full fetch is at
-        least this old; for example 12h or 1d.
+        least this old, for example 12h or 1d. A rollover starts incrementally.
         """,
     ),
 )
@@ -199,6 +198,18 @@ def logging_levels() -> tuple[str, str]:
     is_flag=True,
     help="List the pipeline stages and their descriptions without running anything.",
 )
+@click.option(
+    "--offline",
+    type=click.IntRange(1000, 9999),
+    metavar="YEAR",
+    help="Rebuild saved data at the last collection time without network access.",
+)
+@click.option(
+    "--publish",
+    is_flag=True,
+    help="Upload the annual map and viewer under the same writer lock.",
+)
+@peri_scribe.cli_options.year_command
 @peri_scribe.logging.log_command
 def run(
     year_directory: pathlib.Path,
@@ -210,6 +221,8 @@ def run(
     from_stage: str | None = None,
     to_stage: str | None = None,
     list_stages: bool = False,
+    offline: int | None = None,
+    publish: bool = False,
 ) -> None:
     """Run the selected pipeline stages.
 
@@ -223,6 +236,8 @@ def run(
         only_stage: A single stage to run, or None to use a stage range.
         from_stage: The first stage in the range, or None to start at fetch.
         to_stage: The last stage in the range, or None to finish at reports.
+        offline: Year to rebuild entirely from saved evidence.
+        publish: Upload live products under this invocation's lock.
         list_stages: Whether to print stage descriptions without running the pipeline.
 
     Raises:
@@ -239,6 +254,23 @@ def run(
         from_stage,
         to_stage,
     )
+    if offline is not None:
+        if (
+            publish
+            or publish_threshold
+            or full_fetch_interval
+            or from_stage == "fetch"
+            or end == 0
+        ):
+            message = "--offline cannot fetch, gate or publish"
+            raise click.UsageError(message)
+        if not year_directory.is_dir():
+            message = f"No saved dataset at {year_directory}"
+            raise click.UsageError(message)
+        start = max(start, 1)
+    if publish and (start or end != len(peri_scribe.cli_options.PIPELINE_STAGES) - 1):
+        message = "--publish requires a complete live run"
+        raise click.UsageError(message)
     request = Request(
         year_directory=year_directory,
         start=start,
@@ -256,20 +288,43 @@ def run(
         logging_levels=logging_levels(),
         run_context=dict(peri_scribe.logging.RUN_CONTEXT.get() or {}),
     )
-    with peri_scribe.pipeline_state.run_lease(year_directory) as descriptor:
-        if descriptor is None:
+    with peri_scribe.season.leases(year_directory, live=start == 0) as leases:
+        if leases is None:
             logger.info(
                 "Another run owns this year; skipping invocation",
                 year=str(year_directory),
             )
             return
-        geography = peri_scribe.cli_options.STAGE_INDEX[
-            peri_scribe.pipeline_stages.Stage.GEOGRAPHY
-        ]
-        if start <= geography < end:
-            supervise(request, descriptor)
-        else:
-            execute_request(request)
+        descriptor, previous, old = leases
+        if offline is not None:
+            request = request.model_copy(
+                update={"offline_at": peri_scribe.season.offline_time(year_directory)},
+            )
+        elif (year_directory / "finalized").exists():
+            return
+        elif start == 0:
+            peri_scribe.season.prepare(year_directory, previous, old, publish=publish)
+        dispatch(request, descriptor)
+        if publish:
+            upload = importlib.import_module("peri_scribe.upload")
+            with peri_scribe.logging.command_scope("sync-kmz", year_directory):
+                upload.publish(year_directory, descriptor)
+
+
+def dispatch(request: Request, descriptor: int) -> None:
+    """Keep short selections local and split long selections after geography.
+
+    Args:
+        request: Pinned dataset and stage range.
+        descriptor: Writer lease inherited by supervised children.
+    """
+    geography = peri_scribe.cli_options.STAGE_INDEX[
+        peri_scribe.pipeline_stages.Stage.GEOGRAPHY
+    ]
+    if request.start <= geography < request.end:
+        supervise(request, descriptor)
+    else:
+        execute_request(request)
 
 
 def execute_request(request: Request) -> SegmentResult:
@@ -310,17 +365,21 @@ def execute_request(request: Request) -> SegmentResult:
                 ]
             ),
         )
-    return pipeline.run_selected_stages(
-        request.year_directory,
-        request.start,
-        request.end,
-        full_fetch_interval=request.full_fetch_interval,
-        unconditional=request.unconditional,
-        publish_threshold=threshold,
-        initialize=request.initialize,
-        stop_after_geography=request.stop_after_geography,
-        publication_inputs=inputs,
-    )
+    with (
+        peri_scribe.paths.REFERENCE.set(request.offline_at),
+        peri_scribe.paths.OFFLINE.set(request.offline_at is not None),
+    ):
+        return pipeline.run_selected_stages(
+            request.year_directory,
+            request.start,
+            request.end,
+            full_fetch_interval=request.full_fetch_interval,
+            unconditional=request.unconditional,
+            publish_threshold=threshold,
+            initialize=request.initialize,
+            stop_after_geography=request.stop_after_geography,
+            publication_inputs=inputs,
+        )
 
 
 def child_command(

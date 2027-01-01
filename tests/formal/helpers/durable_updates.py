@@ -148,7 +148,7 @@ def seed(case: Case, directory: pathlib.Path) -> None:
             )
     original = entries(numbers(case.initial["logged"]))
     if original:
-        path = directory / "logs" / "2026-09-fire-updates.jsonl"
+        path = directory.parent / "logs" / "2026-09-fire-updates.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(entry.model_dump_json() + "\n" for entry in original))
 

@@ -139,7 +139,7 @@ class CollectionProbe:
         Raises:
             RuntimeError: A fatal failure before or after persistent snapshot output.
         """
-        assert base_dir / "data" / str(year) == self.directory
+        assert base_dir / str(year) == self.directory
         assert full == self.case.full
         identifier = int(feed.name)
         with self.mutex:

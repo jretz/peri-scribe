@@ -78,8 +78,8 @@ successful-geometry domain. The incompatible-clock fallback preserves the helper
 existing shape-dependent failure boundary. This local resource change retains the
 complete reconciliation assessment above.
 
-A delayed capture is credible only when it is in the publication year and between zero
-and two days old. It is superseded when a preferred observation is no later than that
+A delayed capture is credible from zero through two days old, including across
+January 1. It is superseded when a preferred observation is no later than that
 publication, the candidate capture is no later than the preferred capture (or effective
 time) plus four hours, and intersection/union area is at least 0.95. Substantial footprint
 changes remain eligible even with a stale capture field.

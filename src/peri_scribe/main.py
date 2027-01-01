@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.metadata
+import pathlib
 import typing
 
 import click
@@ -106,6 +107,13 @@ class Commands(click.Group):
     ),
 )
 @click.option(
+    "--data-dir",
+    type=click.Path(path_type=pathlib.Path, file_okay=False),
+    default="data",
+    show_default=True,
+    help="Directory containing yearly datasets and shared logs.",
+)
+@click.option(
     "--stderr-log-level",
     type=click.Choice(
         ["debug", "info", "warning", "error", "critical"],
@@ -123,15 +131,17 @@ class Commands(click.Group):
     ),
     default="debug",
     show_default=True,
-    help="Minimum logging level for monthly JSON files in YEAR_DIRECTORY/logs.",
+    help="Minimum logging level for monthly JSON files in the shared logs directory.",
 )
-def cli(stderr_log_level: str, file_log_level: str) -> None:
+def cli(stderr_log_level: str, file_log_level: str, data_dir: pathlib.Path) -> None:
     """Configure logging for commands.
 
     Args:
+        data_dir: Root of the annual datasets and shared logs.
         stderr_log_level: Minimum severity for console logging.
         file_log_level: Minimum severity for persistent command logs.
     """
+    click.get_current_context().obj = pathlib.Path.cwd() / data_dir
     logging = importlib.import_module("peri_scribe.logging")
     logging.configure_logging(stderr_log_level, file_log_level)
 

@@ -197,7 +197,7 @@ def archive(directory: pathlib.Path) -> pathlib.Path:
     Returns:
         The previous month's archive.
     """
-    path = directory / "logs" / "2026-08.jsonl.zst"
+    path = directory.parent / "logs" / "2026-08.jsonl.zst"
     path.parent.mkdir(exist_ok=True)
     with compression.zstd.open(path, "wt") as stream:
         stream.write(
@@ -428,7 +428,7 @@ async def session_lock_replay(
     reading = PausedCall(function=session.follower.poll)
     reading.release.set()
     monkeypatch.setattr(session.follower, "poll", reading)
-    lock_path = session.year_directory / "logs" / ".rotation.lock"
+    lock_path = session.year_directory.parent / "logs" / ".rotation.lock"
     with await asyncio.to_thread(lock_path.open, "ab") as writer:
         fcntl.flock(writer, fcntl.LOCK_EX)
         active = asyncio.create_task(

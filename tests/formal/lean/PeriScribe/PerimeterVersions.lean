@@ -15,7 +15,7 @@ structure Observation where
   start : Nat
   width : Nat
   capture : Option Nat := none
-  captureSameYear : Bool := true
+  captureInEpoch : Bool := true
   flight : Bool := false
   ancestors : List Nat := []
   deriving Repr
@@ -41,8 +41,9 @@ def newCapture (previous current : Observation) : Bool :=
     ((current.flight && decide (current.object ≠ previous.object)) ||
       match current.capture with
       | none => false
-      | some capture => current.captureSameYear &&
-          decide (previous.time < capture ∧ capture ≤ current.time))
+      | some capture => current.captureInEpoch &&
+          decide (previous.time < capture ∧ capture ≤ current.time ∧
+            current.time ≤ capture + 172800))
 
 theorem publication_alone_is_not_a_survey (previous current : Observation)
     (notFlight : current.flight = false) (noCapture : current.capture = none) :
@@ -264,7 +265,7 @@ theorem revision_fold_conserves_provenance (observations : List Observation)
 /-- Capture metadata is credible only at or before effective observation time, by at
     most two days. -/
 def credible (observation : Observation) : Option Nat :=
-  observation.capture.filter (fun captured => observation.captureSameYear &&
+  observation.capture.filter (fun captured => observation.captureInEpoch &&
     decide (captured ≤ observation.time ∧ observation.time ≤ captured + 172800))
 
 def superseded (observation preferred : Observation) : Bool :=
@@ -332,14 +333,15 @@ structure Survey where
   area : Nat
   shape : Nat
   capture : Option Nat
-  sameYear : Bool
+  inEpoch : Bool
   flight : Bool
   deriving Repr
 
 def hasSurveyEvidence (previous : Option Nat) (current : Survey) : Bool :=
   current.flight || match current.capture with
   | none => false
-  | some capture => current.sameYear && decide (capture ≤ current.time) &&
+  | some capture => current.inEpoch && decide (capture ≤ current.time ∧
+      current.time ≤ capture + 172800) &&
       (previous.map (fun time => decide (time < capture))).getD true
 
 def surveyed (previous : Option Survey) (current : Survey)
@@ -380,7 +382,7 @@ theorem capture_evidence_is_not_from_the_future (previous : Option Nat)
   | some capture =>
     simp only [hasSurveyEvidence, notFlight, Bool.false_or, captured,
       Bool.and_eq_true, decide_eq_true_eq] at evidence
-    exact ⟨capture, rfl, evidence.1.2⟩
+    exact ⟨capture, rfl, evidence.1.2.1⟩
 
 theorem ignored_publications_preserve_last_actual_survey (observations : List Survey)
     (previous : Survey) (difference : Nat → Nat → Nat)

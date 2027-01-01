@@ -13,10 +13,14 @@ import pytest
 import rich.json
 import textual.events
 import textual.widgets
+import time_machine
 
 import peri_scribe.monitor.model
+import peri_scribe.monitor.screenshots
+import peri_scribe.monitor.session
 import peri_scribe.monitor.storage
 import peri_scribe.monitor.widgets
+import peri_scribe.paths
 import peri_scribe.phases
 import peri_scribe.pipeline_stages
 import tests.helpers.doubles.peri_scribe.monitor.app
@@ -239,6 +243,71 @@ async def assert_report_uses_current_file_and_mtime(
     )
 
 
+@pytest.mark.asyncio
+async def test_monitor_app_follows_the_report_and_screenshot_year_at_pacific_midnight(
+    monitor_session: tests.helpers.fixtures.peri_scribe.monitor.application.Session,
+) -> None:
+    app = monitor_session.app
+    old = monitor_session.directory
+    new = old.with_name("2027")
+    report = peri_scribe.paths.markdown_report_path(new)
+    with time_machine.travel("2027-01-01T07:59:59Z", tick=False) as clock:
+        app.report_path.write_text("# December")
+        await app.refresh_files()
+        await monitor_session.show_view("report")
+        assert app.sub_title == str(old)
+        december = app.rendered_report
+        assert december.content == "# December"
+
+        clock.shift(1)
+        snapshot = await app.controller.session.request(
+            peri_scribe.monitor.session.AdvanceClock(),
+        )
+        await app.controller.accept(snapshot)
+        await app.controller.render_report()
+        assert app.sub_title == str(new)
+        assert app.year_directory == new
+        assert app.kmz_path == peri_scribe.paths.kmz_path(new)
+        assert app.report_path == report
+        assert not app.rendered_report.content
+
+        report.parent.mkdir(parents=True)
+        report.write_text("# January")
+        await app.refresh_files()
+        await monitor_session.settle()
+        assert app.rendered_report.content == "# January"
+        heading = app.query_one("#report-time", textual.widgets.Static)
+        assert str(heading.content).splitlines()[0] == report.name
+        screen = app.screen
+        assert isinstance(screen, peri_scribe.monitor.screenshots.SnapshotScreen)
+        await app.save_snapshot(screen)
+        assert list((new / "screenshots").glob("*.txt"))
+        assert not (old / "screenshots").exists()
+
+
+@pytest.mark.asyncio
+async def test_monitor_app_updates_the_heading_when_only_the_report_path_changes(
+    monitor_session: tests.helpers.fixtures.peri_scribe.monitor.application.Session,
+) -> None:
+    app = monitor_session.app
+    old = app.report_path
+    new = peri_scribe.paths.markdown_report_path(app.year_directory.with_name("2027"))
+    old.write_text("# Same report")
+    new.parent.mkdir(parents=True)
+    new.hardlink_to(old)
+    await app.refresh_files()
+    await monitor_session.show_view("report")
+    heading = app.query_one("#report-time", textual.widgets.Static)
+    assert str(heading.content).splitlines()[0] == old.name
+    with time_machine.travel("2027-01-01T08:00:00Z", tick=False):
+        snapshot = await app.controller.session.request(
+            peri_scribe.monitor.session.RefreshReport(),
+        )
+        await app.controller.accept(snapshot)
+        await monitor_session.settle()
+        assert str(heading.content).splitlines()[0] == new.name
+
+
 async def assert_prepares_report_before_its_tab_is_selected(
     monitor_session: tests.helpers.fixtures.peri_scribe.monitor.application.Session,
     monkeypatch: pytest.MonkeyPatch,
@@ -415,7 +484,7 @@ async def test_event_table_wheel_browsing_pauses_following(
 async def test_monitor_app_loads_older_month_on_request(
     monitor_session: tests.helpers.fixtures.peri_scribe.monitor.application.Session,
 ) -> None:
-    path = monitor_session.directory / "logs" / "2026-08.jsonl.zst"
+    path = monitor_session.directory.parent / "logs" / "2026-08.jsonl.zst"
     path.parent.mkdir()
     with compression.zstd.open(path, "wt") as stream:
         stream.write(
@@ -451,7 +520,7 @@ async def test_monitor_app_preserves_live_events_arriving_during_archive_loading
             run_id="initial",
         ),
     )
-    archive = session.directory / "logs" / "2026-08.jsonl.zst"
+    archive = session.directory.parent / "logs" / "2026-08.jsonl.zst"
     with compression.zstd.open(archive, "wt") as stream:
         stream.write(
             json.dumps(

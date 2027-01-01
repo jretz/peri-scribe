@@ -86,6 +86,7 @@ labeled explanation without motion, including when reduced motion is requested.
 | [Prepared-product context retention](product-cache-retention.md) | Transactional retirement and physical compaction of obsolete contexts. |
 | [Ordered parsed-cache compaction](parsed-cache-compaction.md) | Exact rowid-preserving replacement under stable writer ownership. |
 | [Recoverable fire update publication](update-journal.md) | Ordered durable writes, interrupted batches and recovery. |
+| [Year rollover](year-rollover.md) | Pacific calendar boundaries, inherited comparisons, growth and recovery. |
 | [Log rotation, coherent reads, and time windows](log-retention.md) | Rotation receipts, coherent reads and time windows. |
 | [Cancellation and monitor resource ownership](worker-lifetimes.md) | Cancellation through admitted work and resource cleanup. |
 | [Monitor evidence, coverage, and cached status](monitor-evidence.md) | Planned phases, sparse evidence and incremental cursors. |

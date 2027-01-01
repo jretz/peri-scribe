@@ -307,7 +307,7 @@ def source_directory_path(
     """Return the directory that holds *source_name*'s snapshots.
 
     Args:
-        base_dir: The base directory that holds the ``data`` directory.
+        base_dir: The directory containing annual datasets.
         year: The year the snapshots belong to.
         source_name: The name of the source the snapshots came from.
 
@@ -328,12 +328,12 @@ def source_geopackage_path(
 ) -> pathlib.Path:
     """Return the path where *source_name*'s snapshot is stored.
 
-    Snapshots are stored under ``base_dir/data/{year}/sources/{source_name}``, in a
+    Snapshots are stored under ``base_dir/{year}/sources/{source_name}``, in a
     bucket named ``{serial//1000:03d}___``. The filename is
     ``{serial},lastEdit={timestamp}.gpkg``.
 
     Args:
-        base_dir: The base directory that holds the ``data`` directory.
+        base_dir: The directory containing annual datasets.
         year: The year the snapshot belongs to.
         source_name: The name of the source the snapshot came from.
         source_file: The snapshot to locate.
@@ -372,8 +372,7 @@ def source_name_from_snapshot_path(path: pathlib.Path) -> str:
 def base_directory_for_year_directory(year_directory: pathlib.Path) -> pathlib.Path:
     """Return the base directory that *year_directory* sits under.
 
-    A year directory is stored as ``base_directory/data/{year}``, so the base directory
-    is two levels above it.
+    The data root contains all years and their shared logs.
 
     Args:
         year_directory: The year directory.
@@ -383,9 +382,9 @@ def base_directory_for_year_directory(year_directory: pathlib.Path) -> pathlib.P
 
     Examples:
         >>> base_directory_for_year_directory(pathlib.Path("project/data/2025"))
-        PosixPath('project')
+        PosixPath('project/data')
     """
-    return year_directory.parent.parent
+    return year_directory.parent
 
 
 def sources_directory_path(year_directory: pathlib.Path) -> pathlib.Path:

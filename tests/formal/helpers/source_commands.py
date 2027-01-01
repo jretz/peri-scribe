@@ -6,9 +6,11 @@ import re
 
 import click.testing
 import pytest
+import time_machine
 
 import peri_scribe.main
 import peri_scribe.pipeline_state
+import peri_scribe.season
 import tests.helpers.doubles.peri_scribe.source_commands
 
 
@@ -57,6 +59,7 @@ def terminal_states(
     return {key: next(iter(values)) for key, values in outcomes.items()}
 
 
+@time_machine.travel("2026-09-01T12:00:00Z", tick=False)
 def replay(states: list[dict[str, str]], directory: pathlib.Path) -> None:
     """Exercise every real pending-stage subset, forcing bit, outcome, and retry.
 
@@ -82,6 +85,7 @@ def replay(states: list[dict[str, str]], directory: pathlib.Path) -> None:
         for changed, interrupted in ((False, False), (True, False), (True, True)):
             year = directory / f"{number}-{changed}-{interrupted}" / "data" / "2026"
             peri_scribe.pipeline_state.write_state(year, prior)
+            peri_scribe.season.save(year, peri_scribe.season.Season())
             collection = tests.helpers.doubles.peri_scribe.source_commands.Collection(
                 changed=changed,
                 interrupt=interrupted,
@@ -90,8 +94,9 @@ def replay(states: list[dict[str, str]], directory: pathlib.Path) -> None:
             arguments = (
                 "--stderr-log-level",
                 "critical",
+                "--data-dir",
+                str(year.parent),
                 "validate-sources",
-                str(year),
             )
             with pytest.MonkeyPatch.context() as patch:
                 tests.helpers.doubles.peri_scribe.source_commands.configure_validation(

@@ -158,3 +158,12 @@ class Host(typing.Protocol):
             name: The terminal content destination.
         """
         ...
+
+    def set_year(self, directory: pathlib.Path, report_path: pathlib.Path) -> None:
+        """Use the accepted snapshot's year for terminal labels and screenshots.
+
+        Args:
+            directory: The active dataset.
+            report_path: The corresponding report file.
+        """
+        ...

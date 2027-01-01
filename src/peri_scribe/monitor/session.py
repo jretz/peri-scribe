@@ -70,7 +70,7 @@ class RefreshReport:
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
 class AdvanceClock:
-    """Expire evidence and recalculate elapsed-time assessments without file reads."""
+    """Age existing evidence, refreshing files only when the calendar year changes."""
 
 
 type Request = (
@@ -82,6 +82,8 @@ type Request = (
 class Snapshot:
     """Each version holds the complete, immutable result of one accepted request."""
 
+    year_directory: pathlib.Path
+    report_path: pathlib.Path
     version: int = 0
     health: peri_scribe.monitor.projection.Snapshot | None = None
     history: peri_scribe.monitor.history.History = dataclasses.field(
@@ -173,15 +175,18 @@ class MonitorSession:
             year_directory: The observed year's data directory.
             report_path: The configured report output.
         """
+        self.follow_calendar = year_directory.name == str(peri_scribe.paths.now().year)
         self.year_directory = year_directory
         self.report_path = report_path
         self.kmz_path = peri_scribe.paths.kmz_path(year_directory)
-        self.follower = peri_scribe.monitor.storage.Follower(year_directory / "logs")
+        self.follower = peri_scribe.monitor.storage.Follower(
+            peri_scribe.paths.logs_directory(year_directory),
+        )
         self.history_reader = peri_scribe.monitor.history.Reader(
-            year_directory / "logs",
+            peri_scribe.paths.logs_directory(year_directory),
         )
         self.owner = peri_scribe.monitor.tasks.Owner()
-        self.snapshot = Snapshot()
+        self.snapshot = Snapshot(year_directory=year_directory, report_path=report_path)
         self.subscriptions: set[Subscription] = set()
         self.pending: list[Pending] = []
         self.submitted = 0
@@ -399,9 +404,18 @@ async def execute(session: MonitorSession, request: Request) -> Snapshot:
     Returns:
         A complete published version or the unchanged final version after stop.
     """
+    if session.follow_calendar:
+        directory = session.year_directory.with_name(str(peri_scribe.paths.now().year))
+        if directory != session.year_directory:
+            session.year_directory = directory
+            session.report_path = peri_scribe.paths.markdown_report_path(directory)
+            session.kmz_path = peri_scribe.paths.kmz_path(directory)
+            session.files_changed = True
+            session.watching_stopped.set()
+            session.watching_stopped = asyncio.Event()
+    snapshot = session.snapshot
+    changed_year = session.year_directory != snapshot.year_directory
     match request:
-        case RefreshHealth():
-            snapshot = await refresh_health(session)
         case RefreshRecords():
             session.records_requested = True
             snapshot = await refresh_records(session)
@@ -409,24 +423,37 @@ async def execute(session: MonitorSession, request: Request) -> Snapshot:
             snapshot = await load_older(session)
         case LoadRun(identifier=identifier):
             snapshot = await load_run(session, identifier)
-        case RefreshReport():
-            session.report_requested = True
-            report = await asyncio.to_thread(
-                peri_scribe.monitor.storage.read_report,
-                session.report_path,
-                session.snapshot.report,
-            )
-            snapshot = dataclasses.replace(session.snapshot, report=report)
-        case _:
+        case AdvanceClock() if not changed_year:
             snapshot = advance_clock(session)
+    if changed_year:
+        # A report being written may only reuse a stable copy from the same year.
+        snapshot = dataclasses.replace(
+            snapshot,
+            year_directory=session.year_directory,
+            report_path=session.report_path,
+            report=peri_scribe.monitor.storage.Report(),
+            health=None,
+            files=None,
+        )
+    if changed_year or isinstance(request, RefreshHealth):
+        snapshot = await refresh_health(session, snapshot)
+    if isinstance(request, RefreshReport):
+        session.report_requested = True
+        report = await asyncio.to_thread(
+            peri_scribe.monitor.storage.read_report,
+            snapshot.report_path,
+            snapshot.report,
+        )
+        snapshot = dataclasses.replace(snapshot, report=report)
     return publish(session, snapshot)
 
 
-async def refresh_health(session: MonitorSession) -> Snapshot:
+async def refresh_health(session: MonitorSession, snapshot: Snapshot) -> Snapshot:
     """Combine available recent history and artifact observations in one health result.
 
     Args:
         session: The session holding exclusive evidence ownership.
+        snapshot: The current request's result, including its selected year.
 
     Returns:
         A candidate snapshot with available health evidence and coverage diagnostics.
@@ -435,23 +462,23 @@ async def refresh_health(session: MonitorSession) -> Snapshot:
     history = await asyncio.to_thread(session.history_reader.catch_up, now)
     files = await asyncio.to_thread(
         peri_scribe.monitor.status.read_files,
-        session.year_directory,
+        snapshot.year_directory,
         session.kmz_path,
-        session.report_path,
+        snapshot.report_path,
     )
     health = await asyncio.to_thread(
         peri_scribe.monitor.projection.refresh,
         history,
         files,
         now,
-        session.snapshot.health,
+        snapshot.health,
     )
     session.reconcile_at = (
         time.monotonic()
         + peri_scribe.monitor.changes.RECONCILE_INTERVAL.m_as("seconds")
     )
     return dataclasses.replace(
-        session.snapshot,
+        snapshot,
         history=history,
         files=files,
         health=health,
@@ -535,7 +562,7 @@ async def load_run(session: MonitorSession, identifier: str) -> Snapshot:
     try:
         run = await asyncio.to_thread(
             peri_scribe.monitor.history.load_run,
-            session.year_directory / "logs",
+            peri_scribe.paths.logs_directory(session.year_directory),
             identifier,
         )
     except (OSError, EOFError, compression.zstd.ZstdError) as error:
@@ -583,11 +610,15 @@ async def watch(session: MonitorSession) -> None:
     Args:
         session: The observer owning notification lifetime.
     """
-    async for _ in peri_scribe.monitor.changes.watch(
-        session.year_directory,
-        session.watching_stopped,
-    ):
-        session.files_changed = True
+    while not session.owner.stopped.is_set():
+        stopped = session.watching_stopped
+        async for _ in peri_scribe.monitor.changes.watch(
+            session.year_directory,
+            stopped,
+        ):
+            session.files_changed = True
+        if stopped is session.watching_stopped:
+            return
 
 
 async def clock(session: MonitorSession) -> None:
@@ -596,10 +627,10 @@ async def clock(session: MonitorSession) -> None:
     Args:
         session: The observer owning the reconciliation clock.
     """
-    while not session.watching_stopped.is_set():
+    while not session.owner.stopped.is_set():
         try:
             await asyncio.wait_for(
-                session.watching_stopped.wait(),
+                session.owner.stopped.wait(),
                 CLOCK_INTERVAL.m_as("seconds"),
             )
         except TimeoutError:

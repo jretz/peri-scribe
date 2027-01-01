@@ -6,6 +6,7 @@ import pathlib
 import typing
 
 import peri_scribe.pipeline_state
+import peri_scribe.season
 
 
 if typing.TYPE_CHECKING:
@@ -19,6 +20,12 @@ def isolate_files(monkeypatch: pytest.MonkeyPatch, directory: pathlib.Path) -> N
         monkeypatch: Restore path substitutions after the test.
         directory: Real isolated directory for lock and state files.
     """
+    monkeypatch.setattr(
+        peri_scribe.season,
+        "state_path",
+        lambda _year: directory / "season.json",
+    )
+    peri_scribe.season.save(directory, peri_scribe.season.Season())
     monkeypatch.setattr(
         peri_scribe.pipeline_state,
         "state_path",

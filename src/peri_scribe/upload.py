@@ -13,6 +13,7 @@ import peri_scribe.cli_options
 import peri_scribe.logging
 import peri_scribe.paths
 import peri_scribe.phases
+import peri_scribe.pipeline_state
 
 
 DESTINATION = "PeriScribe:peri-scribe"
@@ -32,24 +33,18 @@ class UploadFailed(click.exceptions.Exit):
         super().__init__(status if status > 0 else 128 - status)
         tail = errors[-MAXIMUM_DIAGNOSTIC_BYTES:].decode(errors="replace")
         detail = " ".join(tail.splitlines())
-        message = f"rclone sync to {DESTINATION} failed with status {status}."
+        message = f"rclone copyto to {DESTINATION} failed with status {status}."
         self.add_note(f"{message} {detail}".rstrip())
 
 
 @click.command(
     help=(
         f"{peri_scribe.cli_help.SYNC_KMZ_HELP}\n\n"
-        f"rclone sync makes {DESTINATION} match YEAR_DIRECTORY/maps, including "
-        "deleting remote files absent from that directory. "
+        "Copy only the current KMZ, updates.html and updates.json. "
         f"{peri_scribe.cli_options.year_directory_default_help()}"
     ),
 )
-@click.argument(
-    "year_directory",
-    callback=peri_scribe.cli_options.command_year_directory,
-    type=click.Path(path_type=pathlib.Path, exists=True, file_okay=False),
-    required=False,
-)
+@peri_scribe.cli_options.year_command
 @peri_scribe.logging.log_command
 def sync_kmz(year_directory: pathlib.Path) -> None:
     """Give each upload its own phase so only a successful upload proves recovery.
@@ -57,20 +52,43 @@ def sync_kmz(year_directory: pathlib.Path) -> None:
     Args:
         year_directory: The directory containing the maps and diagnostic logs.
     """
+    with peri_scribe.pipeline_state.run_lease(year_directory) as descriptor:
+        if descriptor is not None and not (year_directory / "finalized").exists():
+            publish(year_directory, descriptor)
+
+
+def publish(
+    year_directory: pathlib.Path,
+    descriptor: int,
+    *,
+    annual_only: bool = False,
+) -> None:
+    """Retry an archive without ever replacing the shared live viewer.
+
+    Args:
+        year_directory: Locked dataset whose outputs are ready.
+        descriptor: Writer lease to retain throughout each transfer.
+        annual_only: Copy the completed earlier KMZ by itself.
+    """
     maps = year_directory.absolute() / peri_scribe.paths.MAPS_DIRECTORY_NAME
     with peri_scribe.logging.log_phase(
         peri_scribe.phases.Phase.UPLOAD_MAPS,
         source=maps,
         destination=DESTINATION,
     ):
-        asyncio.run(upload_maps(maps))
+        paths = [peri_scribe.paths.kmz_path(year_directory)]
+        if not annual_only:
+            paths.extend((maps / "updates.html", maps / "updates.json"))
+        for path in paths:
+            asyncio.run(upload_file(path, descriptor))
 
 
-async def upload_maps(maps: pathlib.Path) -> None:
+async def upload_file(path: pathlib.Path, descriptor: int) -> None:
     """Keep rclone's reason for failure in the exception shown by the monitor.
 
     Args:
-        maps: Directory containing the KMZ and update viewer files.
+        path: Local file whose name is also the public object name.
+        descriptor: Keep the lease alive if the parent exits during transfer.
 
     Raises:
         click.ClickException: If rclone cannot start.
@@ -79,14 +97,15 @@ async def upload_maps(maps: pathlib.Path) -> None:
     try:
         process = await asyncio.create_subprocess_exec(
             "rclone",
-            "sync",
-            str(maps),
-            DESTINATION,
+            "copyto",
+            str(path),
+            f"{DESTINATION}/{path.name}",
             # PeriScribe timestamps each attempt. A second timestamp in the error
             # message would split repeated failures into separate monitor groups.
             "--log-format",
             "",
             stderr=asyncio.subprocess.PIPE,
+            pass_fds=(descriptor,),
         )
     except OSError as error:
         message = f"Could not start rclone for {DESTINATION}. {error}"

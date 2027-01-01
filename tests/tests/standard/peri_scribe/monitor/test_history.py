@@ -296,6 +296,105 @@ def test_reader_catch_up_stops_on_errors(
     poll.assert_called_once()
 
 
+def test_reader_catch_up_drains_healthy_months_while_a_merge_receipt_is_damaged(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = tests.helpers.factories.peri_scribe.monitor.status.NOW
+    records = tests.helpers.factories.peri_scribe.monitor.status.failed_run()
+    write = tests.helpers.factories.peri_scribe.monitor.events.write_log
+    path = write(tmp_path, *records)
+    (path.parent / "2026-08.jsonl.zst").write_bytes(compression.zstd.compress(b""))
+    receipt = path.parent / "2026-08.merge"
+    receipt.write_bytes(b"truncated")
+    monkeypatch.setattr(peri_scribe.monitor.storage, "MAXIMUM_READ_BYTES", 90)
+    with contextlib.closing(peri_scribe.monitor.history.Reader(path.parent)) as reader:
+        history = reader.catch_up(now)
+        assert history.caught_up
+        assert [dict(event.fields) for event in history.state.runs[0].events] == list(
+            records,
+        )
+        coverage = peri_scribe.monitor.status.coverage_metric(history, now)
+        assert coverage.state == peri_scribe.monitor.status.CoverageState.INCOMPLETE
+        assert len(coverage.errors) == 1
+        assert receipt.name in coverage.errors[0]
+        write(
+            tmp_path,
+            tests.helpers.factories.peri_scribe.monitor.status.record(
+                "Starting command",
+                run_id="later",
+            ),
+        )
+        updated = reader.catch_up(now)
+        assert updated.errors == history.errors
+        assert updated.state.runs[-1].identifier == "later"
+        assert receipt.read_bytes() == b"truncated"
+
+
+def test_reader_catch_up_restores_missing_command_context_after_receipt_repair(
+    tmp_path: pathlib.Path,
+) -> None:
+    now = dt.datetime(2026, 9, 3, 12, tzinfo=dt.UTC)
+    context = tests.helpers.factories.peri_scribe.monitor.history.active_run_records(
+        now - dt.timedelta(days=3),
+        now,
+    )[:2]
+    finished = tests.helpers.factories.peri_scribe.monitor.status.finished(
+        "fetch",
+        when=now,
+    )
+    path = tests.helpers.factories.peri_scribe.monitor.events.write_log(
+        tmp_path,
+        finished,
+    )
+    archive = path.parent / "2026-08.jsonl.zst"
+    with compression.zstd.open(archive, "wt") as stream:
+        for record in context:
+            stream.write(json.dumps(record) + "\n")
+    receipt = path.parent / "2026-08.merge"
+    receipt.write_bytes(b"truncated")
+    with contextlib.closing(peri_scribe.monitor.history.Reader(path.parent)) as reader:
+        partial = reader.catch_up(now)
+        assert len(partial.errors) == 1
+        assert partial.state.runs[0].events[0].message == finished["event"]
+        assert reader.catch_up(now) == partial
+        receipt.unlink()
+        repaired = reader.catch_up(now)
+        assert not repaired.errors
+        events = repaired.state.runs[0].events
+        assert [dict(event.fields) for event in events] == [*context, finished]
+        assert reader.catch_up(now) == repaired
+
+
+def test_reader_poll_retires_a_cursor_when_its_month_becomes_unreadable(
+    tmp_path: pathlib.Path,
+) -> None:
+    now = dt.datetime(2026, 9, 1, 12, tzinfo=dt.UTC)
+    record = tests.helpers.factories.peri_scribe.monitor.status.record
+    previous = tmp_path / "2026-08.jsonl"
+    current = tmp_path / "2026-09.jsonl"
+    earlier = now - dt.timedelta(hours=12)
+    start = record("Starting command", run_id="earlier", when=earlier)
+    finish = record("Finished command", run_id="earlier", when=earlier)
+    previous.write_text(json.dumps(start) + "\n")
+    with contextlib.closing(peri_scribe.monitor.history.Reader(tmp_path)) as reader:
+        assert reader.poll(now).state.runs[0].identifier == "earlier"
+        receipt = previous.with_suffix(".merge")
+        receipt.write_bytes(b"truncated")
+        with previous.open("a") as stream:
+            stream.write(json.dumps(finish) + "\n")
+        live = record("Starting command", run_id="live", when=now)
+        current.write_text(json.dumps(live) + "\n")
+        partial = reader.poll(now)
+        assert [run.identifier for run in partial.state.runs] == ["live"]
+        receipt.unlink()
+        repaired = reader.poll(now)
+        assert not repaired.errors
+        assert [
+            dict(event.fields) for run in repaired.state.runs for event in run.events
+        ] == [start, finish, live]
+
+
 def test_reader_catch_up_does_not_reopen_after_close(tmp_path: pathlib.Path) -> None:
     reader = peri_scribe.monitor.history.Reader(tmp_path)
     reader.close()
