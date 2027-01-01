@@ -92,7 +92,7 @@ def render(
     """Build the chart independently of terminal transport and the current clock.
 
     Args:
-        year_directory: Retained logs and source data.
+        year_directory: The annual dataset to match against the shared logs.
         window: Explicit inclusive bounds for reproducible analysis.
 
     Returns:
@@ -167,7 +167,7 @@ def show_latencies(
     """Keep logs and source data read-only while sending only the image to stdout.
 
     Args:
-        year_directory: Retained production logs, sources, and full geography.
+        year_directory: The annual dataset containing sources and full geography.
         start: Nonpositive offset to the beginning of the window.
         end: Nonpositive offset to the end of the window.
 

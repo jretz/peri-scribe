@@ -769,7 +769,7 @@ def recover_updates(year_directory: pathlib.Path) -> None:
     """Finish a completed KMZ's interrupted publication before comparing new inputs.
 
     Args:
-        year_directory: The year directory holding the journal, log, and checkpoint.
+        year_directory: The annual dataset holding the recovery journal and checkpoint.
     """
     pending = read_authoritative(
         pending_path(year_directory),
@@ -796,7 +796,7 @@ def write_updates(year_directory: pathlib.Path, updates: PreparedUpdates) -> Non
     A journal preserves the original completion time across append or checkpoint errors.
 
     Args:
-        year_directory: The year directory containing logs and derived state.
+        year_directory: The annual dataset whose updates go into the shared logs.
         updates: The batch prepared from the completed KMZ's fire inputs.
     """
     pending = PendingUpdates(

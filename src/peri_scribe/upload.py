@@ -50,7 +50,7 @@ def sync_kmz(year_directory: pathlib.Path) -> None:
     """Give each upload its own phase so only a successful upload proves recovery.
 
     Args:
-        year_directory: The directory containing the maps and diagnostic logs.
+        year_directory: The annual dataset containing the maps to upload.
     """
     with peri_scribe.pipeline_state.run_lease(year_directory) as descriptor:
         if descriptor is not None and not (year_directory / "finalized").exists():

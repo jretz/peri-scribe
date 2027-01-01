@@ -19,10 +19,10 @@ import peri_scribe.sources.catalog
 )
 @peri_scribe.cli_options.year_command
 def monitor(year_directory: pathlib.Path) -> None:
-    """Observe a year directory without writing logs or acquiring the pipeline lock.
+    """Watch the shared logs and the year's report without taking the pipeline lock.
 
     Args:
-        year_directory: The resolved directory whose logs and report should be watched.
+        year_directory: The annual dataset containing the report.
     """
     peri_scribe.monitor.app.MonitorApp(
         year_directory,

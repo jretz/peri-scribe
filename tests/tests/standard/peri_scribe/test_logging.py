@@ -9,6 +9,7 @@ import functools
 import json
 import logging
 import operator
+import os
 import pathlib
 import typing
 import unittest.mock
@@ -446,17 +447,27 @@ def test_configure_logging_timestamps_follow_writer_lock_order(
     ]
 
 
-def test_compress_log_uses_zstd_level_19(tmp_path: pathlib.Path) -> None:
+@pytest.mark.parametrize(("cores", "workers"), [(4, 4), (None, 1)])
+def test_compress_log_uses_zstd_level_12_and_all_available_cores(
+    tmp_path: pathlib.Path,
+    cores: int | None,
+    workers: int,
+) -> None:
     path = tmp_path / "2026-01.jsonl"
     path.write_text('{"event":"Archived"}\n')
-    with unittest.mock.patch.object(
-        compression.zstd,
-        "open",
-        wraps=compression.zstd.open,
-    ) as compressor:
+    with (
+        unittest.mock.patch.object(os, "process_cpu_count", return_value=cores),
+        unittest.mock.patch.object(
+            compression.zstd,
+            "open",
+            wraps=compression.zstd.open,
+        ) as compressor,
+    ):
         peri_scribe.logging.compress_log(path)
-    expected_level = 19
-    assert compressor.call_args.kwargs["level"] == expected_level
+    assert compressor.call_args.kwargs["options"] == {
+        compression.zstd.CompressionParameter.compression_level: 12,
+        compression.zstd.CompressionParameter.nb_workers: workers,
+    }
     assert not path.exists()
     with compression.zstd.open(path.with_suffix(".jsonl.zst"), "rt") as archive:
         assert archive.read() == '{"event":"Archived"}\n'

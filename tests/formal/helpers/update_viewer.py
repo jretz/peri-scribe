@@ -186,7 +186,7 @@ def retained_snapshot(
     """Carry rotated plain and compressed logs into the actual snapshot serializer.
 
     Args:
-        directory: Temporary year directory containing both retained log formats.
+        directory: Standalone test store for plain and compressed logs.
 
     Returns:
         Verified selected updates for the browser bridge to render unchanged.

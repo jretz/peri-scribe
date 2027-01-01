@@ -86,7 +86,7 @@ def read_entries(year_directory: pathlib.Path) -> tuple[LogEntry, ...]:
     """Read the fire-update series, including history preserved by monthly rotation.
 
     Args:
-        year_directory: The year directory holding the fire-update logs.
+        year_directory: The annual dataset used to locate the shared fire-update logs.
 
     Returns:
         Validated records in logical occurrence order, ready for stable chronological
@@ -305,7 +305,7 @@ def write_updates_page(
     """Refresh both outputs after a completed KMZ run has appended its log entries.
 
     Args:
-        year_directory: The year directory holding the completed KMZ and logs.
+        year_directory: The annual dataset holding the completed KMZ.
         fires: Prepared KMZ fires supplying current locations and historical geometry.
     """
     gathering = importlib.import_module("peri_scribe.report.gathering")
@@ -335,7 +335,7 @@ def write_snapshot(
     """Publish the packaged viewer and the acknowledged update history.
 
     Args:
-        year_directory: The year directory holding the log and checkpoint.
+        year_directory: The annual dataset holding the checkpoint and viewer files.
         decorate: Fill presentation fields after selecting the current snapshot.
     """
     state = peri_scribe.fire_updates.read_authoritative(

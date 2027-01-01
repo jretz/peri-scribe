@@ -30,7 +30,7 @@ def unmounted_monitor(monitor_year: pathlib.Path) -> peri_scribe.monitor.app.Mon
     """Keep shutdown-before-start scenarios independent of a terminal message loop.
 
     Args:
-        monitor_year: The scenario's isolated log and report directory.
+        monitor_year: The scenario's annual dataset, alongside the shared logs.
 
     Returns:
         A configured application that has not admitted any work.
@@ -50,7 +50,7 @@ async def initial_monitor(
     """Hold background preparation while preserving the actual health reader and UI.
 
     Args:
-        monitor_year: The scenario's isolated log and report directory.
+        monitor_year: The scenario's annual dataset, alongside the shared logs.
         monkeypatch: Restores automatic observation and paint acknowledgement.
 
     Yields:

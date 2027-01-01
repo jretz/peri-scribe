@@ -110,7 +110,7 @@ def records(
     """Retain only structural evidence after seeking the requested time window.
 
     Args:
-        directory: A year's diagnostic log directory.
+        directory: The shared diagnostic log directory.
         window: The inclusive analysis window.
 
     Yields:
@@ -311,14 +311,11 @@ def read(
     Args:
         directory: The shared diagnostic log directory.
         window: The requested inclusive interval.
-        year: Restrict evidence to this dataset year.
+        year: Restrict evidence to this dataset year, or include all years if omitted.
 
     Returns:
         Runs ending in the window and their source-collection and KMZ evidence.
     """
-    year = year or (
-        directory.parent.name if re.fullmatch(r"\d{4}", directory.parent.name) else None
-    )
     evidence, missing_start = collect(records(directory, window), window, year=year)
     if missing_start is None:
         return evidence

@@ -56,9 +56,13 @@ reaches 16 MiB. Atomic rename moves `2026-10.jsonl` to
 `2026-10.000000000001.jsonl`; the next append recreates the active name. Its compressed
 representation is `2026-10.000000000001.jsonl.zst`. Later seals increment the fixed-width
 ordinal and never rewrite completed segments. Each uses the same authenticated rotation
-protocol below, with Zstandard level 3. A closed segmented month seals its remaining
-tail before combining the archive and all sealed segments. Journal series retain
-their separate monthly batch-identity protocol.
+protocol below. A closed segmented month seals its remaining tail before combining the
+archive and all sealed segments. Journal series retain their separate monthly
+batch-identity protocol.
+
+The writer compresses every new log frame at Zstandard level 12 with one worker per
+available CPU (`zstd -12 -T0`). If Python cannot determine the CPU count, the writer
+requests one worker. Consolidation copies existing frames without recompressing them.
 
 Discover both plain segment names and their pending receipts before allowing another
 append. A process interruption immediately after rename leaves a complete readable

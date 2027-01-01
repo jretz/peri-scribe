@@ -227,7 +227,7 @@ def run(
     """Run the selected pipeline stages.
 
     Args:
-        year_directory: The resolved directory holding the pipeline data and logs.
+        year_directory: The annual dataset for this pipeline run.
         full_fetch_interval: How often to fetch every fire feed in full, or None to
             always fetch incrementally.
         publish_threshold: Defer publication until the area or time requirement is met.

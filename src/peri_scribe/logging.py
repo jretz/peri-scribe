@@ -287,12 +287,11 @@ def recover_rotation(path: pathlib.Path) -> bool:
     return True
 
 
-def compress_log(path: pathlib.Path, *, level: int = 19) -> None:
+def compress_log(path: pathlib.Path) -> None:
     """Publish a complete archive before removing its original log.
 
     Args:
-        path: The closed monthly log, protected by the log directory's writer lock.
-        level: Zstandard effort for this closed component.
+        path: A closed monthly log or segment protected by the directory's writer lock.
     """
     if recover_rotation(path):
         return
@@ -309,9 +308,15 @@ def compress_log(path: pathlib.Path, *, level: int = 19) -> None:
                     for line in retained
                     if (identifier := batch_identifier(line)) is not None
                 }
+        # The library uses zero for synchronous compression, so resolve -T0 here.
+        workers = os.process_cpu_count() or 1
+        options: dict[int, int] = {
+            compression.zstd.CompressionParameter.compression_level: 12,
+            compression.zstd.CompressionParameter.nb_workers: workers,
+        }
         with (
             path.open("rb") as source,
-            compression.zstd.open(temporary, "ab", level=level) as destination,
+            compression.zstd.open(temporary, "ab", options=options) as destination,
         ):
             if archived_batches:
                 for line in source:
@@ -460,7 +465,7 @@ def seal_log(path: pathlib.Path, *, force: bool = False) -> None:
     number = int(previous[-1].stem.rsplit(".", 1)[1]) + 1 if previous else 1
     destination = path.with_name(f"{path.stem}.{number:012d}.jsonl")
     path.replace(destination)
-    compress_log(destination, level=3)
+    compress_log(destination)
 
 
 def rotation_paths(
@@ -652,9 +657,11 @@ def append_monthly_records(
         timestamp = timestamp or now
         filename = timestamp.strftime("%Y-%m") + suffix + ".jsonl"
         for path in rotation_paths(directory, suffix, now):
-            if SEGMENT_PATTERN.fullmatch(path.name):
-                compress_log(path, level=3)
-            elif not suffix and segment_paths(path):
+            if (
+                not suffix
+                and not SEGMENT_PATTERN.fullmatch(path.name)
+                and segment_paths(path)
+            ):
                 seal_log(path, force=True)
             else:
                 compress_log(path)

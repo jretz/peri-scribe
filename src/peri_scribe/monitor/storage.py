@@ -116,7 +116,7 @@ class Follower:
         """Keep watching independent of whether the logging directory exists yet.
 
         Args:
-            directory: The year directory's monthly log folder.
+            directory: The shared directory containing monthly logs.
             tail: Whether startup may omit older records from uncompressed logs.
         """
         self.directory = directory

@@ -115,7 +115,7 @@ def install(case: Case, directory: pathlib.Path) -> dict[str, str]:
 
     Args:
         case: One checked physical state and its typed observation payloads.
-        directory: Isolated year holding the actual log and checkpoint files.
+        directory: Standalone test store for the logs and checkpoint.
 
     Returns:
         The current owner map supplied independently to both implementations.

@@ -539,10 +539,19 @@ def test_relative_snapshot_requires_the_year_and_feed_source_directory(
     )
 
 
+@pytest.mark.parametrize(
+    ("data_root", "year"),
+    [
+        pytest.param("data", "2026", id="explicit-year"),
+        pytest.param("0001", None, id="numeric-root-does-not-select-a-year"),
+    ],
+)
 def test_read_identifies_year_source_directory_after_an_ancestor_named_sources(
     tmp_path: pathlib.Path,
+    data_root: str,
+    year: str | None,
 ) -> None:
-    directory = tmp_path / "2026/logs"
+    directory = tmp_path / data_root / "logs"
     tests.helpers.factories.peri_scribe.show_latencies.evidence.write_log(
         directory / "2026-09.jsonl",
         [
@@ -567,6 +576,7 @@ def test_read_identifies_year_source_directory_after_an_ancestor_named_sources(
     evidence = peri_scribe.show_latencies.runs.read(
         directory,
         tests.helpers.factories.peri_scribe.show_latencies.evidence.WINDOW,
+        year=year,
     )
     assert evidence.snapshots == {
         "feed/snapshot.gpkg": (
